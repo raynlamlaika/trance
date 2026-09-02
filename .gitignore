@@ -5,9 +5,6 @@
 # Local auth app runtime
 /auth/node_modules/
 /auth/auth-src/node_modules
-/auth/logs/
-/auth/dist/
-/auth/build/
 
 # Docker local runtime state
 pgdata/
@@ -19,6 +16,4 @@ pgdata/
 .DS_Store
 Thumbs.db
 
-# Logs
-*.log
 
