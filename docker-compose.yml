@@ -1,0 +1,25 @@
+services:
+  auth-database:
+    build: ./auth/auth-database
+    image: auth-database:latest
+    ports:
+      - "5432:5432"
+    container_name: auth-database
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    env_file:
+      - ./auth/.env
+    networks:
+      - auth-network
+    volumes:
+      - pgdata:/var/lib/postgresql
+    restart: on-failure
+
+volumes:
+  pgdata:
+
+networks:
+  auth-network:
+    driver: bridge
