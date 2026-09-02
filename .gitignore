@@ -1,0 +1,17 @@
+# Project secrets
+/auth/.env
+/auth/.env.*
+
+# Auth app dependencies
+/auth/auth-src/node_modules/
+
+# Local runtime state
+pgdata/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
