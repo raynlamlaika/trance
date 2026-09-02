@@ -4,6 +4,7 @@
 
 # Local auth app runtime
 /auth/node_modules/
+/auth/auth-src/node_modules
 /auth/logs/
 /auth/dist/
 /auth/build/
