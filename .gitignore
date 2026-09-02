@@ -1,19 +1,2 @@
-# Project secrets
-/auth/.env
-/auth/.env.*
-
-# Local auth app runtime
-/auth/node_modules/
 /auth/auth-src/node_modules
-
-# Docker local runtime state
-pgdata/
-*.pid
-*.sock
-
-# Editor / OS
-.vscode/
-.DS_Store
-Thumbs.db
-
-
+/auth/.env
