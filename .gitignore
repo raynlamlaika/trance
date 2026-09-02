@@ -1,0 +1,23 @@
+# Project secrets
+/auth/.env
+/auth/.env.*
+
+# Local auth app runtime
+/auth/node_modules/
+/auth/logs/
+/auth/dist/
+/auth/build/
+
+# Docker local runtime state
+pgdata/
+*.pid
+*.sock
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
