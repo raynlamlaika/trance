@@ -16,6 +16,27 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
     restart: on-failure
+    
+  auth-backend:
+    build:
+      context: ./auth/auth-src
+      target: buildstage
+    container_name: node_backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./auth/auth-src:/usr/src/app
+      - /usr/src/app/node_modules
+    working_dir: /usr/src/app
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+    command: npm run dev
+    networks:
+      - auth-network
+    depends_on:
+      - auth-database
+
 
 volumes:
   pgdata:
