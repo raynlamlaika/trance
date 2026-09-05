@@ -144,6 +144,10 @@ app.use(cookieParser());
 
 
 
+// connect to the database and check if the email or username already exists in the database
+
+
+
 
 
 
@@ -174,14 +178,11 @@ app.post('/auth/register',
 })
 
 
-
-
-
 app.post('/auth/login',
     [
         body('email').isEmail().withMessage('Invalid email address'), 
         body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters long')
-    ], 
+    ],
     async (req, res) =>{
 
     const errors = validationResult(req);
