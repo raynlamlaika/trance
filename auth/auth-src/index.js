@@ -1,159 +1,42 @@
 const express = require('express');
 const path = require('path');
-const Postgress = require('pg');
 const jsonWebToken = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const cookieParser = require('cookie-parser');
 const dotenv = require('dotenv');
+const { Pool } = require('pg');
 const { body, validationResult } = require('express-validator');
 
-// dotenv.config({ path: path.resolve(__dirname, '../.env') });
-
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
 
-// const pool = new Postgress.Pool({
-//     user: process.env.DB_USER,
-//     host: process.env.DB_HOST,
-//     database: process.env.DB_NAME,
-//     password: process.env.DB_PASSWORD,
-//     port: Number(process.env.DB_PORT || 5432),
-// });
-// function connectToDatabase() {
-//     return new Promise((resolve, reject) => {
-//         pool.connect((err, client, release) => {
-//             if (err) {
-//                 reject(err);
-//             } else {
-//                 resolve({ client, release });
-//             }
-//         });
-//     });
-// }
 
+const pool = new Pool({
+    user: process.env.DB_USER,
+    host: process.env.DB_HOST,
+    database: process.env.DB_NAME,
+    password: process.env.DB_PASSWORD,
+    port: process.env.DB_PORT,
+});
 
-// function Validusername(username) {
-//     if (!username || typeof username !== 'string' || username.trim() === '' || username.length < 3 || username.length > 30) {
-//         return false;
-//     }
-//     const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
-//     return usernameRegex.test(username);
-// }
+// database connection
 
-// function Validemail(email) {
-//     if (!email || typeof email !== 'string' || email.trim() === '' || email.length > 50) {
-//         return false;
-//     }
-//     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-//     return emailRegex.test(email);
-// }
-
-// function Validpassword(password) {
-//     if (!password || typeof password !== 'string' || password.trim() === '' || password.length < 8) {
-//         return false;
-//     }
-//     const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
-//     return passwordRegex.test(password);
-// }
-
-// function isvalidParams(username, email, password)
-// {
-//     if (!Validusername(username))
-//     {
-//         return {valid: false, message: 'Invalid username'};
-//     }
-//     if (!Validemail(email)) {
-//         return {valid: false, message: 'Invalid email'};
-//     }
-//     if (!Validpassword(password)) {
-//         return {valid: false, message: 'Invalid password'};
-//     }
-//     return true;
-// }
+async function connectToDatabase(query) {
+    try {
+        const client = await pool.connect();
+        const result = await client.query(query);
+        client.release();
+        return result;
+    } catch (err) {
+        console.error('Error connecting to the database', err);
+    }
+}
 
 
 
-// app.post('/register', async (req, res) => {
-//     const { username , email , password } = req.body;
-//     if (isvalidParams(username, email, password)) {
-//         return res.status(400).json({ message: isvalidParams(username, email, password).message });
-//     }
-//     // connect with the database
-//     try {
-//         const { client, release } = await connectToDatabase();
-//         const hashedPassword = await bcrypt.hash(password, 10);
-//         const query = 'INSERT INTO users (username, email, password) VALUES ($1, $2, $3)';
-//         const values = [username, email, hashedPassword];
-//         await client.query(query, values);
-//         release();
-//         res.status(201).json({ message: 'User registered successfully' });
-//     } catch (err) {
-//         console.error(err);
-//         throw err;
-//     }
-// });
-
-// app.post('/login', async (req, res) => {
-//     const { email, password } = req.body;
-//     if (!Validemail(email)) {
-//         return res.status(400).json({ message: 'Invalid email' });
-//     }
-//     if (!Validpassword(password)) {
-//         return res.status(400).json({ message: 'Invalid password' });
-//     }
-    
-//     try {
-//         const { client, release } = await connectToDatabase();
-//         const query = 'SELECT * FROM users WHERE email = $1';
-//         const values = [email];
-//         const result = await client.query(query, values);
-//         release();
-//         if (result.rows.length === 0) {
-//             return res.status(401).json({ message: 'Invalid email or password' });
-//         }
-//         const user = result.rows[0];
-//         const isMatch = await bcrypt.compare(password, user.password);
-//         if (!isMatch) {
-//             return res.status(401).json({ message: 'Invalid email or password' });
-//         }
-//         res.status(200).json({ message: 'Login successful' });
-//     } catch (err) {
-//         console.error(err);
-//         throw err;
-//     }
-// });
-// app.post('/logout', async (req, res) => {});
-
-
-// app.post('/logout', async (req, res) => {});
-
-
-
-
-//routes of : getter of the database name email
-
-
-
-// routes of : changer of the database name email
-
-
-// routes of : eraser of the database name email
-
-
-
-
-
-// connect to the database and check if the email or username already exists in the database
-
-
-
-
-
-
-
-// regestering endointes
-
+// need to add password hased 
 app.post('/auth/register',
     [
         body('email').isEmail().withMessage('Invalid email address'), 
@@ -172,7 +55,20 @@ app.post('/auth/register',
     }
     const username = req.body.username || req.body.name;
     console.log(`this is the mail ${req.body.email}  Name ${username}`);
-    console.log(`check if email || name all ready exist in the database`);
+    // check if email or name already exists in the database
+    if (req.body.email && req.body.name) {
+        const emailQuery = `SELECT * FROM users WHERE email = '${req.body.email}'`;
+        const nameQuery = `SELECT * FROM users WHERE name = '${req.body.name}'`;
+        const emailResult = await connectToDatabase(emailQuery);
+        const nameResult = await connectToDatabase(nameQuery);
+        if (emailResult.rows.length > 0) {
+            return res.status(400).json({ message: 'Email already exists' });
+        }
+        if (nameResult.rows.length > 0) {
+            return res.status(400).json({ message: 'Name already exists' });
+        }
+    }
+    await connectToDatabase(`INSERT INTO users (email, name, username) VALUES ('${req.body.email}', '${req.body.name}', '${req.body.username}')`);
     res.status(200).json({ message: 'Registration successful' });
 
 })
@@ -194,6 +90,9 @@ app.post('/auth/login',
     console.log(`check if email || name all ready exist in the database`);
     res.status(200).json({ message: 'Login successful' });
 })
+
+
+
 
 
 app.listen(process.env.AUTH_PORT || 3000, () => {
