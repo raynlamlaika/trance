@@ -34,6 +34,8 @@ services:
     command: npm run dev
     networks:
       - auth-network
+    env_file:
+      - ./auth/.env
     depends_on:
       - auth-database
 
