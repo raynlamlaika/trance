@@ -13,6 +13,14 @@ const app = express();
 app.use(express.json());
 app.use(cookieParser());
 
+const coockieParams ={
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    maxAge: 24 * 60 * 60 * 1000 // 1 day in milliseconds
+}
+
+
 const pool = new Pool({
     user: process.env.DB_USER,
     host: process.env.DB_HOST,
@@ -36,11 +44,12 @@ async function connectToDatabase(query, values = []) {
 
 // need to add password hased 
 app.post('/auth/register',
+    // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
     [
         body('email').isEmail().withMessage('Invalid email address'), 
         body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters long'),
         body('name')
-            .optional({ nullable: true })
+            .optional({ nullable: false })
             .isLength({ min: 3, max: 20 }).withMessage('Name must be between 3 and 20 characters long'),
         body('username')
             .optional({ nullable: true })
@@ -53,11 +62,14 @@ app.post('/auth/register',
         return res.status(400).json({ errors: errors.array() });
     }
     const {name , email, username, password} = req.body || '';
+    if (name === null)
+        name = username;
+
     // hashing vs encrypting the password
     // Hashing is a one-way process, while encryption is a two-way process.
     // For password storage, hashing is the preferred method.
     const hasedPassword = await bcrypt.hash(password, 10);
-    if (!name || !email || !username || !password) {
+    if (!name || !email || !password) {
         return res.status(400).json({ message: 'Name, email, username, and password are required' });
     }
     console.log(`this is the mail ${email}  Name ${name}  username ${username}`);
@@ -66,34 +78,40 @@ app.post('/auth/register',
     if (!JWT_SECRET) {
         return res.status(500).json({ message: 'server error: JWT secret is not defined' });
     }
-    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d' });
-    if (email && username) {
-        const emailQuery = `SELECT * FROM users WHERE email = $1`;
-        const nameQuery = `SELECT * FROM users WHERE username = $1`;
-        const emailResult = await connectToDatabase(emailQuery, [email]);
-        const nameResult = await connectToDatabase(nameQuery, [username]);
-        if (emailResult.rows.length > 0) {
-            return res.status(400).json({ message: 'Email already exists' });
-        }
-        if (nameResult.rows.length > 0) {
-            return res.status(400).json({ message: 'Name already exists' });
-        }
+    const emailQuery = `SELECT * FROM users WHERE email = $1`;
+    const nameQuery = `SELECT * FROM users WHERE username = $1`;
+    const emailResult = await connectToDatabase(emailQuery, [email]);
+    const nameResult = await connectToDatabase(nameQuery, [username]);
+    if (emailResult.rows.length > 0) {
+        return res.status(400).json({ message: 'Email already exists' });
     }
-    await connectToDatabase(`INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3)`, [email, username, hasedPassword]);
-    res.cookie('token', token, {
-        httpOnly: true,
-        secure: true,      // Recommended: sends only over HTTPS
-        sameSite: 'strict' // Recommended: prevents CSRF attacks
-        });
+    if (nameResult.rows.length > 0) {
+        return res.status(400).json({ message: 'Name already exists' });
+    }
+    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d' });
+    let ttt = (`email: ${email} | username: ${username} | token: ${token} |`.length)    
+    console.log(`-`.repeat(ttt))
+    console.log(`|email: ${email} | username: ${username} | token: ${token} |`)
+    console.log(`-`.repeat(ttt))
+    const insertResult = await connectToDatabase(`INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3)`, [email, username, hasedPassword]);
+    if (insertResult.rowCount === 0) {
+        return res.status(500).json({ message: 'Failed to register user Try again later' });
+    }
+    const tokenInsertResult = await connectToDatabase(`INSERT INTO user_sessions (user_id, session_token, expires_at) VALUES ($1, $2, $3)`, [userResult.rows[0].id, token, new Date(Date.now() + 24 * 60 * 60 * 1000)   ]);
+    if (tokenInsertResult.rowCount === 0) {
+        return res.status(500).json({ message: 'Failed to create user session Try again later' });
+    }
+    res.cookie('token', token, cookieParams);
     return res.status(200).json({ 
     message: 'Registration successful',
-    user: { username: req.body.username } // Optional: Send non-sensitive data
+    user: { username: req.body.username , email: req.body.email } // Optional: Send non-sensitive data
     });
 })
 
 
 
 app.post('/auth/login',
+    // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
     [
         body('email').isEmail().withMessage('Invalid email address'), 
         body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters long'),
@@ -111,7 +129,8 @@ app.post('/auth/login',
             return res.status(200).json({ message: 'Already logged in', user: decoded });
         } catch (err) {
             console.error('Token verification error:', err);
-            // If token is invalid or expired, proceed to login
+            // redirect to login page or send an error response
+            return res.status(401).json({ message: 'Invalid token, please log in again' });
         }
     }
     const errors = validationResult(req);
@@ -140,9 +159,7 @@ app.post('/auth/login',
 
 
 
+app.listen(process.env.AUTH_PORT, () => {
 
-
-app.listen(process.env.AUTH_PORT || 3000, () => {
-
-    console.log(`Server is running on port ${process.env.AUTH_PORT || 3000}`);
+    console.log(`Server is running on port ${process.env.AUTH_PORT}`);
 });
