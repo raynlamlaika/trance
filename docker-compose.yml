@@ -31,7 +31,8 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3000
-    command: npm run dev
+      - DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
+    command: sh -c "npx prisma generate && npm run dev"
     networks:
       - auth-network
     env_file:
