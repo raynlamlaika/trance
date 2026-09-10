@@ -1,19 +1,21 @@
-const express = require('express');
-const path = require('path');
-const jsonWebToken = require('jsonwebtoken');
-const bcrypt = require('bcrypt');
-const cookieParser = require('cookie-parser');
-const { Pool } = require('pg');
-const { body, validationResult } = require('express-validator');
-const { password } = require('pg/lib/defaults');
+import express from 'express';
+import path from 'path';
+import jsonWebToken from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
+import cookieParser from 'cookie-parser';
+import { Pool } from 'pg';
+import { body, validationResult } from 'express-validator';
+import dotenv from 'dotenv';
+import { prisma } from './lib/prisma.js';
 
-require('dotenv').config();
+dotenv.config();
 
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
 
-const coockieParams ={
+const coockieParams =
+{
     httpOnly: true,
     secure: true,
     sameSite: 'strict',
@@ -34,10 +36,12 @@ async function connectToDatabase(query, values = []) {
 
     try {
         return await client.query(query, values);
-    } catch (err) {
+    }
+    catch (err) {
         console.error('Database query error:', err);
         throw err;
-    } finally {
+    }
+    finally {
         client.release();
     }
 }
@@ -110,6 +114,7 @@ app.post('/auth/register',
 
 
 
+
 app.post('/auth/login',
     // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
     [
@@ -158,8 +163,26 @@ app.post('/auth/login',
 })
 
 
+app.get("/test-db", async (req, res) => {
+    try
+    {
+        const users = await prisma.users.findMany();
+
+        res.status(200).json({
+            message: "Database connected",
+            users
+        });
+    }
+    catch (error) {
+        console.error("DATABASE ERROR:", error);
+
+        res.status(500).json({
+            message: "Database error",
+            error: error.message
+        });
+    }
+});
 
 app.listen(process.env.AUTH_PORT, () => {
-
     console.log(`Server is running on port ${process.env.AUTH_PORT}`);
 });
