@@ -1,17 +1,27 @@
-const express = require('express');
-const path = require('path');
-const jsonWebToken = require('jsonwebtoken');
-const bcrypt = require('bcrypt');
-const cookieParser = require('cookie-parser');
-const { Pool } = require('pg');
-const { body, validationResult } = require('express-validator');
-const { password } = require('pg/lib/defaults');
+import express from 'express';
+import jsonWebToken from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
+import cookieParser from 'cookie-parser';
+import { Pool } from 'pg';
+import { body, validationResult } from 'express-validator';
+import dotenv from 'dotenv';
+import { prisma } from './lib/prisma.js';
+import crypto from 'crypto';
+import { OAuth2Client } from '@badgateway/oauth2-client';
 
-require('dotenv').config();
+dotenv.config();
 
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
+
+const coockieParams =
+{
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    maxAge: 24 * 60 * 60 * 1000 // 1 day in milliseconds
+}
 
 const pool = new Pool({
     user: process.env.DB_USER,
@@ -26,82 +36,162 @@ async function connectToDatabase(query, values = []) {
 
     try {
         return await client.query(query, values);
-    } catch (err) {
+    }
+    catch (err) {
         console.error('Database query error:', err);
         throw err;
-    } finally {
+    }
+    finally {
         client.release();
     }
 }
 
+async function addUserWithPrisma(email, username, passwordHash) {
+    try {
+        const newUser = await prisma.users.create({
+            data:{
+                email,
+                username,
+                password_hash: passwordHash
+            }
+        })
+        return newUser;
+    } catch (error) {
+        console.error('Error adding user with Prisma:', error);
+        throw error;
+    }
+}
+
+async function getUserByEmailOrUsername(email, username) {
+    try {
+        const user = await prisma.users.findFirst({
+            where: {
+                OR: [
+                    { email },
+                    { username }
+                ]
+            }
+        });
+        return user;
+    } catch (error) {
+        console.error('Error fetching user with Prisma:', error);
+        return null;
+    }
+}
+
+async function emailUsernameExists(email, username) {
+    const emailUser = await prisma.users.findUnique({
+        where: { email }
+    });
+
+    const usernameUser = await prisma.users.findUnique({
+        where: { username }
+    });
+
+    return {
+        emailExists: !!emailUser,
+        usernameExists: !!usernameUser
+    };
+}
+
+
+async function addUserTokenPrisma(userId, token) {
+    const userSession = await prisma.user_sessions.create({
+        data: {
+            user_id: userId,
+            session_token: token,
+            expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000) // 1 day from now
+        }
+    });
+    return userSession;
+}
 // need to add password hased 
 app.post('/auth/register',
+    // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
     [
         body('email').isEmail().withMessage('Invalid email address'), 
-        body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters long'),
-        body('name')
-            .optional({ nullable: true })
-            .isLength({ min: 3, max: 20 }).withMessage('Name must be between 3 and 20 characters long'),
+       body('password')
+            .isString()
+            .withMessage('Password must be a string')
+            .isLength({ min: 8 })
+            .withMessage('Password must be at least 8 characters long'),
+        body('name').isString().withMessage('Name must be a string')
+            .isLength({ min: 3, max: 20 }).withMessage('Name must be between 3 and 20 characters long')
+            .optional({ nullable: false }),
         body('username')
-            .optional({ nullable: true })
             .isLength({ min: 3, max: 20 }).withMessage('Username must be between 3 and 20 characters long')
+            .isString().withMessage('Username must be a string')
+            .isAlphanumeric().withMessage('Username must be alphanumeric')
+            .optional({ nullable: false })
     ],
-    async (req, res) =>{
-
-    const errors = validationResult(req);
+    async (req, res) => {
+    const errors = validationResult(req); // check for validation errors
     if (!errors.isEmpty()) {
         return res.status(400).json({ errors: errors.array() });
     }
-    const {name , email, username, password} = req.body || '';
-    // hashing vs encrypting the password
-    // Hashing is a one-way process, while encryption is a two-way process.
-    // For password storage, hashing is the preferred method.
-    const hasedPassword = await bcrypt.hash(password, 10);
-    if (!name || !email || !username || !password) {
-        return res.status(400).json({ message: 'Name, email, username, and password are required' });
-    }
+    let {name , email, username, password} = req.body || {}; // check here if there is a better way to do this
+    if (name === null)
+        name = username;
     console.log(`this is the mail ${email}  Name ${name}  username ${username}`);
-    // check if email or name already exists in the database
+    const { usernameExists, emailExists } =
+    await emailUsernameExists(email, username);
+
+    if (emailExists) {
+        return res.status(409).json({
+            message: 'Email already exists'
+        });
+    }
+
+    if (usernameExists) {
+        return res.status(409).json({
+            message: 'Username already exists'
+        });
+    }
+    // Hash the password
+    const hasedPassword = await bcrypt.hash(password, 10);
     const JWT_SECRET = process.env.JWT_SECRET || '';
     if (!JWT_SECRET) {
         return res.status(500).json({ message: 'server error: JWT secret is not defined' });
     }
-    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d' });
-    if (email && username) {
-        const emailQuery = `SELECT * FROM users WHERE email = $1`;
-        const nameQuery = `SELECT * FROM users WHERE username = $1`;
-        const emailResult = await connectToDatabase(emailQuery, [email]);
-        const nameResult = await connectToDatabase(nameQuery, [username]);
-        if (emailResult.rows.length > 0) {
-            return res.status(400).json({ message: 'Email already exists' });
-        }
-        if (nameResult.rows.length > 0) {
-            return res.status(400).json({ message: 'Name already exists' });
-        }
+    
+    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d', jwtid: crypto.randomUUID() });
+
+    const newUser = await addUserWithPrisma(email, username, hasedPassword);
+    if (!newUser) {
+        return res.status(500).json({ message: 'Failed to register user Try again later' });
     }
-    await connectToDatabase(`INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3)`, [email, username, hasedPassword]);
-    res.cookie('token', token, {
-        httpOnly: true,
-        secure: true,      // Recommended: sends only over HTTPS
-        sameSite: 'strict' // Recommended: prevents CSRF attacks
-        });
+    const userSession = await addUserTokenPrisma(newUser.id, token);
+    if (!userSession) {
+        return res.status(500).json({ message: 'Failed to create user session Try again later' });
+    }
+    res.cookie('token', token, coockieParams);
     return res.status(200).json({ 
     message: 'Registration successful',
-    user: { username: req.body.username } // Optional: Send non-sensitive data
+    user: { username: req.body.username , email: req.body.email } // Optional: Send non-sensitive data
     });
 })
 
-
-
 app.post('/auth/login',
+    // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
     [
-        body('email').isEmail().withMessage('Invalid email address'), 
-        body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters long'),
-        body('token').optional({ nullable: true }).isString().withMessage('Token must be a string')
+        body('username')
+            .isLength({ min: 3, max: 20 }).withMessage('Username must be between 3 and 20 characters long')
+            .isString().withMessage('Username must be a string')
+            .isAlphanumeric().withMessage('Username must be alphanumeric'),
+        body('email')
+            .isString()
+            .withMessage('Email must be a string')
+            .isEmail()
+            .withMessage('Invalid email address'),
+        body('password')
+            .isString()
+            .withMessage('Password must be a string')
+            .isLength({ min: 8 })
+            .withMessage('Password must be at least 8 characters long')
     ],
     async (req, res) =>{
     
-    if (req.cookies && req.cookies.token) {
+    if (req.cookies?.token) {
         const JWT_SECRET = process.env.JWT_SECRET || '';
         if (!JWT_SECRET) {
             return res.status(500).json({ message: 'server error: JWT secret is not defined' });
@@ -111,38 +201,90 @@ app.post('/auth/login',
             return res.status(200).json({ message: 'Already logged in', user: decoded });
         } catch (err) {
             console.error('Token verification error:', err);
-            // If token is invalid or expired, proceed to login
+            // redirect to login page or send an error response
+            return res.status(401).json({ message: 'Invalid token, please log in again' });
         }
     }
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
         return res.status(400).json({ errors: errors.array() });
     }
-    const { email, username, password } = req.body || '';
-    if (!email || !username || !password) {
-        return res.status(400).json({ message: 'Email, username, and password are required' });
+    let { email, username, password } = req.body || {};
+    
+    const {emailExists, usernameExists} = await emailUsernameExists(email, username);
+    if (!emailExists) {
+        return res.status(404).json({ message: 'Email not found' });
     }
-    // Check if the user exists in the database
-    const userQuery = `SELECT * FROM users WHERE email = $1 OR username = $2`;
-    const userResult = await connectToDatabase(userQuery, [email, username]);
-    if (userResult.rows.length === 0) {
-        return res.status(400).json({ message: 'User not found' });
+    if (!usernameExists) {
+        return res.status(404).json({ message: 'User not found' });
+    }
+    const userResult = await getUserByEmailOrUsername(email, username);
+    if (!userResult) {
+        return res.status(404).json({ message: 'User not found' });
     }
     // Check if the password is correct
-    const isMatch = await bcrypt.compare(password, userResult.rows[0].password_hash);
+    const isMatch = await bcrypt.compare(password, userResult.password_hash);
     if (!isMatch) {
         return res.status(400).json({ message: 'Invalid password' });
     }
-
+    const JWT_SECRET = process.env.JWT_SECRET || '';
+    if (!JWT_SECRET) {
+        return res.status(500).json({ message: 'server error: JWT secret is not defined' });
+    }
+    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d', jwtid: crypto.randomUUID() });
+    const addUserToken = await addUserTokenPrisma(userResult.id, token);
+    if (!addUserToken) {
+        return res.status(500).json({ message: 'Failed to create user session Try again later' });
+    }
+    res.cookie('token', token, coockieParams);
     console.log(`this is the mail ${req.body.email}  Name ${req.body.username}  password ${req.body.password}`);
     res.status(200).json({ message: 'Login successful' });
 })
 
+/*
+                    42 OAuth
+                       │
+                       │
+        ┌──────────────┴──────────────┐
+        │                             │
+   /authorize                       /token
+        │                             │
+        │                             │
+   Login page                 Exchange code
+        │                     for access token
+        │                             │
+        └──────→ callback ←───────────┘
+                    │
+                    ↓
+             Your Express API
+                    │
+                    ↓
+             Find/create user
+                    │
+                    ↓
+             Create your JWT
+                    │
+                    ↓
+          Set HttpOnly cookie 
+*/
 
+const client = new OAuth2Client({
+  server: process.env.OAUTH_SERVER_URL ,
+  clientId: process.env.AuthUID,
+  clientSecret: process.env.AuthSECRET,
+  tokenEndpoint: '/token',
+  authorizationEndpoint: '/authorize',
+});
 
+app.post('/auth/callback',
+    [
+        body('code').isString().optional({ nullable: false }).withMessage('Code must be a string')
 
+    ]  
+    , async (req, res) => {
+    }
+);
 
-app.listen(process.env.AUTH_PORT || 3000, () => {
-
-    console.log(`Server is running on port ${process.env.AUTH_PORT || 3000}`);
+app.listen(process.env.AUTH_PORT, () => {
+    console.log(`Server is running on port ${process.env.AUTH_PORT}`);
 });
