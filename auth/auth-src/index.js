@@ -1,5 +1,4 @@
 import express from 'express';
-import path from 'path';
 import jsonWebToken from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import cookieParser from 'cookie-parser';
@@ -7,6 +6,8 @@ import { Pool } from 'pg';
 import { body, validationResult } from 'express-validator';
 import dotenv from 'dotenv';
 import { prisma } from './lib/prisma.js';
+import crypto from 'crypto';
+import { OAuth2Client } from '@badgateway/oauth2-client';
 
 dotenv.config();
 
@@ -21,7 +22,6 @@ const coockieParams =
     sameSite: 'strict',
     maxAge: 24 * 60 * 60 * 1000 // 1 day in milliseconds
 }
-
 
 const pool = new Pool({
     user: process.env.DB_USER,
@@ -46,7 +46,6 @@ async function connectToDatabase(query, values = []) {
     }
 }
 
-
 async function addUserWithPrisma(email, username, passwordHash) {
     try {
         const newUser = await prisma.users.create({
@@ -60,6 +59,23 @@ async function addUserWithPrisma(email, username, passwordHash) {
     } catch (error) {
         console.error('Error adding user with Prisma:', error);
         throw error;
+    }
+}
+
+async function getUserByEmailOrUsername(email, username) {
+    try {
+        const user = await prisma.users.findFirst({
+            where: {
+                OR: [
+                    { email },
+                    { username }
+                ]
+            }
+        });
+        return user;
+    } catch (error) {
+        console.error('Error fetching user with Prisma:', error);
+        return null;
     }
 }
 
@@ -138,7 +154,7 @@ app.post('/auth/register',
         return res.status(500).json({ message: 'server error: JWT secret is not defined' });
     }
     
-    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d' });
+    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d', jwtid: crypto.randomUUID() });
 
     const newUser = await addUserWithPrisma(email, username, hasedPassword);
     if (!newUser) {
@@ -155,19 +171,18 @@ app.post('/auth/register',
     });
 })
 
-
 app.post('/auth/login',
     // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
     [
         body('username')
             .isLength({ min: 3, max: 20 }).withMessage('Username must be between 3 and 20 characters long')
             .isString().withMessage('Username must be a string')
-            .isAlphanumeric().withMessage('Username must be alphanumeric')
-            .optional({ nullable: true }),
-        body('email').isString()
-            .withMessage('Password must be a string')
-            .isLength({ min: 8 })
-            .withMessage('Password must be at least 8 characters long'), 
+            .isAlphanumeric().withMessage('Username must be alphanumeric'),
+        body('email')
+            .isString()
+            .withMessage('Email must be a string')
+            .isEmail()
+            .withMessage('Invalid email address'),
         body('password')
             .isString()
             .withMessage('Password must be a string')
@@ -203,15 +218,72 @@ app.post('/auth/login',
     if (!usernameExists) {
         return res.status(404).json({ message: 'User not found' });
     }
+    const userResult = await getUserByEmailOrUsername(email, username);
+    if (!userResult) {
+        return res.status(404).json({ message: 'User not found' });
+    }
     // Check if the password is correct
-    const isMatch = await bcrypt.compare(password, userResult.rows[0].password_hash);
+    const isMatch = await bcrypt.compare(password, userResult.password_hash);
     if (!isMatch) {
         return res.status(400).json({ message: 'Invalid password' });
     }
-
+    const JWT_SECRET = process.env.JWT_SECRET || '';
+    if (!JWT_SECRET) {
+        return res.status(500).json({ message: 'server error: JWT secret is not defined' });
+    }
+    const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d', jwtid: crypto.randomUUID() });
+    const addUserToken = await addUserTokenPrisma(userResult.id, token);
+    if (!addUserToken) {
+        return res.status(500).json({ message: 'Failed to create user session Try again later' });
+    }
+    res.cookie('token', token, coockieParams);
     console.log(`this is the mail ${req.body.email}  Name ${req.body.username}  password ${req.body.password}`);
     res.status(200).json({ message: 'Login successful' });
 })
+
+/*
+                    42 OAuth
+                       │
+                       │
+        ┌──────────────┴──────────────┐
+        │                             │
+   /authorize                       /token
+        │                             │
+        │                             │
+   Login page                 Exchange code
+        │                     for access token
+        │                             │
+        └──────→ callback ←───────────┘
+                    │
+                    ↓
+             Your Express API
+                    │
+                    ↓
+             Find/create user
+                    │
+                    ↓
+             Create your JWT
+                    │
+                    ↓
+          Set HttpOnly cookie 
+*/
+
+const client = new OAuth2Client({
+  server: process.env.OAUTH_SERVER_URL ,
+  clientId: process.env.AuthUID,
+  clientSecret: process.env.AuthSECRET,
+  tokenEndpoint: '/token',
+  authorizationEndpoint: '/authorize',
+});
+
+app.post('/auth/callback',
+    [
+        body('code').isString().optional({ nullable: false }).withMessage('Code must be a string')
+
+    ]  
+    , async (req, res) => {
+    }
+);
 
 app.listen(process.env.AUTH_PORT, () => {
     console.log(`Server is running on port ${process.env.AUTH_PORT}`);
