@@ -26,4 +26,5 @@ COPY --from=buildstage /usr/src/app ./
 
 EXPOSE 3000
 
+
 CMD ["node", "index.js"]
