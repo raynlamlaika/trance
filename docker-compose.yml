@@ -28,10 +28,10 @@ services:
       - ./auth/auth-src:/usr/src/app
       - /usr/src/app/node_modules
     working_dir: /usr/src/app
-    environment:
-      - NODE_ENV=development
-      - PORT=3000
-      - DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
+    # environment:
+    #   - NODE_ENV=development
+    #   - PORT=3000
+    #   - DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
     command: sh -c "npm install && npx prisma generate && npm run dev"
     networks:
       - auth-network

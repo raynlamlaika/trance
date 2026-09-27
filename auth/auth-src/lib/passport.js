@@ -2,6 +2,11 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import bcrypt from "bcrypt";
 import { prisma } from "./prisma.js";
+import dotenv from "dotenv";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import crypto from "crypto";
+
+dotenv.config();
 
 passport.use(new LocalStrategy(
     { usernameField: 'email',passwordField: "password"},async (email, password, done) => {
@@ -31,40 +36,40 @@ passport.use(new LocalStrategy(
     }
 ));
 
-// passport.use(new GoogleStrategy(
-//     {
-//         clientID: process.env.GOOGLE_CLIENT_ID,
-//         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-//         callbackURL: "/auth/google/callback"
-//     },
-//     async (accessToken, refreshToken, profile, done) => {
-//         try {
-//             const email = profile.emails?.[0]?.value ?? null;
-//             const username = `google_${profile.id}`;
+passport.use(new GoogleStrategy(
+    {
+        clientID: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        callbackURL: "/auth/google/callback"
+    },
+    async (accessToken, refreshToken, profile, done) => {
+        try {
+            const email = profile.emails?.[0]?.value ?? null;
+            const username = `google_${profile.id}`;
 
-//             const existingUser = email
-//                 ? await prisma.users.findUnique({ where: { email } })
-//                 : null;
+            const existingUser = email
+                ? await prisma.users.findUnique({ where: { email } })
+                : null;
 
-//             const user = existingUser
-//                 ? await prisma.users.update({
-//                     where: { id: existingUser.id },
-//                     data: { email_verified: true }
-//                 })
-//                 : await prisma.users.create({
-//                     data: {
-//                         email,
-//                         username,
-//                         password_hash: await bcrypt.hash(crypto.randomUUID(), 10),
-//                         email_verified: true
-//                     }
-//                 });
+            const user = existingUser
+                ? await prisma.users.update({
+                    where: { id: existingUser.id },
+                    data: { email_verified: true }
+                })
+                : await prisma.users.create({
+                    data: {
+                        email,
+                        username,
+                        password_hash: await bcrypt.hash(crypto.randomUUID(), 10),
+                        email_verified: true
+                    }
+                });
 
-//             return done(null, user);
-//         } catch (err) {
-//             return done(err);
-//         }
-//     }
-// ));
+            return done(null, user);
+        } catch (err) {
+            return done(err);
+        }
+    }
+));
 
 export default passport;

@@ -8,6 +8,11 @@ import dotenv from 'dotenv';
 import { prisma } from './lib/prisma.js';
 import crypto from 'crypto';
 import passport from './lib/passport.js';
+import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+
+
+const authRoutes = require('./routes.js'); 
+
 
 dotenv.config();
 
@@ -135,7 +140,7 @@ app.post('/auth/register',
     // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
     [
         body('email').isEmail().withMessage('Invalid email address'), 
-       body('password')
+        body('password')
             .isString()
             .withMessage('Password must be a string')
             .isLength({ min: 8 })
@@ -200,122 +205,6 @@ app.post('/auth/register',
     });
 })
 
-// app.post('/auth/login',
-//     // Express-Validator middleware                                                      #SHOULD BE OPTIMIZED MORE
-//     [
-//         body('username')
-//             .isLength({ min: 3, max: 20 }).withMessage('Username must be between 3 and 20 characters long')
-//             .isString().withMessage('Username must be a string')
-//             .isAlphanumeric().withMessage('Username must be alphanumeric'),
-//         body('email')
-//             .isString()
-//             .withMessage('Email must be a string')
-//             .isEmail()
-//             .withMessage('Invalid email address'),
-//         body('password')
-//             .isString()
-//             .withMessage('Password must be a string')
-//             .isLength({ min: 8 })
-//             .withMessage('Password must be at least 8 characters long')
-//     ],
-//     async (req, res) =>{
-    
-//     if (req.cookies?.token) {
-//         const JWT_SECRET = process.env.JWT_SECRET || '';
-//         if (!JWT_SECRET) {
-//             return res.status(500).json({ message: 'server error: JWT secret is not defined' });
-//         }
-//         try {
-//             const decoded = jsonWebToken.verify(req.cookies.token, JWT_SECRET);
-//             return res.status(200).json({ message: 'Already logged in', user: decoded });
-//         } catch (err) {
-//             console.error('Token verification error:', err);
-//             // redirect to login page or send an error response
-//             return res.status(401).json({ message: 'Invalid token, please log in again' });
-//         }
-//     }
-//     const errors = validationResult(req);
-//     if (!errors.isEmpty()) {
-//         return res.status(400).json({ errors: errors.array() });
-//     }
-//     let { email, username, password } = req.body || {};
-    
-//     const {emailExists, usernameExists} = await emailUsernameExists(email, username);
-//     if (!emailExists) {
-//         return res.status(404).json({ message: 'Email not found' });
-//     }
-//     if (!usernameExists) {
-//         return res.status(404).json({ message: 'User not found' });
-//     }
-//     const userResult = await getUserByEmailOrUsername(email, username);
-//     if (!userResult) {
-//         return res.status(404).json({ message: 'User not found' });
-//     }
-//     // Check if the password is correct
-//     const isMatch = await bcrypt.compare(password, userResult.password_hash);
-//     if (!isMatch) {
-//         return res.status(400).json({ message: 'Invalid password' });
-//     }
-//     const JWT_SECRET = process.env.JWT_SECRET || '';
-//     if (!JWT_SECRET) {
-//         return res.status(500).json({ message: 'server error: JWT secret is not defined' });
-//     }
-//     const token = jsonWebToken.sign({ email, username }, JWT_SECRET, { expiresIn: '1d', jwtid: crypto.randomUUID() });
-//     const addUserToken = await addUserTokenPrisma(userResult.id, token);
-//     if (!addUserToken) {
-//         return res.status(500).json({ message: 'Failed to create user session Try again later' });
-//     }
-//     res.cookie('token', token, coockieParams);
-//     console.log(`this is the mail ${req.body.email}  Name ${req.body.username}  password ${req.body.password}`);
-//     res.status(200).json({ message: 'Login successful' });
-// })
-
-/*
-                    42 OAuth
-                       │
-                       │
-        ┌──────────────┴──────────────┐
-        │                             │
-   /authorize                       /token
-        │                             │
-        │                             │
-   Login page                 Exchange code
-        │                     for access token
-        │                             │
-        └──────→ callback ←───────────┘
-                    │
-                    ↓
-             Your Express API
-                    │
-                    ↓
-             Find/create user
-                    │
-                    ↓
-             Create your JWT
-                    │
-                    ↓
-          Set HttpOnly cookie 
-*/
-
-// const client = new OAuth2Client({
-//   server: process.env.OAUTH_SERVER_URL ,
-//   clientId: process.env.AuthUID,
-//   clientSecret: process.env.AuthSECRET,
-//   tokenEndpoint: '/token',
-//   authorizationEndpoint: '/authorize',
-// });
-
-// app.post('/auth/callback',
-//     [
-//         body('code').isString().optional({ nullable: false }).withMessage('Code must be a string')
-
-//     ]  
-//     , async (req, res) => {
-//     }
-// );
-
-
-
 
 
 
@@ -349,57 +238,75 @@ app.post('/api/auth/login', handlePassportLogin('local'));
 
 
 
-// app.get('/auth/google', passport.authenticate('google', {
-//     scope: ['profile', 'email'],
-//     session: false
-// }));
 
-// app.get('/api/auth/google', passport.authenticate('google', {
-//     scope: ['profile', 'email'],
-//     session: false
-// }));
+passport.use(
+    new GoogleStrategy(
+        {
+            clientID: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+            callbackURL: process.env.GOOGLE_CALLBACK_URL
+        },
+        async (_accessToken, _refreshToken, profile, done) => {
+            try {
+                const email = profile.emails?.[0]?.value?.toLowerCase() || null;
+                const baseUsername = (
+                    profile.displayName ||
+                    `google_${profile.id}`
+                )
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, '')
+                    .slice(0, 20) || `google${profile.id}`.slice(0, 20);
 
-// app.get('/auth/google/callback', passport.authenticate('google', { session: false, failureRedirect: '/' }), async (req, res, next) => {
-//     try {
-//         await createAuthSession(req.user, res);
-//         return res.status(200).json({
-//             message: 'Google login successful',
-//             user: { username: req.user.username, email: req.user.email }
-//         });
-//     } catch (error) {
-//         return next(error);
-//     }
-// });
+                const orConditions = [{ google_id: profile.id }];
+                if (email) {
+                    orConditions.push({ email });
+                }
 
-// app.get('/api/auth/google/callback', passport.authenticate('google', { session: false, failureRedirect: '/' }), async (req, res, next) => {
-//     try {
-//         await createAuthSession(req.user, res);
-//         return res.status(200).json({
-//             message: 'Google login successful',
-//             user: { username: req.user.username, email: req.user.email }
-//         });
-//     } catch (error) {
-//         return next(error);
-//     }
-// });
+                let user = await prisma.users.findFirst({
+                    where: { OR: orConditions }
+                });
 
-const handelGoogleCallback = async (req, res, next) => {
-    try {
-        await createAuthSession(req.user, res);
-        return res.status(200).json({
-            message: 'Google login successful',
-            user: { username: req.user.username, email: req.user.email }
-        });
-    } catch (error) {
-        return next(error);
-    }
-};
+                if (!user) {
+                    let username = baseUsername;
+                    let suffix = 1;
+                    while (await prisma.users.findUnique({ where: { username } })) {
+                        const maxBaseLength = Math.max(3, 20 - String(suffix).length);
+                        username = `${baseUsername.slice(0, maxBaseLength)}${suffix}`;
+                        suffix += 1;
+                    }
 
+                    user = await prisma.users.create({
+                        data: {
+                            email,
+                            username,
+                            google_id: profile.id,
+                            email_verified: true,
+                            password_hash: null
+                        }
+                    });
+                } else if (user.google_id !== profile.id || !user.email_verified) {
+                    user = await prisma.users.update({
+                        where: { id: user.id },
+                        data: {
+                            google_id: profile.id,
+                            email_verified: true
+                        }
+                    });
+                }
+
+                return done(null, user);
+            } catch (error) {
+                return done(error);
+            }
+        }
+    )
+);
 
 app.get(
     "/google",
     passport.authenticate("google", {
-        scope: ["openid", "profile", "email"]
+        scope: ["openid", "profile", "email"],
+        session: false
     })
 );
 
@@ -409,14 +316,23 @@ app.get(
         session: false,
         failureRedirect: "/login"
     }),
-    (req, res) => {
-        // create JWT
-        console.log("Google callback successful, user:", req.user);
-        handelGoogleCallback(req, res);
+    async (req, res, next) => {
+        try {
+            const token = await createAuthSession(req.user, res);
+            return res.status(200).json({
+                message: 'Google login successful',
+                user: { username: req.user.username, email: req.user.email },
+                token
+            });
+        } catch (error) {
+            return next(error);
+        }
     }
 );
+app.get('/', (req, res) => {
+    res.send('<a href="/google">Login with Google</a>logg in ajami</a>');
+});
 
-// router.get("/google",passport.authenticate("google", {scope: ["openid", "profile", "email"]}));
 
 app.listen(process.env.AUTH_PORT, () => {
     console.log(`Server is running on port ${process.env.AUTH_PORT}`);
