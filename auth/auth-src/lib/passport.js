@@ -1,7 +1,9 @@
 import passport from "passport";
 import { Strategy as JwtStrategy, ExtractJwt } from "passport-jwt";
 import { prisma } from "../prisma.js";
+import dotenv from "dotenv";
 
+dotenv.config();
 const JWT_SECRET = process.env.JWT_SECRET;
 
 passport.use(

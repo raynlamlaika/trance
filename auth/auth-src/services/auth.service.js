@@ -65,7 +65,7 @@ export async function refresh(req) {
     const refreshToken = req.cookies.refreshToken;
 
     if (!refreshToken) {
-        res.status(401).json({ message: 'Refresh token not found' });
+        throw new Error('Refresh token not found');
     }
 
     const user = await prisma.users.findFirst({
@@ -75,7 +75,7 @@ export async function refresh(req) {
     });
 
     if (!user) {
-        res.status(400).json({ message: 'User not found' });
+        throw new Error('Invalid refresh token');
     }
 
     return user;
@@ -91,7 +91,7 @@ export async function logoutAll(user) {
         }
     });
     if (!updatedUser) {
-        res.status(400).json({ message: 'User not found' });
+        throw new Error('User not found');
     }
 
     return updatedUser;
