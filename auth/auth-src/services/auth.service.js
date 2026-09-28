@@ -96,3 +96,49 @@ export async function logoutAll(user) {
 
     return updatedUser;
 }
+
+export async function getMe(user) {
+    const me = await prisma.users.findUnique({
+        where: {
+            id: user.id
+        }
+    });
+
+    if (!me) {
+        throw new Error('User not found');
+    }
+
+    return me;
+}
+
+export async function updateMe(user, data) {
+    const updatedUser = await prisma.users.update({
+        where: {
+            id: user.id
+        },
+        data: {
+            username: data.username,
+            email: data.email
+        }
+    });
+
+    if (!updatedUser) {
+        throw new Error('User not found');
+    }
+
+    return updatedUser;
+}
+
+export async function deleteMe(user) {
+    const deletedUser = await prisma.users.delete({
+        where: {
+            id: user.id
+        }
+    });
+
+    if (!deletedUser) {
+        throw new Error('User not found');
+    }
+
+    return deletedUser;
+}

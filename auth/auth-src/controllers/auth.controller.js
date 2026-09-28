@@ -57,3 +57,45 @@ export async function logoutAll(req, res, next) {
         res.status(400).json({ message: err.message });
     }
 }
+
+export async function getMe(req, res, next) {
+    try {
+        const result = await authService.getMe(req.user);
+
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function updateMe(req, res, next) {
+    try {
+        const result = await authService.updateMe(req.user, req.body);
+
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function deleteMe(req, res, next) {
+    try {
+        await authService.deleteMe(req.user);
+
+        res.status(204).send();
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+
+
+export async function verifyEmail(req, res, next) {
+    try {
+        const result = await authService.verifyEmail(req.body.token);
+
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}

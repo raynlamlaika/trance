@@ -36,6 +36,28 @@ export const registerValidation = [
 ];
 
 
+export const updateUserSchema = [
+    body('email')
+        .optional()
+        .isString()
+        .withMessage('Email must be a string')
+        .isEmail()
+        .withMessage('Invalid email address'),
+
+    body('username')
+        .optional()
+        .isString()
+        .withMessage('Username must be a string')
+        .isLength({ min: 3, max: 20 })
+        .withMessage('Username must be between 3 and 20 characters long'),
+
+    body('password')
+        .optional()
+        .isString()
+        .withMessage('Password must be a string')
+        .isLength({ min: 8 })
+        .withMessage('Password must be at least 8 characters long')
+];
 
 export function validate(validations) {
     return async (req, res, next) => {
