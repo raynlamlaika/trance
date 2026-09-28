@@ -42,33 +42,53 @@ SESSIONS
 */
 
 //auth routes
-router.post('/register', (req, res) => {});
-router.post('/login', (req, res) => {});
-router.post('/logout', (req, res) => {});
-router.post('/refresh', (req, res) => {});
-router.post('/logout-all', (req, res) => {});
+router.post('/register', register);
+router.post('/login', login);
+router.post('/logout', authenticate, logout);
+router.post('/refresh', refresh);
+router.post('/logout-all', authenticate, logoutAll);
 
 //user routes
-router.get('/users/me', (req, res) => {});
-router.patch('/users/me', (req, res) => {});
-router.delete('/users/me', (req, res) => {});
+router.get('/users/me', authenticate, getMe);
+router.patch('/users/me', authenticate, validate(updateUserSchema), updateMe);
+router.delete('/users/me', authenticate, deleteMe);
+
 
 //password routes
-router.post('/password/change', (req, res) => {});
-router.post('/password/forgot', (req, res) => {});
-router.post('/password/reset', (req, res) => {});
+router.post('/password/change', authenticate, changePassword);
+router.post('/password/forgot', forgotPassword);
+router.post('/password/reset', resetPassword);
 
 //email routes
-router.post('/email/verify', (req, res) => {});
-router.post('/email/resend-verification', (req, res) => {});
+router.post('/email/verify', verifyEmail);
+router.post('/email/resend-verification', authenticate, resendVerification);
+
 
 //oauth routes
-router.get('/google', (req, res) => {});
-router.get('/google/callback', (req, res) => {});
-router.get('/42', (req, res) => {});
-router.get('/42/callback', (req, res) => {});
+router.get(
+    '/google',
+    passport.authenticate('google', {
+        scope: ['openid', 'profile', 'email']
+    })
+);
+
+router.get(
+    '/google/callback',
+    passport.authenticate('google'),
+    googleCallback
+);
 
 //sessions routes
-router.get('/sessions', (req, res) => {});
-router.delete('/sessions/:sessionId', (req, res) => {});
-router.delete('/sessions', (req, res) => {});
+router.get('/sessions', authenticate, getSessions);
+
+router.delete(
+    '/sessions/:sessionId',
+    authenticate,
+    deleteSession
+);
+
+router.delete(
+    '/sessions',
+    authenticate,
+    deleteAllSessions
+);

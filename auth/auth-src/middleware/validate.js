@@ -1,0 +1,56 @@
+
+import { body ,validationResult} from 'express-validator';
+
+export const loginValidation = [
+    body('email')
+        .isString()
+        .withMessage('Email must be a string')
+        .isEmail()
+        .withMessage('Invalid email address'),
+
+    body('password')
+        .isString()
+        .withMessage('Password must be a string')
+        .isLength({ min: 8 })
+        .withMessage('Password must be at least 8 characters long')
+];
+
+export const registerValidation = [
+    body('email')
+        .isString()
+        .withMessage('Email must be a string')
+        .isEmail()
+        .withMessage('Invalid email address'),
+
+    body('password')
+        .isString()
+        .withMessage('Password must be a string')
+        .isLength({ min: 8 })
+        .withMessage('Password must be at least 8 characters long'),
+
+    body('username')
+        .isString()
+        .withMessage('Username must be a string')
+        .isLength({ min: 3, max: 20 })
+        .withMessage('Username must be between 3 and 20 characters long')
+];
+
+
+
+export function validate(validations) {
+    return async (req, res, next) => {
+        await Promise.all(
+            validations.map(validation => validation.run(req))
+        );
+
+        const errors = validationResult(req);
+
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                errors: errors.array()
+            });
+        }
+
+        next();
+    };
+}
