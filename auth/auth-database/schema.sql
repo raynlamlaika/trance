@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) UNIQUE,
     email_verified BOOLEAN DEFAULT FALSE,
     password_hash VARCHAR(255),
-    google_id VARCHAR(255) UNIQUE,
+    -- google_id VARCHAR(255) UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
