@@ -15,5 +15,9 @@ class PoolSummary(BaseModel):
     currency: str = "MLC"
 
 class ContributionRequest(BaseModel):
-    amount: int = Field(..., gt=100)
+    amount: int = Field(..., ge=100)
+    idempotency_key: str
+
+class WithdrawalRequest(BaseModel):
+    amount: int = Field(..., ge=100)
     idempotency_key: str
