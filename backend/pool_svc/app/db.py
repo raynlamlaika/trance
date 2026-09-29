@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
+from contextlib import contextmanager
 
 db_url = "postgresql://micro:12345678@localhost:5433/mlend"
 engine = create_engine(db_url,
@@ -15,4 +16,16 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+@contextmanager
+def transaction(db: Session):
+
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+        # pass
     

@@ -6,7 +6,7 @@ from .config import settings
 bearer = HTTPBearer(auto_error=False)
 
 class User:
-    def __init__(self, user_id: str, role: str):
+    def __init__(self, user_id: int, role: str):
         self.user_id = user_id
         self.role = role
 
@@ -30,5 +30,5 @@ def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), 
     except jwt.PyJWTError:
         raise HTTPException(401, "Invalid token")
 
-    return User(user_id = data["sub"], role = data["role"])
+    return User(user_id = int(data["sub"]), role = data["role"])
 

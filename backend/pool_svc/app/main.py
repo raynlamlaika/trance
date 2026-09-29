@@ -6,12 +6,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import auth
 from .auth import CurrentUser, UserPublic
 
-from .models import Wallet, WalletTransaction
-from .db import get_db
+from .models import Wallet, WalletTransaction, base
+from .db import get_db, session, engine
 from .deps import get_current_user, User
 from sqlalchemy.orm import Session
 from sqlalchemy import Select
-from .schemas import TopUpRequest
+from .schemas import TopUpRequest, WalletBalance, PoolSummary, ContributionRequest
+from .services import wallet_svc, pool_svc
 
 CORS_ORIGINS = [
     origin.strip()
@@ -21,7 +22,7 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
-app = FastAPI(title="Pool Service")
+app = FastAPI(title="Pool Service") # , root_path="/api/v1"
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -41,7 +42,7 @@ def read_me(user: CurrentUser) -> UserPublic:
 def list_users(user: CurrentUser) -> list[UserPublic]:
     return [UserPublic(id=user_id) for user_id in auth.USERS]
 
-
+auth.add_user(0)
 auth.add_user(1)
 auth.add_user(2)
 auth.add_user(3)
@@ -55,27 +56,31 @@ auth.add_user(5)
 #---------------------the project's code ------------------------
 
 
-@app.get("/wallet")
-def get_wallet_balance(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    wallet = db.get(Wallet, user.user_id)
+base.metadata.create_all(bind=engine)
+pool_svc.check_pool_start(session())
 
-    if not wallet:
-        wallet = Wallet(user_id=user.user_id, balance_minor=0)
-        db.add(wallet)
-        db.commit()
-    return wallet
+@app.get("/wallet")
+def get_wallet_balance(db: Session = Depends(get_db),
+                       user: User = Depends(get_current_user)) -> WalletBalance:
+
+    return wallet_svc.getWallet(db, user)
 
 @app.post("/topup")
-def add_balance(toup: TopUpRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    wallet: Wallet = db.get(Wallet, user.user_id)
-    wallet.balance_minor += toup.amount
-    db.flush()
+def add_balance(topup: TopUpRequest,
+                db: Session = Depends(get_db),
+                user: User = Depends(get_current_user)):
 
-    # wallettrans = db.execute(Select(WalletTransaction).where(WalletTransaction.user_id == user.user_id)).one_or_none()
-    # if not wallettrans:
-    db.add(WalletTransaction(user_id=user.user_id, type="TOPUP", amount_minor=toup.amount))
-    # else:
-    #     wallettrans.amount_minor=toup.amount
-    db.commit()
+    wallet_svc.topup(topup.amount, db, user)
     return "Your money is in my pocket"
+
+
+@app.get("/pool", response_model=PoolSummary)
+def summary(db: Session = Depends(get_db)):
+    return pool_svc.get_pool_summary(db)
+
+@app.post("/pool/contribute")
+def contribute(body: ContributionRequest, 
+               user: User = Depends(get_current_user), 
+               db: Session = Depends(get_db)):
+    return pool_svc.contribute(db, user.user_id, body.amount, body.idempotency_key)
 
