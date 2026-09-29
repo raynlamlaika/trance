@@ -1,18 +1,17 @@
 import os
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import auth
 from .auth import CurrentUser, UserPublic
 
-from .models import Wallet, WalletTransaction, base
+from .models import base
 from .db import get_db, session, engine
 from .deps import get_current_user, User
 from sqlalchemy.orm import Session
-from sqlalchemy import Select
-from .schemas import TopUpRequest, WalletBalance, PoolSummary, ContributionRequest
-from .services import wallet_svc, pool_svc
+from .schemas import TopUpRequest, WalletBalance, PoolSummary, ContributionRequest, WithdrawalRequest
+from .services import wallet_svc, pool_svc, get_history_svc
 
 CORS_ORIGINS = [
     origin.strip()
@@ -65,13 +64,23 @@ def get_wallet_balance(db: Session = Depends(get_db),
 
     return wallet_svc.getWallet(db, user)
 
-@app.post("/topup")
+@app.post("/wallet/topup")
 def add_balance(topup: TopUpRequest,
                 db: Session = Depends(get_db),
                 user: User = Depends(get_current_user)):
 
     wallet_svc.topup(topup.amount, db, user)
     return "Your money is in my pocket"
+
+@app.get("/wallet/transactions")
+def get_transactions(skip: int = Query(0, ge=0, lt=100), 
+                    limit: int = Query(1, ge=1, lt=50),
+                    user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+
+    return get_history_svc.get_transactions(db, user.user_id, skip, limit)
+
+
 
 
 @app.get("/pool", response_model=PoolSummary)
@@ -83,4 +92,29 @@ def contribute(body: ContributionRequest,
                user: User = Depends(get_current_user), 
                db: Session = Depends(get_db)):
     return pool_svc.contribute(db, user.user_id, body.amount, body.idempotency_key)
+
+@app.post("/pool/withdrawal")
+def withdrawl(body: WithdrawalRequest,
+             user: User = Depends(get_current_user),
+             db: Session = Depends(get_db)):
+    return pool_svc.request_withdrawal(db, user.user_id, body.amount, body.idempotency_key)
+
+
+# Get  methods
+
+@app.get("/pool/contribute")
+def get_contribute(skip: int = Query(0, ge=0, lt=100), 
+                    limit: int = Query(1, ge=1, lt=50),
+                    user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+
+    return get_history_svc.get_contribute(db, user.user_id, skip, limit)
+
+@app.get("/pool/withdrawal")
+def get_withdrawal(skip: int = Query(0, ge=0, lt=100), 
+                    limit: int = Query(1, ge=1, lt=50),
+                    user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+
+    return get_history_svc.get_withdrawal(db, user.user_id, skip, limit)
 

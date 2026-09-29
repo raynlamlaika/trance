@@ -18,6 +18,8 @@ class Wallet(base):
 
     user_id = Column(Integer, primary_key=True)
     balance_minor = Column(Integer, nullable=False, default=0)
+    contribution_active = Column(Integer, default=0)
+    total_withdrawal_queued = Column(Integer, default=0)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class WalletTransaction(base):
