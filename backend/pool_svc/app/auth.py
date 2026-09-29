@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 SECRET_KEY = "buciewh74hb947&nruvnorvnrov88849Y&G&hhh" # os.environ.get("JWT_SECRET", "buciewh74hb947&Y&G&hhh")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "150"))
 
 COOKIE_NAME = os.environ.get("AUTH_COOKIE_NAME", "access_token")
 COOKIE_MAX_AGE = ACCESS_TOKEN_EXPIRE_MINUTES * 60
