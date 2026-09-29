@@ -1,0 +1,40 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./features/auth/hooks/useAuth";
+
+import GlobalLayout from "./layouts/GlobalLayout";
+import LandingPage from "./pages/LandingPage";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<GlobalLayout />}>
+
+            {/* Public Routes */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<Login />} />
+            
+            {/* Shared / Dynamic Routes */}
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/notifications" element={<div className="p-8 text-white">Notifications Component</div>} />
+            <Route path="/analytics" element={<div className="p-8 text-white">Analytics Component</div>} />
+            
+            {/* Member Specific Routes */}
+            <Route path="/wallet" element={<div className="p-8 text-white">Wallet Component</div>} />
+            <Route path="/pool" element={<div className="p-8 text-white">Pool Component</div>} />
+            <Route path="/loans" element={<div className="p-8 text-white">Loans Component</div>} />
+            
+            {/* Admin Specific Routes */}
+            <Route path="/review" element={<div className="p-8 text-white">Review Queue Component</div>} />
+            <Route path="/admin/users" element={<div className="p-8 text-white">Manage Users Component</div>} />
+            <Route path="/admin/policies" element={<div className="p-8 text-white">Loan Policies Component</div>} />
+            <Route path="/admin/time" element={<div className="p-8 text-white">Demo Clock Component</div>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
