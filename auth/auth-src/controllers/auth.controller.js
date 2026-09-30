@@ -1,4 +1,9 @@
 import * as authService from '../services/auth.service.js';
+import dotenv from 'dotenv';
+import jwt from 'jsonwebtoken';
+
+dotenv.config();
+    
 
 const cockieOptions = {
     httpOnly: true,
@@ -97,5 +102,36 @@ export async function verifyEmail(req, res, next) {
         res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
+    }
+}
+
+function generateJWT(user) {
+    const payload = {
+        id: user.id,
+        email: user.email,
+        username: user.username
+    };
+
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+
+    return token;
+}
+
+export async function googleCallback(req, res, next) {
+    try {
+        const user = req.user;
+
+        const token = generateJWT(user);
+
+        res.cookie('token', token, {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'strict',
+            maxAge: 24 * 60 * 60 * 1000
+        });
+
+        res.redirect('http://localhost:3000/dashboard');
+    } catch (err) {
+        next(err);
     }
 }

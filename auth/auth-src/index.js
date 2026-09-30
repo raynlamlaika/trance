@@ -12,7 +12,9 @@ app.use(cookieParser());
 app.use('/auth', authRoutes);
 
 
-
+app.get('/dashboard', (req, res) => {
+    res.send(`<h1>Dashboard</h1><p>Welcome to the dashboard!</p>`);
+});
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
