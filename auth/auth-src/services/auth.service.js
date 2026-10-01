@@ -1,5 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { generateJWT } from '../controllers/auth.controller.js';
 
 export async function register(data) {
     const existingUser = await prisma.users.findUnique({
@@ -13,16 +15,26 @@ export async function register(data) {
     }
 
     const passwordHash = await bcrypt.hash(data.password, 10);
+    const token = generateJWT({ email: data.email, id: existingUser?.id , username: data.username });
 
     const user = await prisma.users.create({
         data: {
             username: data.username,
             email: data.email,
-            password_hash: passwordHash
+            password_hash: passwordHash,
+
+            user_sessions: {
+                create: {
+                    session_token: token,
+                    expires_at: new Date(
+                        Date.now() + 7 * 24 * 60 * 60 * 1000
+                    )
+                }
+            }
         }
     });
 
-    return user;
+    return {user, token};
 }
 
 export async function login(data) {
@@ -44,22 +56,34 @@ export async function login(data) {
     if (!isPasswordValid) {
         throw new Error('Invalid password');
     }
-
-    return user;
-}
-
-export async function logout(user) {
+    const token = generateJWT({ email: user.email, id: user.id , username: user.username });
     const updatedUser = await prisma.users.update({
         where: {
             id: user.id
         },
         data: {
-            refreshToken: null
+            user_sessions: {
+                create: {
+                    session_token: token,
+                    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+                }
+            }
         }
     });
-
-    return updatedUser;
+    return {user, token};
 }
+
+export async function logout(refreshToken) {
+    if (!refreshToken) {
+        throw new Error('Refresh token not found');
+    }
+    await prisma.user_sessions.delete({
+        where: {
+            session_token: refreshToken
+        }
+    });
+}
+
 
 export async function refresh(req) {
     const refreshToken = req.cookies.refreshToken;
@@ -68,33 +92,37 @@ export async function refresh(req) {
         throw new Error('Refresh token not found');
     }
 
-    const user = await prisma.users.findFirst({
+    
+    const session = await prisma.user_sessions.findUnique({
         where: {
-            refreshToken: refreshToken
+            session_token: refreshToken
+        },
+        include: {
+            users: true
         }
     });
 
-    if (!user) {
+    if (!session) {
         throw new Error('Invalid refresh token');
     }
 
-    return user;
-}
-
-export async function logoutAll(user) {
-    const updatedUser = await prisma.users.update({
-        where: {
-            id: user.id
-        },
-        data: {
-            refreshToken: null
-        }
-    });
-    if (!updatedUser) {
-        throw new Error('User not found');
+    if (session.expires_at < new Date()) {
+        throw new Error('Refresh token expired');
     }
 
-    return updatedUser;
+    return session.users;
+}
+
+
+export async function logoutAll(user, refreshToken) {
+    if (!refreshToken) {
+        throw new Error('Refresh token not found');
+    }
+    await prisma.user_sessions.deleteMany({
+        where: {
+            user_id: user.id
+        }
+    });
 }
 
 export async function getMe(user) {

@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 dotenv.config();
     
 
-const cockieOptions = {
+const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
@@ -17,7 +17,12 @@ export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        res.status(201).json(result, cockieOptions);
+        res.cookie('refreshToken', result.token , cookieOptions);
+
+        res.status(200).json({
+            user: result.user,
+            accessToken: result.accessToken
+        });
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -26,8 +31,12 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
     try {
         const result = await authService.login(req.body);
+        res.cookie('refreshToken', result.token , cookieOptions);
 
-        res.status(200).json(result, cockieOptions);
+        res.status(200).json({
+            user: result.user,
+            accessToken: result.accessToken
+        });
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -35,19 +44,23 @@ export async function login(req, res, next) {
 
 export async function logout(req, res, next) {
     try {
-        await authService.logout(req.user);
-
+        await authService.logout(req.cookies.refreshToken);
+        res.clearCookie('refreshToken', cookieOptions);
         res.status(204).send();
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
 }
 
+
 export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
+        const accessToken = generateJWT(result);
 
-        res.status(200).json(result, cockieOptions);
+        res.status(200).json({
+            accessToken
+        });
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -55,7 +68,7 @@ export async function refresh(req, res, next) {
 
 export async function logoutAll(req, res, next) {
     try {
-        await authService.logoutAll(req.user);
+        await authService.logoutAll(req.user, req.cookies.refreshToken);
 
         res.status(204).send();
     } catch (err) {
@@ -105,7 +118,7 @@ export async function verifyEmail(req, res, next) {
     }
 }
 
-function generateJWT(user) {
+export function generateJWT(user) {
     const payload = {
         id: user.id,
         email: user.email,
