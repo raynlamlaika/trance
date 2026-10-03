@@ -125,9 +125,9 @@ export function generateJWT(user) {
         username: user.username
     };
 
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
 
-    return token;
+    return accessToken;
 }
 
 export async function googleCallback(req, res, next) {
