@@ -24,82 +24,44 @@ export default function LoginForm()
 
 
 
-    // const handleRegister = async (role, email, password, username) => {
-    //     // Handle registration logic here
-    //     console.log("Registering user:", { role, email, password, username });
-    //     const form = { role, email, password, username };
-    //     const result = registerSchema.safeParse(form);
-    //     if (!result.success) {
-    //         console.log("machakil ajai",result.error.issues);
-    //         return;
-    //     }
-
-    //     try {
-    //         // Perform registration logic here (e.g., API call)
-    //         const res = await fetch("http://localhost:3000/auth/register", {
-    //             method: "POST",
-    //             headers: {
-    //                 "Content-Type": "application/json"
-    //             },
-    //             body: JSON.stringify(result.data)
-    //         });
-    //         const data = await res.json();
-    //         if (res.ok) {
-    //             toast.success("Registration successful!");
-    //             console.log("Registration successful! req:", res);
-    //         }
-    //         else
-    //             throw new Error(res.status);
-    //         console.log("Registered user:", data.user);
-    //         console.log("Access token:", data.accessToken);
-
-    //         toast.success("Registration successful!");
-    //         navigate("/dashboard");
-    //     }
-    //     catch (error) {
-    //         console.error("Registration failed:", error);
-    //         toast.error("Registration failed. Please try again.");
-    //     }
-    // };
     const handleRegister = async (role, email, password, username) => {
+        // Handle registration logic here
+        console.log("Registering user:", { role, email, password, username });
         const form = { role, email, password, username };
-
         const result = registerSchema.safeParse(form);
-
         if (!result.success) {
-            console.log("Validation errors:", result.error.issues);
+            console.log("machakil ajai",result.error.issues);
             return;
         }
 
         try {
-            const response = await fetch("http://localhost:3000/auth/register", {
+            // Perform registration logic here (e.g., API call)
+            const res = await fetch("http://localhost:3000/auth/register", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
-                credentials: "include",
                 body: JSON.stringify(result.data)
             });
-
-            const data = await response.json();
-
-            console.log("Backend response:", data);
-
-            if (!response.ok) {
-                throw new Error(data.message || `Request failed: ${response.status}`);
+            const data = await res.json();
+            if (res.ok) {
+                toast.success("Registration successful!");
+                console.log("Registration successful! req:", res);
             }
-
-            console.log("---------------Registered user:", data.user);
-            console.log("---------------Refresh token:", data.refreshToken);
+            else
+                throw new Error(res.status);
+            console.log("Registered user:", data.user);
+            console.log("Access token:", data.accessToken);
 
             toast.success("Registration successful!");
             navigate("/dashboard");
-
-        } catch (error) {
+        }
+        catch (error) {
             console.error("Registration failed:", error);
-            toast.error(error.message);
+            toast.error("Registration failed. Please try again.");
         }
     };
+    // };
     // const handleLogin = (role, email, password) => {
     //     // Handle login logic here
     // }
