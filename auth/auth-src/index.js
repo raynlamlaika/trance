@@ -9,7 +9,10 @@ const PORT = process.env.PORT;
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
-app.use(cors({credentials: true, origin: 'http://localhost:5173'})); 
+app.use(cors({
+    origin: "*",
+    credentials: true
+}));
 
 app.use('/auth', authRoutes);
 
