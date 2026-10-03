@@ -15,26 +15,26 @@ export async function register(data) {
     }
 
     const passwordHash = await bcrypt.hash(data.password, 10);
-    const token = generateJWT({ email: data.email, id: existingUser?.id , username: data.username });
+    
 
     const user = await prisma.users.create({
         data: {
             username: data.username,
             email: data.email,
-            password_hash: passwordHash,
-
-            user_sessions: {
-                create: {
-                    session_token: token,
-                    expires_at: new Date(
-                        Date.now() + 7 * 24 * 60 * 60 * 1000
-                    )
-                }
-            }
+            password_hash: passwordHash
         }
     });
-
-    return {user, token};
+    const refreshToken = generateJWT({ email: user.email, id: user.id , username: user.username });
+    await prisma.user_sessions.create({
+        data: {
+            user_id: user.id,
+            session_token: refreshToken,
+            expires_at: new Date(
+                Date.now() + 7 * 24 * 60 * 60 * 1000
+            )
+        }
+    });
+    return {user, refreshToken};
 }
 
 export async function login(data) {
