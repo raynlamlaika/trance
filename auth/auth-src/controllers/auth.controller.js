@@ -17,11 +17,11 @@ export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        res.cookie('refreshToken', result.token , cookieOptions);
+        res.cookie('refreshToken', result.refreshToken , cookieOptions);
 
         res.status(200).json({
             user: result.user,
-            accessToken: result.accessToken
+            accessToken: result.refreshToken
         });
     } catch (err) {
         res.status(400).json({ message: err.message });
