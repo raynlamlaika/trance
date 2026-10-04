@@ -119,23 +119,38 @@ export async function verifyEmail(req, res, next) {
     }
 }
 
-export function generateJWT(user, expriresIn) {
+export function generateJWT(user, expiresIn) {
     const payload = {
         id: user.id,
         email: user.email,
-        username: user.username
+        username: user.username,
+        tokenType: user.tokenType
     };
 
-    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expriresIn });
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
 
     return accessToken;
+}
+
+export function generateAccessToken(user) {
+    return generateJWT(
+        { ...user, tokenType: 'access' },
+        `${process.env.ACCESS_TOKEN_EXPIRATION}m`
+    );
+}
+
+export function generateRefreshToken(user) {
+    return generateJWT(
+        { ...user, tokenType: 'refresh' },
+        `${process.env.REFRESH_TOKEN_EXPIRATION}d`
+    );
 }
 
 export async function googleCallback(req, res, next) {
     try {
         const user = req.user;
 
-        const token = generateJWT(user, process.env.ACCESS_TOKEN_EXPIRATION);
+        const token = generateAccessToken(user);
 
         res.cookie('token', token, {
             httpOnly: true,

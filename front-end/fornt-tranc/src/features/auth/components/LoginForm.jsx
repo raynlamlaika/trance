@@ -57,8 +57,10 @@ export default function LoginForm()
             });
 
             setUserRole("member");
-
-
+            console.log("Registration successful:", data);
+            console.log("User role set to:", role);
+            console.log("Access Token:", data.accessToken);
+            console.log("Refresh Token:", data.refreshToken);
             toast.success("Registration successful!");
             navigate("/dashboard");
         }

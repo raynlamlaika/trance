@@ -1,7 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { generateJWT } from '../controllers/auth.controller.js';
+import { generateAccessToken, generateRefreshToken } from '../controllers/auth.controller.js';
 
 export async function register(data) {
     const existingUser = await prisma.users.findUnique({
@@ -24,8 +24,8 @@ export async function register(data) {
             password_hash: passwordHash
         }
     });
-    const refreshToken = generateJWT({ email: user.email, id: user.id , username: user.username }, process.env.REFRESH_TOKEN_EXPIRATION );
-    const accessToken = generateJWT({ email: user.email, id: user.id , username: user.username }, process.env.ACCESS_TOKEN_EXPIRATION );
+    const refreshToken = generateRefreshToken({ email: user.email, id: user.id, username: user.username });
+    const accessToken = generateAccessToken({ email: user.email, id: user.id, username: user.username });
     
     await prisma.user_sessions.create({
         data: {
@@ -58,8 +58,8 @@ export async function login(data) {
     if (!isPasswordValid) {
         throw new Error('Invalid password');
     }
-    const accessToken = generateJWT({ email: user.email, id: user.id , username: user.username }, process.env.ACCESS_TOKEN_EXPIRATION );
-    const refreshToken = generateJWT({ email: user.email, id: user.id , username: user.username }, process.env.REFRESH_TOKEN_EXPIRATION );
+    const accessToken = generateAccessToken({ email: user.email, id: user.id, username: user.username });
+    const refreshToken = generateRefreshToken({ email: user.email, id: user.id, username: user.username });
     const updatedUser = await prisma.users.update({
         where: {
             id: user.id
