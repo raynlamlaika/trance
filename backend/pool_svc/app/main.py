@@ -10,8 +10,9 @@ from .models import base
 from .db import get_db, session, engine
 from .deps import get_current_user, User
 from sqlalchemy.orm import Session
-from .schemas import TopUpRequest, WalletBalance, PoolSummary, ContributionRequest, WithdrawalRequest
-from .services import wallet_svc, pool_svc, get_history_svc
+from .schemas import (TopUpRequest, WalletBalance, PoolSummary, ContributionRequest, WithdrawalRequest,
+                      DisburseRequest, RepaymentRequest)
+from .services import wallet_svc, pool_svc, get_history_svc, queued_w
 
 CORS_ORIGINS = [
     origin.strip()
@@ -69,7 +70,7 @@ def add_balance(topup: TopUpRequest,
                 db: Session = Depends(get_db),
                 user: User = Depends(get_current_user)):
 
-    wallet_svc.topup(topup.amount, db, user)
+    wallet_svc.topup(amount=topup.amount, db=db, user=user)
     return "Your money is in my pocket"
 
 @app.get("/wallet/transactions")
@@ -118,3 +119,34 @@ def get_withdrawal(skip: int = Query(0, ge=0, lt=100),
 
     return get_history_svc.get_withdrawal(db, user.user_id, skip, limit)
 
+@app.get("/sellt")
+def settl(db : Session = Depends(get_db)):
+    return queued_w._process_queued_withdrawals(db=db)
+
+
+@app.post("/disburse")
+def disburse(body: DisburseRequest, 
+            db: Session = Depends(get_db)):
+
+    result = pool_svc.disburse(
+        db,
+        user_id=body.user_id,
+        amount=body.amount_minor,
+        loan_id=body.loan_id,
+        idempotency_key=body.idempotency_key,
+    )
+    return result
+
+
+@app.post("/repayment")
+def repayment(body: RepaymentRequest,
+            db: Session = Depends(get_db)):
+    result = pool_svc.repayment(
+        db,
+        user_id=body.user_id,
+        amount=body.amount_minor,
+        principal_minor=body.principal_minor,
+        loan_id=body.loan_id,
+        idempotency_key=body.idempotency_key,
+    )
+    return result
