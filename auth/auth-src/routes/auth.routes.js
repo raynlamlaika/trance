@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { loginValidation, registerValidation, updateUserSchema ,validate } from '../middleware/validate.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback} from '../controllers/auth.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
+import passport from '../lib/passport.js';
 const authRoutes = Router();
 
 
@@ -20,10 +21,29 @@ authRoutes.get('/users/me', authenticate, getMe);
 authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe);
 authRoutes.delete('/users/me', authenticate, deleteMe);
 
+//oauth routes
+authRoutes.get(
+    '/google',
+    passport.authenticate('google', {
+        scope: ['openid', 'profile', 'email'],
+        session: false
+    })
+);
+
+authRoutes.get(
+    '/google/callback',
+    passport.authenticate('google', {
+        session: false,
+        failureRedirect: '/login'
+    }),
+    googleCallback
+);
+
+
 
 //email routes
-router.post('/email/verify', verifyEmail);
-router.post('/email/resend-verification', authenticate, resendVerification);
+// authRoutes.post('/email/verify', verifyEmail);
+// authRoutes.post('/email/resend-verification', authenticate, resendVerification);
 
 
 // //password routes
@@ -33,19 +53,7 @@ router.post('/email/resend-verification', authenticate, resendVerification);
 
 
 
-// //oauth routes
-// router.get(
-//     '/google',
-//     passport.authenticate('google', {
-//         scope: ['openid', 'profile', 'email']
-//     })
-// );
 
-// router.get(
-//     '/google/callback',
-//     passport.authenticate('google'),
-//     googleCallback
-// );
 
 // //sessions routes
 // router.get('/sessions', authenticate, getSessions);
