@@ -23,7 +23,7 @@ def lock_wallets(db: Session, user_ids) -> dict:
                       .where(Wallet.user_id.in_(sorted_ids))
                       .with_for_update()
                       ).scalars().all()
-    wallets = {wallet.user_id:wallet for wallet in rows}
+    wallets = {wallet.user_id: wallet for wallet in rows}
     return wallets
 
 def ensure_wallets(db: Session, user_ids) -> dict:
@@ -31,7 +31,7 @@ def ensure_wallets(db: Session, user_ids) -> dict:
     if not sorted:
         return {}
     db.execute(pg_insert(Wallet)
-                .values({"user_id": user_id for user_id in sorted_ids})
+                .values([{"user_id": user_id} for user_id in sorted_ids])
                 .on_conflict_do_nothing(index_elements=[Wallet.user_id]))
     
     rows = db.execute(select(Wallet)
