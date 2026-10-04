@@ -6,7 +6,7 @@
 /auth/auth-src/node_modules/
 
 # Notificaion service dependencies
-notification-svc/node_modules
+notification-svc/node_modules/
 # Local runtime state
 pgdata/
 
