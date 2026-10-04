@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import transaction
@@ -9,19 +9,12 @@ from app.models import (
     WalletTransactionType,
     Withdrawal,
     WithdrawalStatus,
-    Wallet,
     WalletTransaction,
     PoolTransaction
 )
-# from app.schemas import SettlementBatchResult, WithdrawalRead
-from app.services.money import (
-    # PoolInvariantError,
-    lock_pool,
-    lock_wallets,
-    ensure_wallets,
-    # record_pool_transaction,
-    # record_wallet_transaction,
-)
+
+from app.services.money import lock_pool, ensure_wallets
+
 
 MAX_PAGES = 10
 
@@ -47,8 +40,7 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
                 amount = wd_q.amount_minor
                 if pool.available_cash_minor < amount:
                     return "zz"
-                # if action == PoolTransactionType.REPAYMENT:
-                #     pool.active_principal_minor -= amount
+
                 pool.available_cash_minor -= amount
                 wallets[wd_q.user_id].balance_minor += amount
                 wallets[wd_q.user_id].contribution_active -= amount
