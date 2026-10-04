@@ -124,7 +124,7 @@ def settl(db : Session = Depends(get_db)):
     return queued_w._process_queued_withdrawals(db=db)
 
 
-@app.post("/disburse")
+@app.post("/internal/disburse")
 def disburse(body: DisburseRequest, 
             db: Session = Depends(get_db)):
 
@@ -138,7 +138,7 @@ def disburse(body: DisburseRequest,
     return result
 
 
-@app.post("/repayment")
+@app.post("/internal/repayment")
 def repayment(body: RepaymentRequest,
             db: Session = Depends(get_db)):
     result = pool_svc.repayment(
