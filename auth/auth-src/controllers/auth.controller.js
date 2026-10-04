@@ -18,10 +18,10 @@ export async function register(req, res, next) {
         const result = await authService.register(req.body);
 
         res.cookie('refreshToken', result.refreshToken , cookieOptions);
-
         res.status(200).json({
             user: result.user,
-            accessToken: result.refreshToken
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken
         });
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -31,11 +31,12 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
     try {
         const result = await authService.login(req.body);
-        res.cookie('refreshToken', result.token , cookieOptions);
+        res.cookie('refreshToken', result.refreshToken , cookieOptions);
 
         res.status(200).json({
             user: result.user,
-            accessToken: result.accessToken
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken
         });
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -56,7 +57,7 @@ export async function logout(req, res, next) {
 export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
-        const accessToken = generateJWT(result);
+        const accessToken = generateJWT(result, process.env.ACCESS_TOKEN_EXPIRATION);
 
         res.status(200).json({
             accessToken
@@ -118,14 +119,14 @@ export async function verifyEmail(req, res, next) {
     }
 }
 
-export function generateJWT(user) {
+export function generateJWT(user, expriresIn) {
     const payload = {
         id: user.id,
         email: user.email,
         username: user.username
     };
 
-    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expriresIn });
 
     return accessToken;
 }
@@ -134,7 +135,7 @@ export async function googleCallback(req, res, next) {
     try {
         const user = req.user;
 
-        const token = generateJWT(user);
+        const token = generateJWT(user, process.env.ACCESS_TOKEN_EXPIRATION);
 
         res.cookie('token', token, {
             httpOnly: true,
