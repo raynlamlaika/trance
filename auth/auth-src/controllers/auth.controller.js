@@ -1,6 +1,11 @@
 import * as authService from '../services/auth.service.js';
+import dotenv from 'dotenv';
+import jwt from 'jsonwebtoken';
 
-const cockieOptions = {
+dotenv.config();
+    
+
+const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
@@ -12,7 +17,12 @@ export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        res.status(201).json(result, cockieOptions);
+        res.cookie('refreshToken', result.refreshToken , cookieOptions);
+        res.status(200).json({
+            user: result.user,
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken
+        });
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -21,8 +31,13 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
     try {
         const result = await authService.login(req.body);
+        res.cookie('refreshToken', result.refreshToken , cookieOptions);
 
-        res.status(200).json(result, cockieOptions);
+        res.status(200).json({
+            user: result.user,
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken
+        });
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -30,19 +45,23 @@ export async function login(req, res, next) {
 
 export async function logout(req, res, next) {
     try {
-        await authService.logout(req.user);
-
+        await authService.logout(req.cookies.refreshToken);
+        res.clearCookie('refreshToken', cookieOptions);
         res.status(204).send();
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
 }
 
+
 export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
+        const accessToken = generateJWT(result, process.env.ACCESS_TOKEN_EXPIRATION);
 
-        res.status(200).json(result, cockieOptions);
+        res.status(200).json({
+            accessToken
+        });
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -50,7 +69,7 @@ export async function refresh(req, res, next) {
 
 export async function logoutAll(req, res, next) {
     try {
-        await authService.logoutAll(req.user);
+        await authService.logoutAll(req.user, req.cookies.refreshToken);
 
         res.status(204).send();
     } catch (err) {
@@ -97,5 +116,51 @@ export async function verifyEmail(req, res, next) {
         res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
+    }
+}
+
+export function generateJWT(user, expiresIn) {
+    const payload = {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        tokenType: user.tokenType
+    };
+
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
+
+    return accessToken;
+}
+
+export function generateAccessToken(user) {
+    return generateJWT(
+        { ...user, tokenType: 'access' },
+        `${process.env.ACCESS_TOKEN_EXPIRATION}m`
+    );
+}
+
+export function generateRefreshToken(user) {
+    return generateJWT(
+        { ...user, tokenType: 'refresh' },
+        `${process.env.REFRESH_TOKEN_EXPIRATION}d`
+    );
+}
+
+export async function googleCallback(req, res, next) {
+    try {
+        const user = req.user;
+
+        const token = generateAccessToken(user);
+
+        res.cookie('token', token, {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'strict',
+            maxAge: 24 * 60 * 60 * 1000
+        });
+
+        res.redirect('http://localhost:3000/dashboard');
+    } catch (err) {
+        next(err);
     }
 }
