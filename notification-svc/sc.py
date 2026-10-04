@@ -5,7 +5,7 @@ import json
 
 # --- Configuration ---
 # Add the file extensions you want to include (must be a tuple with leading dots)
-TARGET_EXTENSIONS = ('.sh', '.conf', '.jsx', '.json', '.css', '.html', '.js')
+TARGET_EXTENSIONS = ('.sh', '.conf', '.jsx', '.json', '.css', '.html', '.js', 'Dockerfile')
 
 # Folders to exclude completely from the search (must have a trailing comma if single item)
 EXCLUDED_DIRS = ('node_modules', '.git', '__pycache__')
