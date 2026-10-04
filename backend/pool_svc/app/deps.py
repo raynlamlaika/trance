@@ -14,12 +14,11 @@ class User:
 def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), creds: HTTPAuthorizationCredentials = Depends(bearer)):
 
     cred = cookie or (creds.credentials if creds else None)
-    # print(f"this ---------------------    {cred}")
+
     if cred is None:
         raise HTTPException(401, "Missing token")
     try:
-        # print(settings.jwt_pubkey)
-        # print(settings.jwt_algo)
+
         data = jwt.decode(
                 cred,
                 settings.jwt_pubkey,

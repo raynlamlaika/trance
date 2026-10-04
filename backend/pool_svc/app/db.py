@@ -2,7 +2,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from contextlib import contextmanager
 
-db_url = "postgresql://micro:12345678@localhost:5433/mlend"
+db_url = "postgresql+psycopg://micro:12345678@localhost:5433/mlend"
 engine = create_engine(db_url,
                 pool_pre_ping=True,
                 future=True,
