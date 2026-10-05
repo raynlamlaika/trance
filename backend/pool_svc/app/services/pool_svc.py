@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import Select
 from app.models import (Pool, Wallet, WalletTransaction, PoolTransaction, Contribution, Withdrawal,
                         PoolTransactionType, WithdrawalStatus, ContributionStatus, WalletTransactionType )
-from app.schemas import PoolSummary
+from app.schemas import (ContributionOut, DisbursementOut, PoolSummary, WithdrawalOut)
 from fastapi import HTTPException
 from app.db import transaction
 from app.services.money import lock_pool, ensure_wallets
@@ -15,15 +15,12 @@ def check_pool_start(db : Session):
     db.close()
 
 
-def get_pool_summary(db : Session):
+def get_pool_summary(db : Session) -> PoolSummary:
     pool = db.get(Pool, 1)
 
-    return PoolSummary(
-        available_cash_minor = pool.available_cash_minor,
-        active_principal_minor = pool.active_principal_minor,
-    )
+    return PoolSummary.model_validate(pool)
 
-def contribute(db : Session, user_id : int, amount : int, idempotency_key : str):
+def contribute(db : Session, user_id : int, amount : int, idempotency_key : str) -> ContributionOut:
 
     # wallet = db.execute(
     #         Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
@@ -68,10 +65,10 @@ def contribute(db : Session, user_id : int, amount : int, idempotency_key : str)
             amount_minor=-amount,
             reference_id=c.id
         ))
-    
-    return "Done."
 
-def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_key : str):
+        return ContributionOut.model_validate(c)
+
+def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_key : str) -> WithdrawalOut:
 
     wallet = db.execute(
             Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
@@ -116,20 +113,20 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
             wallet.total_withdrawal_queued += amount
             w.status = WithdrawalStatus.QUEUED
             db.add(w)
-    
-    return "Done."
+            db.flush()
+
+        return WithdrawalOut.model_validate(w)
 
 
 
-def disburse(db : Session, user_id: int, amount: int, loan_id=None, idempotency_key= None):
+def disburse(db : Session, user_id: int, amount: int, loan_id=None, idempotency_key= None) -> DisbursementOut:
     
     with transaction(db):
         pool = lock_pool(db)
         wallet = ensure_wallets(db, [user_id])[user_id]
 
         if pool.available_cash_minor.__lt__(amount):
-            # Execption
-            return
+            raise HTTPException(409, "Insufficient pool cash")
 
         pool.available_cash_minor -= amount
         pool.active_principal_minor += amount
@@ -148,7 +145,16 @@ def disburse(db : Session, user_id: int, amount: int, loan_id=None, idempotency_
             reference_id=loan_id
         ))
 
-        return "Done."
+        db.flush()
+
+        return DisbursementOut(
+            user_id=user_id,
+            amount_minor=amount,
+            balance_minor=wallet.balance_minor,
+            pool_available_cash_minor=pool.available_cash_minor,
+            pool_active_principal_minor=pool.active_principal_minor,
+            loan_id=loan_id,
+        )
 
 def repayment(db : Session, user_id: int, amount: int, loan_id=None, idempotency_key= None):
     return "Done."

@@ -5,7 +5,7 @@ from typing import Annotated
 import jwt
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 SECRET_KEY = "buciewh74hb947&nruvnorvnrov88849Y&G&hhh" # os.environ.get("JWT_SECRET", "buciewh74hb947&Y&G&hhh")
 ALGORITHM = "HS256"
@@ -27,6 +27,7 @@ unauthorized = HTTPException(
 
 
 class UserPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
 
 
@@ -35,6 +36,7 @@ class TokenRequest(BaseModel):
 
 
 class Token(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     access_token: str
     token_type: str = "bearer"
 
