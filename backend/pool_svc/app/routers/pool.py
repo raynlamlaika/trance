@@ -1,0 +1,44 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+from app.db import get_db
+from app.deps import get_current_user, User
+from app.schemas import (ContributionOut, ContributionRequest, PoolSummary, WithdrawalOut,
+                         WithdrawalRequest)
+from app.services import pool_svc, get_history_svc
+
+router = APIRouter(prefix="/api/v1/pool", tags=["pool"])
+
+
+
+@router.get("", response_model=PoolSummary)
+def summary(db: Session = Depends(get_db)) -> PoolSummary:
+    return pool_svc.get_pool_summary(db)
+
+@router.post("/contribute", response_model=ContributionOut)
+def contribute(body: ContributionRequest, 
+               user: User = Depends(get_current_user), 
+               db: Session = Depends(get_db)) -> ContributionOut:
+    return pool_svc.contribute(db, user.user_id, body.amount, body.idempotency_key)
+
+@router.post("/withdrawal", response_model=WithdrawalOut)
+def withdrawl(body: WithdrawalRequest,
+             user: User = Depends(get_current_user),
+             db: Session = Depends(get_db)) -> WithdrawalOut:
+    return pool_svc.request_withdrawal(db, user.user_id, body.amount, body.idempotency_key)
+
+
+@router.get("/contribute", response_model=list[ContributionOut])
+def get_contribute(skip: int = Query(0, ge=0, lt=100), 
+                    limit: int = Query(1, ge=1, lt=50),
+                    user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)) -> list[ContributionOut]:
+
+    return get_history_svc.get_contribute(db, user.user_id, skip, limit)
+
+@router.get("/withdrawal", response_model=list[WithdrawalOut])
+def get_withdrawal(skip: int = Query(0, ge=0, lt=100), 
+                    limit: int = Query(1, ge=1, lt=50),
+                    user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)) -> list[WithdrawalOut]:
+
+    return get_history_svc.get_withdrawal(db, user.user_id, skip, limit)

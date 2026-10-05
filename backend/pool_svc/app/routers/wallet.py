@@ -1,0 +1,29 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+from app.db import get_db
+from app.deps import get_current_user, User
+from app.schemas import TopUpRequest, TopUpResponse, WalletBalance, WalletTransactionOut
+from app.services import wallet_svc, get_history_svc
+
+router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
+
+@router.get("", response_model=WalletBalance)
+def get_wallet_balance(db: Session = Depends(get_db),
+                       user: User = Depends(get_current_user)) -> WalletBalance:
+
+    return wallet_svc.getWallet(db, user)
+
+@router.post("/topup", response_model=TopUpResponse)
+def add_balance(topup: TopUpRequest,
+                db: Session = Depends(get_db),
+                user: User = Depends(get_current_user)) -> TopUpResponse:
+
+    return wallet_svc.topup(amount=topup.amount, db=db, user=user)
+
+@router.get("/transactions", response_model=list[WalletTransactionOut])
+def get_transactions(skip: int = Query(0, ge=0, lt=100), 
+                    limit: int = Query(1, ge=1, lt=50),
+                    user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)) -> list[WalletTransactionOut]:
+
+    return get_history_svc.get_transactions(db, user.user_id, skip, limit)
