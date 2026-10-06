@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user, User
@@ -13,12 +13,13 @@ def get_wallet_balance(db: Session = Depends(get_db),
 
     return wallet_svc.getWallet(db, user)
 
-@router.post("/topup", response_model=TopUpResponse)
+@router.post("/topup", response_model=TopUpResponse, status_code=status.HTTP_201_CREATED)
 def add_balance(topup: TopUpRequest,
                 db: Session = Depends(get_db),
                 user: User = Depends(get_current_user)) -> TopUpResponse:
 
-    return wallet_svc.topup(amount=topup.amount, db=db, user=user)
+    return wallet_svc.topup(amount=topup.amount, db=db, user=user,
+                            idempotency_key=topup.idempotency_key)
 
 @router.get("/transactions", response_model=list[WalletTransactionOut])
 def get_transactions(skip: int = Query(0, ge=0, lt=100), 
