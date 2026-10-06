@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user, User
@@ -9,18 +9,17 @@ from app.services import pool_svc, get_history_svc
 router = APIRouter(prefix="/api/v1/pool", tags=["pool"])
 
 
-
 @router.get("", response_model=PoolSummary)
 def summary(db: Session = Depends(get_db)) -> PoolSummary:
     return pool_svc.get_pool_summary(db)
 
-@router.post("/contribute", response_model=ContributionOut)
+@router.post("/contribute", response_model=ContributionOut, status_code=status.HTTP_201_CREATED)
 def contribute(body: ContributionRequest, 
                user: User = Depends(get_current_user), 
                db: Session = Depends(get_db)) -> ContributionOut:
     return pool_svc.contribute(db, user.user_id, body.amount, body.idempotency_key)
 
-@router.post("/withdrawal", response_model=WithdrawalOut)
+@router.post("/withdrawal", response_model=WithdrawalOut, status_code=status.HTTP_201_CREATED)
 def withdrawl(body: WithdrawalRequest,
              user: User = Depends(get_current_user),
              db: Session = Depends(get_db)) -> WithdrawalOut:
