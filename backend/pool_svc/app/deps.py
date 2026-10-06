@@ -16,7 +16,7 @@ def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), 
     cred = cookie or (creds.credentials if creds else None)
 
     if cred is None:
-        raise HTTPException(401, "Missing token")
+        raise HTTPException(401, "Missing token", headers={"WWW-Authenticate": "Bearer"})
     try:
 
         data = jwt.decode(
@@ -27,7 +27,7 @@ def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), 
         )
         
     except jwt.PyJWTError:
-        raise HTTPException(401, "Invalid token")
+        raise HTTPException(401, "Invalid token", headers={"WWW-Authenticate": "Bearer"})
 
     return User(user_id = int(data["sub"]), role = data["role"])
 

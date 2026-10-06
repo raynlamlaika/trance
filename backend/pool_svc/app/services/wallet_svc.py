@@ -5,6 +5,7 @@ from sqlalchemy import Select
 from app.models import Wallet, WalletTransaction, WalletTransactionType
 from app.schemas import TopUpResponse, WalletBalance
 from app.services import money
+from app.services.money import reject_duplicate_key
 
 
 
@@ -37,13 +38,17 @@ def getWallet(db: Session, user: User) -> WalletBalance:
 #         db.add(WalletTransaction(user_id=user.user_id, type=WalletTransactionType.TOPUP, amount_minor=amount))
 #         return wallet.balance_minor
 
-def topup(db: Session, amount: int, user: User) -> TopUpResponse:
+def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpResponse:
     with transaction(db):
+        key = reject_duplicate_key(db, WalletTransaction, user_id=user.user_id,
+                                   idem_key=idempotency_key)
+
         wallet = money.ensure_wallets(db, [user.user_id])[user.user_id]
         wallet.balance_minor += amount
         tx = WalletTransaction(user_id=user.user_id,
                                type=WalletTransactionType.TOPUP,
-                               amount_minor=amount)
+                               amount_minor=amount,
+                               idem_key=key)
         db.add(tx)
 
         db.flush()

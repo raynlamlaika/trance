@@ -1,18 +1,18 @@
 import os
 
-from fastapi import FastAPI, Depends, Query
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+
 
 from . import auth
 from .auth import CurrentUser, UserPublic
-
 from .models import base
 from .db import get_db, session, engine
-from .deps import get_current_user
-
 from .services import pool_svc
+from .routers import pool, internal, wallet, health
 
-from .routers import (pool, internal, wallet)
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from fastapi.responses import JSONResponse
 
 CORS_ORIGINS = [
     origin.strip()
@@ -30,8 +30,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 app.include_router(auth.router)
 
+app.include_router(health.router)
 app.include_router(pool.router)
 app.include_router(wallet.router)
 app.include_router(internal.router)
@@ -60,8 +62,30 @@ auth.add_user(5)
 #---------------------the project's code ------------------------
 
 
+
 base.metadata.create_all(bind=engine)
 pool_svc.check_pool_start(session())
 
 
 
+@app.exception_handler(IntegrityError)
+async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
+
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": "Resource conflict"},
+    )
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "Database unavailable"},
+    )
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error."},
+    )

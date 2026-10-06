@@ -1,5 +1,5 @@
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 from typing import Literal, Optional
 from uuid import UUID
@@ -8,7 +8,10 @@ from uuid import UUID
 def to_minor(v):
     if v is None:
         return v
-    return int(Decimal(str(v)) * 100)
+    try:
+        return int(Decimal(str(v)) * 100)
+    except (InvalidOperation, ValueError, TypeError, OverflowError):
+        raise ValueError("must be a number!!")
 
 
 def to_major(v):
@@ -17,7 +20,7 @@ def to_major(v):
     return v / 100
 
 class TopUpRequest(BaseModel):
-    amount: int = Field(..., ge=1, le=100_000)
+    amount: int = Field(..., ge=100, le=1000_000_00)
     idempotency_key: Optional[str] = None
 
     @field_validator("amount", mode="before")
@@ -45,7 +48,7 @@ class PoolSummary(BaseModel):
         return to_major(v)
 
 class ContributionRequest(BaseModel):
-    amount: int = Field(..., ge=1)
+    amount: int = Field(..., ge=100)
     idempotency_key: str
 
     @field_validator("amount", mode="before")
@@ -54,7 +57,7 @@ class ContributionRequest(BaseModel):
         return to_minor(v)
 
 class WithdrawalRequest(BaseModel):
-    amount: int = Field(..., ge=1)
+    amount: int = Field(..., ge=100)
     idempotency_key: str
 
     @field_validator("amount", mode="before")
@@ -64,7 +67,7 @@ class WithdrawalRequest(BaseModel):
 
 class DisburseRequest(BaseModel):
     user_id: int = Field(..., ge=0)
-    amount_minor: int = Field(..., ge=1)
+    amount_minor: int = Field(..., ge=100)
     loan_id: Optional[UUID] = None
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
@@ -75,8 +78,8 @@ class DisburseRequest(BaseModel):
 
 class RepaymentRequest(BaseModel):
     user_id: int = Field(..., ge=0)
-    amount_minor: int = Field(..., ge=1)
-    principal_minor: Optional[int] = Field(default=None, ge=0)
+    amount_minor: int = Field(..., ge=100)
+    principal_minor: Optional[int] = Field(default=None, ge=100)
     loan_id: Optional[UUID] = None
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
@@ -146,6 +149,28 @@ class DisbursementOut(BaseModel):
 
     @field_serializer(
         "amount_minor",
+        "balance_minor",
+        "pool_available_cash_minor",
+        "pool_active_principal_minor",
+    )
+    def divide_amount(self, v):
+        return to_major(v)
+
+class RepaymentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    user_id: int
+    amount_minor: int
+    principal_minor: int
+    interest_minor: int
+    balance_minor: int
+    pool_available_cash_minor: int
+    pool_active_principal_minor: int
+    loan_id: Optional[UUID] = None
+
+    @field_serializer(
+        "amount_minor",
+        "principal_minor",
+        "interest_minor",
         "balance_minor",
         "pool_available_cash_minor",
         "pool_active_principal_minor",

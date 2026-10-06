@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, String, Integer, DateTime
+    Column, Index, Integer, String, DateTime, UniqueConstraint
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import declarative_base
@@ -46,11 +46,17 @@ class Wallet(base):
 class WalletTransaction(base):
     __tablename__ = "wallet_transactions"
 
+    __table_args__ = (
+        Index("ix_wallet_transactions_user_created", "user_id", "created_at"),
+        UniqueConstraint("user_id", "idem_key", name="uq_wallet_transactions_user_idem_key"),
+    )
+
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
-    user_id = Column(Integer, nullable=False, index=True)
-    type = Column(String, nullable=False)     #--------------------------> TOPUP, CONTRIBUTION, WITHDRAWAL, DISBURSEMENT
+    user_id = Column(Integer, nullable=False)
+    type = Column(String, nullable=False)
     amount_minor = Column(Integer, nullable=False)
     reference_id = Column(UUID(as_uuid=False), nullable=True)
+    idem_key = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class Pool(base):
@@ -65,8 +71,12 @@ class Pool(base):
 class PoolTransaction(base):
     __tablename__ ="pool_transactions"
 
+    __table_args__ = (
+        Index("ix_pool_transactions_reference", "reference_id"),
+    )
+
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
-    type = Column(String, nullable=False) #----------------------------->  CONTRIBUTION, WITHDRAWAL, DISBURSEMENT, REPAYMENT
+    type = Column(String, nullable=False)
     amount_minor = Column(Integer, nullable=False)
     reference_id = Column(UUID(as_uuid=False), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -74,20 +84,33 @@ class PoolTransaction(base):
 class Contribution(base):
     __tablename__ = "contributions"
 
+    __table_args__ = (
+        Index("ix_contributions_user_created", "user_id", "created_at"),
+        UniqueConstraint("user_id", "idem_key", name="uq_contributions_user_idem_key"),
+    )
+
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
-    user_id = Column(Integer, nullable=False, index=True)
+    user_id = Column(Integer, nullable=False)
     amount_minor = Column(Integer, nullable=False)
-    status = Column(String, nullable=False, default=ContributionStatus.ACTIVE) #---> ACTIVE, WITHDRAWN
+    status = Column(String, nullable=False, default=ContributionStatus.ACTIVE)
+    idem_key = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     withdrawn_at = Column(DateTime, nullable=True)
 
 
 class Withdrawal(base):
     __tablename__ ="withdrawals"
+    __table_args__ = (
+
+        Index("ix_withdrawals_status_created", "status", "created_at", "user_id"),
+        Index("ix_withdrawals_user_created", "user_id", "created_at"),
+        UniqueConstraint("user_id", "idem_key", name="uq_withdrawals_user_idem_key"),
+    )
 
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
-    user_id = Column(Integer, nullable=False, index=True)
+    user_id = Column(Integer, nullable=False)
     amount_minor = Column(Integer, nullable=False)
-    status = Column(String, nullable=False, default=WithdrawalStatus.QUEUED)  # -->  QUEUED, SETTLED, REJECTED
+    status = Column(String, nullable=False, default=WithdrawalStatus.QUEUED)
+    idem_key = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     settled_at = Column(DateTime, nullable=True)
