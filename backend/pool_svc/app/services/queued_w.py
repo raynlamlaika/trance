@@ -60,10 +60,12 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
 
                 db.add(WalletTransaction(user_id=wd_q.user_id,
                                          type=WalletTransactionType.WITHDRAWAL,
-                                         amount_minor=amount))
-                
-                db.add(PoolTransaction(type=PoolTransactionType.WITHDRAWAL, amount_minor=-amount))
-                                    #reference_id=wd_q.user_id))
+                                         amount_minor=amount,
+                                         reference_id=wd_q.id))
+
+                db.add(PoolTransaction(type=PoolTransactionType.WITHDRAWAL,
+                                       amount_minor=-amount,
+                                       reference_id=wd_q.id))
 
             if insufficient_cash:
                 status = SettlementStatus.INSUFFICIENT_CASH
