@@ -4,9 +4,6 @@ import os
 import json
 
 # --- Configuration ---
-# Add the file extensions you want to include (must be a tuple with leading dots)
-TARGET_EXTENSIONS = ('.sh', '.conf', '.jsx', '.json', '.css', '.html', '.js', 'Dockerfile')
-
 # Folders to exclude completely from the search (must have a trailing comma if single item)
 EXCLUDED_DIRS = ('node_modules', '.git', '__pycache__')
 
@@ -17,16 +14,14 @@ OUTPUT_FILENAME = 'project_data.json'
 ROOT_DIR = '.'
 # --- End of Configuration ---
 
-
 def pack_files_to_json():
     """
-    Finds specified extension files, ALL empty files, and empty folders in the 
-    directory tree and packs them into a single JSON file, excluding specified directories.
+    Finds ALL files and folders (including empty ones) in the directory tree 
+    and packs them into a single JSON file, excluding specified directories.
     """
     all_files_data = {}
     
     print(f"Starting file search in root directory: '{os.path.abspath(ROOT_DIR)}'")
-    print(f"Looking for extensions: {TARGET_EXTENSIONS}")
     print(f"Excluding directories: {EXCLUDED_DIRS}")
     print("-" * 30)
 
@@ -50,31 +45,22 @@ def pack_files_to_json():
             # Create a clean, relative path for the JSON key
             relative_path = os.path.relpath(file_path, ROOT_DIR).replace('\\', '/')
 
-            # Skip the script itself if it's in the directory
-            if relative_path == os.path.basename(__file__):
+            # Skip the script itself and the output file to prevent self-packing
+            if relative_path == os.path.basename(__file__) or relative_path == OUTPUT_FILENAME:
                 continue
             
-            # Check if file is empty (size == 0)
             try:
-                is_empty = os.path.getsize(file_path) == 0
-            except OSError:
-                is_empty = False
-
-            # Check if file matches target extensions
-            is_target_extension = filename.endswith(TARGET_EXTENSIONS)
-
-            # Include if it matches the extension OR is an empty file
-            if is_target_extension or is_empty:
-                try:
-                    with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                        content = f.read()
-                        all_files_data[relative_path] = content
-                        if is_empty:
-                            print(f"  [+] Added empty file: {relative_path}")
-                        else:
-                            print(f"  [+] Added: {relative_path}")
-                except Exception as e:
-                    print(f"  [!] Error reading {file_path}: {e}")
+                # Read ALL files regardless of extension
+                with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    content = f.read()
+                    all_files_data[relative_path] = content
+                    
+                    if os.path.getsize(file_path) == 0:
+                        print(f"  [+] Added empty file: {relative_path}")
+                    else:
+                        print(f"  [+] Added: {relative_path}")
+            except Exception as e:
+                print(f"  [!] Error reading {file_path}: {e}")
 
     # Write the collected data to the JSON file
     try:
@@ -88,7 +74,6 @@ def pack_files_to_json():
 
     except Exception as e:
         print(f"\n❌ Error writing to JSON file: {e}")
-
 
 if __name__ == "__main__":
     pack_files_to_json()
