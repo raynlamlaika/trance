@@ -149,17 +149,17 @@ export function generateRefreshToken(user) {
 export async function googleCallback(req, res, next) {
     try {
         const user = req.user;
+        const accessToken = generateAccessToken(user);
+        const refreshToken = generateRefreshToken(user);
 
-        const token = generateAccessToken(user);
-
-        res.cookie('token', token, {
+        res.cookie('refreshToken', refreshToken, {
             httpOnly: true,
-            secure: true,
+            secure: process.env.NODE_ENV === 'production',
             sameSite: 'strict',
             maxAge: 24 * 60 * 60 * 1000
         });
 
-        res.redirect('http://localhost:3000/dashboard');
+        res.redirect(`http://localhost:5173/login?accessToken=${encodeURIComponent(accessToken)}`);
     } catch (err) {
         next(err);
     }
