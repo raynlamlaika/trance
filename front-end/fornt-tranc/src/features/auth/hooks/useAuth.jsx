@@ -4,19 +4,27 @@ const AuthContext = createContext();
 
 export function AuthProvider({ children })
 {
-    const [userRole, setUserRole] = useState("visitor");
     const [auth, setAuth] = useState({
-        user: null,
+        user: {
+            username: "",
+            email: "",
+            role: "",
+            createdAt: null,
+            updatedAt: null,
+            id: null,
+        },
         accessToken: null,
         refreshToken: null
     });
 
     return (
-        <AuthContext.Provider value={{ userRole, setUserRole, auth, setAuth }}>
+        <AuthContext.Provider value={{ auth, setAuth }}>
+
             {children}
         </AuthContext.Provider>
     );
 }
+
 export function useAuth()
 {
     return useContext(AuthContext);

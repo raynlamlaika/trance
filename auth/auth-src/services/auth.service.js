@@ -21,6 +21,7 @@ export async function register(data) {
         data: {
             username: data.username,
             email: data.email,
+            role: data.role || 'user',
             password_hash: passwordHash
         }
     });

@@ -56,7 +56,11 @@ export const updateUserSchema = [
         .isString()
         .withMessage('Password must be a string')
         .isLength({ min: 8 })
-        .withMessage('Password must be at least 8 characters long')
+        .withMessage('Password must be at least 8 characters long'),
+    body('role')
+        .optional(true)
+        .isIn(['user', 'admin', 'moderator', 'super_admin'])
+        .withMessage('Invalid role')
 ];
 
 export function validate(validations) {
