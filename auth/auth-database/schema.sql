@@ -18,10 +18,4 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 
 
--- CREATE TABLE IF NOT EXISTS oauth_accounts (
---     id SERIAL PRIMARY KEY,
---     user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
---     provider VARCHAR(255) NOT NULL,
---     provider_user_id VARCHAR(255) NOT NULL,
---     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
--- );
+

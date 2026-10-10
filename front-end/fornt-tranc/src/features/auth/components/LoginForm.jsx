@@ -48,9 +48,9 @@ export default function LoginForm() {
             toast.error(message);
             return;
         }
-        console.log("Login form data:", result.data);
+        console.log("Register form data:", result.data);
         try {
-            const res = await fetch("http://127.0.0.1:3000/auth/login", {
+            const res = await fetch("http://127.0.0.1:3000/auth/register", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -64,10 +64,9 @@ export default function LoginForm() {
             }
             setAuth({
                 user: data.user,
-                accessToken: data.accessToken,
-                refreshToken: data.refreshToken
+                accessToken: data.accessToken
             });
-            setUserRole(role);
+            console.log(auth);
             toast.success("Login successful!");
             navigate("/dashboard");
         } catch (error) {
@@ -145,7 +144,7 @@ export default function LoginForm() {
                             <button 
                             onClick={() => handleLogin()}
                             className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                                Login
+                                register
                             </button>
                         </div>
                     </div>

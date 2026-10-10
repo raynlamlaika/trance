@@ -13,8 +13,7 @@ export function AuthProvider({ children })
             updatedAt: null,
             id: null,
         },
-        accessToken: null,
-        refreshToken: null
+        accessToken: null
     });
 
     return (
