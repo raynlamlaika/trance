@@ -16,7 +16,6 @@ export async function register(data) {
 
     const passwordHash = await bcrypt.hash(data.password, 10);
     
-
     const user = await prisma.users.create({
         data: {
             username: data.username,
@@ -32,9 +31,7 @@ export async function register(data) {
         data: {
             user_id: user.id,
             session_token: refreshToken,
-            expires_at: new Date(
-                Date.now() + process.env.REFRESH_TOKEN_EXPIRATION * 24 * 60 * 60 * 1000
-            )
+            expires_at: new Date(Date.now() + 604800000)
         }
     });
     return {user, accessToken, refreshToken};
@@ -69,12 +66,12 @@ export async function login(data) {
             user_sessions: {
                 create: {
                     session_token: refreshToken,
-                    expires_at: new Date(Date.now() + process.env.REFRESH_TOKEN_EXPIRATION * 24 * 60 * 60 * 1000)
+                    expires_at: new Date(Date.now() + 604800000)
                 }
             }
         }
     });
-    return {user, accessToken, refreshToken};
+    return {updatedUser, accessToken, refreshToken};
 }
 
 export async function logout(refreshToken) {

@@ -20,8 +20,7 @@ export async function register(req, res, next) {
         res.cookie('refreshToken', result.refreshToken , cookieOptions);
         res.status(200).json({
             user: result.user,
-            accessToken: result.accessToken,
-            refreshToken: result.refreshToken
+            accessToken: result.accessToken
         });
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -35,8 +34,7 @@ export async function login(req, res, next) {
 
         res.status(200).json({
             user: result.user,
-            accessToken: result.accessToken,
-            refreshToken: result.refreshToken
+            accessToken: result.accessToken
         });
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -57,7 +55,7 @@ export async function logout(req, res, next) {
 export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
-        const accessToken = generateJWT(result, process.env.ACCESS_TOKEN_EXPIRATION);
+        const accessToken = generateJWT(result, 15 * 60); // 15 minutes
 
         res.status(200).json({
             accessToken
@@ -135,14 +133,14 @@ export function generateJWT(user, expiresIn) {
 export function generateAccessToken(user) {
     return generateJWT(
         { ...user, tokenType: 'access' },
-        `${process.env.ACCESS_TOKEN_EXPIRATION}m`
+        `15m`
     );
 }
 
 export function generateRefreshToken(user) {
     return generateJWT(
         { ...user, tokenType: 'refresh' },
-        `${process.env.REFRESH_TOKEN_EXPIRATION}d`
+        `7d`
     );
 }
 
