@@ -31,7 +31,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth.router)
+app.include_router(auth.router, include_in_schema=False)
 
 app.include_router(health.router)
 app.include_router(pool.router)
@@ -39,12 +39,12 @@ app.include_router(wallet.router)
 app.include_router(internal.router)
 
 
-@app.get("/me", response_model=UserPublic)
+@app.get("/me", response_model=UserPublic, include_in_schema=False)
 def read_me(user: CurrentUser) -> UserPublic:
     return user
 
 
-@app.get("/users", response_model=list[UserPublic])
+@app.get("/users", response_model=list[UserPublic], include_in_schema=False)
 def list_users(user: CurrentUser) -> list[UserPublic]:
     return [UserPublic(id=user_id) for user_id in auth.USERS]
 

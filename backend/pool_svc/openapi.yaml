@@ -1,0 +1,757 @@
+openapi: 3.1.0
+info:
+  title: Pool Service
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - health
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/pool:
+    get:
+      tags:
+      - pool
+      summary: Summary
+      operationId: summary_api_v1_pool_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolSummary'
+  /api/v1/pool/contribute:
+    post:
+      tags:
+      - pool
+      summary: Contribute
+      operationId: contribute_api_v1_pool_contribute_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContributionRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - pool
+      summary: Get Contribute
+      operationId: get_contribute_api_v1_pool_contribute_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          exclusiveMaximum: 100
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          exclusiveMaximum: 50
+          default: 1
+          title: Limit
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContributionOut'
+                title: Response Get Contribute Api V1 Pool Contribute Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/pool/withdrawal:
+    post:
+      tags:
+      - pool
+      summary: Withdrawl
+      operationId: withdrawl_api_v1_pool_withdrawal_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawalRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - pool
+      summary: Get Withdrawal
+      operationId: get_withdrawal_api_v1_pool_withdrawal_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          exclusiveMaximum: 100
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          exclusiveMaximum: 50
+          default: 1
+          title: Limit
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WithdrawalOut'
+                title: Response Get Withdrawal Api V1 Pool Withdrawal Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/wallet:
+    get:
+      tags:
+      - wallet
+      summary: Get Wallet Balance
+      operationId: get_wallet_balance_api_v1_wallet_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletBalance'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/wallet/topup:
+    post:
+      tags:
+      - wallet
+      summary: Add Balance
+      operationId: add_balance_api_v1_wallet_topup_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopUpRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopUpResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/wallet/transactions:
+    get:
+      tags:
+      - wallet
+      summary: Get Transactions
+      operationId: get_transactions_api_v1_wallet_transactions_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          exclusiveMaximum: 100
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          exclusiveMaximum: 50
+          default: 1
+          title: Limit
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WalletTransactionOut'
+                title: Response Get Transactions Api V1 Wallet Transactions Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /internal/v1/sellt:
+    get:
+      tags:
+      - internal
+      summary: Settl
+      operationId: settl_internal_v1_sellt_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementResult'
+  /internal/v1/disburse:
+    post:
+      tags:
+      - internal
+      summary: Disburse
+      operationId: disburse_internal_v1_disburse_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisburseRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisbursementOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /internal/v1/repayment:
+    post:
+      tags:
+      - internal
+      summary: Repayment
+      operationId: repayment_internal_v1_repayment_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepaymentRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepaymentOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ContributionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        amount_minor:
+          type: integer
+          title: Amount Minor
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        withdrawn_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Withdrawn At
+      type: object
+      required:
+      - id
+      - user_id
+      - amount_minor
+      - status
+      - created_at
+      title: ContributionOut
+    ContributionRequest:
+      properties:
+        amount:
+          type: integer
+          minimum: 100.0
+          title: Amount
+        idempotency_key:
+          type: string
+          title: Idempotency Key
+      type: object
+      required:
+      - amount
+      - idempotency_key
+      title: ContributionRequest
+    DisburseRequest:
+      properties:
+        user_id:
+          type: integer
+          minimum: 0.0
+          title: User Id
+        amount_minor:
+          type: integer
+          minimum: 100.0
+          title: Amount Minor
+        loan_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Loan Id
+        idempotency_key:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: Idempotency Key
+      type: object
+      required:
+      - user_id
+      - amount_minor
+      title: DisburseRequest
+    DisbursementOut:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        amount_minor:
+          type: integer
+          title: Amount Minor
+        balance_minor:
+          type: integer
+          title: Balance Minor
+        pool_available_cash_minor:
+          type: integer
+          title: Pool Available Cash Minor
+        pool_active_principal_minor:
+          type: integer
+          title: Pool Active Principal Minor
+        loan_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Loan Id
+      type: object
+      required:
+      - user_id
+      - amount_minor
+      - balance_minor
+      - pool_available_cash_minor
+      - pool_active_principal_minor
+      title: DisbursementOut
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    PoolSummary:
+      properties:
+        available_cash_minor:
+          type: integer
+          title: Available Cash Minor
+        active_principal_minor:
+          type: integer
+          title: Active Principal Minor
+        currency:
+          type: string
+          title: Currency
+          default: MLC
+      type: object
+      required:
+      - available_cash_minor
+      - active_principal_minor
+      title: PoolSummary
+    RepaymentOut:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        amount_minor:
+          type: integer
+          title: Amount Minor
+        principal_minor:
+          type: integer
+          title: Principal Minor
+        interest_minor:
+          type: integer
+          title: Interest Minor
+        balance_minor:
+          type: integer
+          title: Balance Minor
+        pool_available_cash_minor:
+          type: integer
+          title: Pool Available Cash Minor
+        pool_active_principal_minor:
+          type: integer
+          title: Pool Active Principal Minor
+        loan_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Loan Id
+      type: object
+      required:
+      - user_id
+      - amount_minor
+      - principal_minor
+      - interest_minor
+      - balance_minor
+      - pool_available_cash_minor
+      - pool_active_principal_minor
+      title: RepaymentOut
+    RepaymentRequest:
+      properties:
+        user_id:
+          type: integer
+          minimum: 0.0
+          title: User Id
+        amount_minor:
+          type: integer
+          minimum: 100.0
+          title: Amount Minor
+        principal_minor:
+          anyOf:
+          - type: integer
+            minimum: 100.0
+          - type: 'null'
+          title: Principal Minor
+        loan_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Loan Id
+        idempotency_key:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: Idempotency Key
+      type: object
+      required:
+      - user_id
+      - amount_minor
+      title: RepaymentRequest
+    SettlementResult:
+      properties:
+        status:
+          type: string
+          enum:
+          - drained
+          - no_wallets
+          - insufficient_cash
+          - max_pages_reached
+          title: Status
+        settled_count:
+          type: integer
+          title: Settled Count
+          default: 0
+        batches:
+          type: integer
+          title: Batches
+          default: 0
+      type: object
+      required:
+      - status
+      title: SettlementResult
+    TopUpRequest:
+      properties:
+        amount:
+          type: integer
+          maximum: 100000000.0
+          minimum: 100.0
+          title: Amount
+        idempotency_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency Key
+      type: object
+      required:
+      - amount
+      title: TopUpRequest
+    TopUpResponse:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        balance_minor:
+          type: integer
+          title: Balance Minor
+        currency:
+          type: string
+          title: Currency
+          default: MLC
+        transaction_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Transaction Id
+      type: object
+      required:
+      - user_id
+      - balance_minor
+      title: TopUpResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WalletBalance:
+      properties:
+        balance_minor:
+          type: integer
+          title: Balance Minor
+        currency:
+          type: string
+          title: Currency
+          default: MLC
+      type: object
+      required:
+      - balance_minor
+      title: WalletBalance
+    WalletTransactionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        type:
+          type: string
+          title: Type
+        amount_minor:
+          type: integer
+          title: Amount Minor
+        reference_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reference Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - user_id
+      - type
+      - amount_minor
+      - created_at
+      title: WalletTransactionOut
+    WithdrawalOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        amount_minor:
+          type: integer
+          title: Amount Minor
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        settled_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Settled At
+      type: object
+      required:
+      - id
+      - user_id
+      - amount_minor
+      - status
+      - created_at
+      title: WithdrawalOut
+    WithdrawalRequest:
+      properties:
+        amount:
+          type: integer
+          minimum: 100.0
+          title: Amount
+        idempotency_key:
+          type: string
+          title: Idempotency Key
+      type: object
+      required:
+      - amount
+      - idempotency_key
+      title: WithdrawalRequest
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

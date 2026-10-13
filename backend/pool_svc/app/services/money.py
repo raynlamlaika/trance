@@ -45,7 +45,7 @@ def ensure_wallets(db: Session, user_ids) -> dict:
     return wallets
 
 
-def reject_duplicate_key(db: Session, model, *, user_id: int, idem_key) -> str | None:
+def reject_duplicate_key(db: Session, model, user_id: int, idem_key) -> str | None:
 
     key = (idem_key or "").strip() or None
     if not key:
