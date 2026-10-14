@@ -8,7 +8,9 @@ export function WebSocketProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [lastEvent, setLastEvent] = useState(null);
+  
   const reconnectTimeoutRef = useRef(null);
+  const pingIntervalRef = useRef(null);
 
   useEffect(() => {
     if (!accessToken || !user) {
@@ -19,59 +21,75 @@ export function WebSocketProvider({ children }) {
 
     let ws = null;
     let shouldReconnect = true;
+    let reconnectDelay = 1000; // Start with a 1-second delay
 
     const connect = () => {
-
-	
       const wsBaseUrl = import.meta.env.VITE_WS_URL || "ws://localhost:3001";
+      ws = new WebSocket(`${wsBaseUrl}/ws?token=${encodeURIComponent(accessToken)}`);
 
-      // returns a new wss object and immediately attempts to establish a cnx witht the given url
-	  // we inject the recieved access token directly into the URL as a query params 
-	  ws = new WebSocket(`${wsBaseUrl}/ws?token=${encodeURIComponent(accessToken)}`);
-
-	 // ====> on Open
+      // ====> on Open
       ws.onopen = () => {
-		console.log("[WebSocket] Connected to the notification server");
-		setIsConnected(true);
-	  }
-     // ====> on Message
-      ws.onmessage = (event) => {
-		try {
-			const parsedData = JSON.parse(event.data);
-			console.log("[WebSocker] Event received:", parsedData);
-			setLastEvent(parsedData);
-		} catch (err) {
-			console.error("[WebSocket] Failed to parse message:", event.data, err);
-		}
-	  };
-     // ====> on Error
-	  ws.onerror = (error) => {
-		console.log("[WebSocket] Error encountred:", error);
-	  }
-     // ====> on Close
-	  ws.onclose = (event) => {
-		console.warn(`[WebSocket] CLosed (code: ${event.code}, reason: ${event.reason || "none"})`);
-		setIsConnected(false);
-		setSocket(null);
+        console.log("[WebSocket] Connected to the notification server");
+        setIsConnected(true);
+        reconnectDelay = 1000; // Reset delay on successful connection
 
-		if (shouldReconnect){
-			reconnectTimeoutRef.current = setTimeout(() => {
-				console.log("[WebSocket] Attempting reconnecting...");
-				connect();
-			}, 5000)
-		}
-	  };
+        // Start Heartbeat: Send a tiny ping every 30 seconds to keep connection alive
+        pingIntervalRef.current = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "PING" }));
+          }
+        }, 30000);
+      };
+
+      // ====> on Message
+      ws.onmessage = (event) => {
+        try {
+          const parsedData = JSON.parse(event.data);
+          
+          // Ignore the server's heartbeat response
+          if (parsedData.type === "PONG") return; 
+
+          console.log("[WebSocket] Event received:", parsedData);
+          setLastEvent(parsedData);
+        } catch (err) {
+          console.error("[WebSocket] Failed to parse message:", event.data, err);
+        }
+      };
+
+      // ====> on Error
+      ws.onerror = (error) => {
+        console.log("[WebSocket] Error encountered:", error);
+      };
+
+      // ====> on Close
+      ws.onclose = (event) => {
+        console.warn(`[WebSocket] Closed (code: ${event.code}, reason: ${event.reason || "none"})`);
+        setIsConnected(false);
+        setSocket(null);
+
+        // Clear heartbeat immediately
+        if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
+
+        if (shouldReconnect) {
+          // Exponential Backoff: Multiply delay by 1.5, cap at 30 seconds
+          reconnectTimeoutRef.current = setTimeout(() => {
+            console.log(`[WebSocket] Attempting reconnect in ${reconnectDelay}ms...`);
+            reconnectDelay = Math.min(reconnectDelay * 1.5, 30000); 
+            connect();
+          }, reconnectDelay);
+        }
+      };
+
       setSocket(ws);
     };
+
     connect();
+
     return () => {
       shouldReconnect = false;
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-      }
-      if (ws) {
-        ws.close();
-      }
+      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+      if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
+      if (ws) ws.close();
     };
   }, [accessToken, user]); 
 
@@ -80,12 +98,14 @@ export function WebSocketProvider({ children }) {
     isConnected,
     lastEvent,
   };
+
   return (
     <WebSocketContext.Provider value={value}>
       {children}
     </WebSocketContext.Provider>
   );
 }
+
 export function useWebSocketContext() {
   const context = useContext(WebSocketContext);
   if (!context) {

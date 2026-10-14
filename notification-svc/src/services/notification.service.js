@@ -1,25 +1,30 @@
-import { prisma } from '../db/prisma.js';
-import { activeSockets } from '../sockets/socket.manager.js';
+import prisma from "../db/client.js";
+import { activeSockets } from "../sockets/socket.manager.js";
 
-export async function processNotification(targetUsername, type, message) {
+export async function processNotification(targetUserId, type, title, body) {
   try {
-    // 1. STORE: Persist to disk for offline safety
+    // . BROADCAST
+    if (targetUserId === 'ALL'){
+      const payload = JSON.stringify({ type, title, body, createdAt: new Date() });
+      for (const socket of activeSockets.values()) {
+        socket.send(payload);
+      }
+      return { sucess: true, broadcast: true};
+    }
+    // . UNICAST
     const newNotification = await prisma.notification.create({
       data: {
-        username: targetUsername, 
+        userId: targetUserId,
         type: type,
-        message: message,
-        read: false
+        title: title,
+        body: body,
       }
     });
-
-    // 2. FORWARD: Check RAM and push if online
-    const userSocket = activeSockets.get(targetUsername);
-    
+    // . FARWARD/SEND IF CONNECTED
+    const userSocket = activeSockets.get(targetUserId);
     if (userSocket) {
       userSocket.send(JSON.stringify(newNotification));
     }
-
     return newNotification;
   } catch (error) {
     console.error('Notification processing failed:', error);
