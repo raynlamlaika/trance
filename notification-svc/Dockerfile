@@ -28,4 +28,4 @@ COPY --from=buildstage /usr/src/app ./
 
 EXPOSE 8001
 
-CMD ["node", "index.js"]
+CMD ["node", "src/app.js"]

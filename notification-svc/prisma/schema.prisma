@@ -1,3 +1,14 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+
+
 model Notification {
   id        Int       @id @default(autoincrement())
   userId    String    @map("user_id")

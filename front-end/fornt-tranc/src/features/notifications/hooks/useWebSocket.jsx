@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useRef } from "react";
-import { useAuth } from "@/components/auth/hooks/useAuth";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const WebSocketContext = createContext(null);
 
@@ -13,19 +13,20 @@ export function WebSocketProvider({ children }) {
   const pingIntervalRef = useRef(null);
 
   useEffect(() => {
-    if (!accessToken || !user) {
-      setIsConnected(false);
-      setSocket(null);
-      return;
-    }
+    // if (!accessToken || !user) {
+    //   setIsConnected(false);
+    //   setSocket(null);
+    //   return;
+    // }
 
     let ws = null;
     let shouldReconnect = true;
     let reconnectDelay = 1000; // Start with a 1-second delay
 
     const connect = () => {
+      const MOCKED_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IlVTRVJfMTIzIiwidXNlcm5hbWUiOiJheW91YnNfc2lzIiwiaWF0IjoxNzkyMTY4MjQ1fQ.1tXfHYHjH84YRxdKDS9v_24XEiE5f6pBPlKRrlgDeok"
       const wsBaseUrl = import.meta.env.VITE_WS_URL || "ws://localhost:3001";
-      ws = new WebSocket(`${wsBaseUrl}/ws?token=${encodeURIComponent(accessToken)}`);
+      ws = new WebSocket(`ws://localhost:3001/ws?token=${MOCKED_TOKEN}`);
 
       // ====> on Open
       ws.onopen = () => {
