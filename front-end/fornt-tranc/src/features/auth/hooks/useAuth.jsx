@@ -2,8 +2,7 @@ import { createContext, useContext, useState } from "react";
 
 const AuthContext = createContext();
 
-export function AuthProvider({ children })
-{
+export function AuthProvider({ children }) {
     const [auth, setAuth] = useState({
         user: {
             username: "",
@@ -13,18 +12,18 @@ export function AuthProvider({ children })
             updatedAt: null,
             id: null,
         },
-        accessToken: null
+        accessToken: null,
+        refreshToken: null,
     });
+    const [userRole, setUserRole] = useState("visitor");
 
     return (
-        <AuthContext.Provider value={{ auth, setAuth }}>
-
+        <AuthContext.Provider value={{ auth, setAuth, userRole, setUserRole }}>
             {children}
         </AuthContext.Provider>
     );
 }
 
-export function useAuth()
-{
+export function useAuth() {
     return useContext(AuthContext);
 }

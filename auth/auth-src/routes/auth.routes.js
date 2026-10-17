@@ -15,11 +15,19 @@ authRoutes.post('/refresh', refresh);
 authRoutes.post('/logout-all', authenticate, logoutAll);
 
 
+// virefiction dmail end point
+
+// add req handling for role management requiremments that it will be need
+
+
 
 // user routes
 authRoutes.get('/users/me', authenticate, getMe);
 authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe);
 authRoutes.delete('/users/me', authenticate, deleteMe);
+
+// requiest for handging rolem
+
 
 //oauth routes
 authRoutes.get(
