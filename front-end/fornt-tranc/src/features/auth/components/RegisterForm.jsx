@@ -141,12 +141,13 @@ export default function RegisterPage() {
       });
       setUserRole(data.user?.role ?? "member");
       toast.success("Registration successful!");
+      navigate("/dashboard");
       
     } catch (error) {
       console.error("Registration failed:", error);
       toast.error(error.message || "Registration failed. Please try again.");
     }
-    navigate("/dashboard");
+    
   };
 
   return (
