@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  audit-db:
+    image: postgres:15-alpine
+    container_name: audit-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: audit_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - audit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d audit_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  audit-svc:
+    build: .
+    container_name: audit-app
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@audit-db:5432/audit_db
+    depends_on:
+      audit-db:
+        condition: service_healthy
+
+volumes:
+  audit_pgdata:
