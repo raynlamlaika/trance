@@ -1,4 +1,4 @@
-import { processNotification } from "../services/notification.service";
+import { processNotification } from "../services/notification.service.js";
 
 export default async function internalRoutes(fastify, option) {
   

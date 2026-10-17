@@ -21,10 +21,27 @@ export async function processNotification(targetUserId, type, title, body) {
       }
     });
     // . FARWARD/SEND IF CONNECTED
-    const userSocket = activeSockets.get(targetUserId);
-    if (userSocket) {
-      userSocket.send(JSON.stringify(newNotification));
-    }
+   // . FARWARD/SEND IF CONNECTED
+// Force the incoming ID to be a clean string without hidden spaces
+const cleanId = String(targetUserId).trim();
+
+console.log(`🔍 Trying to fetch: "${cleanId}"`);
+
+if (activeSockets.has(cleanId)) {
+  const userSocket = activeSockets.get(cleanId);
+  
+  if (userSocket) {
+    console.log(`🎯 SOCKET FOUND AND VALID! Sending message...`);
+    userSocket.send(JSON.stringify(newNotification));
+  } else {
+    console.log(`⚠️ THE KEY EXISTS, BUT THE SOCKET OBJECT IS EMPTY/UNDEFINED!`);
+  }
+} else {
+  console.log(`❌ STILL NOT FOUND. Map keys:`, Array.from(activeSockets.keys()));
+}
+    // if (userSocket) {
+    //   userSocket.send(JSON.stringify(newNotification));
+    // }
     return newNotification;
   } catch (error) {
     console.error('Notification processing failed:', error);
