@@ -1,0 +1,33 @@
+import Fastify from 'fastify';
+import fastifyWebsocket from '@fastify/websocket';
+import dotenv from 'dotenv';
+import cors from '@fastify/cors'
+
+import socketRoutes from './sockets/socket.manager.js';
+import internalRoutes from './routes/internal.routes.js';
+import clientRoutes from './routes/client.routes.js'
+
+dotenv.config();
+const fastify = Fastify({ logger: true });
+
+fastify.register(cors, {
+  origin: '*',
+});
+
+fastify.register(fastifyWebsocket);
+
+fastify.register(socketRoutes);
+fastify.register(internalRoutes, { prefix: '/api/internal' });
+fastify.register(clientRoutes, { prefix: '/api/notification' });
+
+const start = async () => {
+  try{
+    await fastify.listen({ port: 3001, host: '0.0.0.0' });
+    fastify.log.info(`Notification service running on port 3001`);
+  } catch (err) {
+    fastify.log.error(err);
+    process.exit(1);
+  }
+};
+
+start();
