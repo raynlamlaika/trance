@@ -28,10 +28,6 @@ app.get('/health', (req, res) => {
 });
 
 
-// app.get('/dashboard', (req, res) => {
-//     res.send(`<h1>Dashboard</h1><p>Welcome to the dashboard!</p>`);
-// });
-
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
 });

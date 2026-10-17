@@ -4,6 +4,8 @@ import { AuthProvider } from "./features/auth/hooks/useAuth";
 import GlobalLayout from "./layouts/GlobalLayout";
 import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
+import RegisterPage from "./pages/Register";
+import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 
 export default function App() {
@@ -16,6 +18,8 @@ export default function App() {
             {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             
             {/* Shared / Dynamic Routes */}
             <Route path="/dashboard" element={<Dashboard />} />
