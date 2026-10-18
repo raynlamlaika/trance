@@ -111,7 +111,6 @@ def try_settlement() -> bool:
             return False
         _last_settlement_ts = now
 
-
     db = session()
     try:
         result = _process_queued_withdrawals(db=db)

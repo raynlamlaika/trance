@@ -8,8 +8,6 @@ from app.services import money
 from app.services.money import reject_duplicate_key
 
 
-
-
 def getWallet(db: Session, user: User) -> WalletBalance:
     wallet = db.get(Wallet, user.user_id)
 
@@ -19,24 +17,6 @@ def getWallet(db: Session, user: User) -> WalletBalance:
         db.commit()
 
     return WalletBalance.model_validate(wallet)
-
-# def topup(amount: int, db: Session, user: User):
-
-#     with transaction(db):
-    
-#         wallet = db.execute(Select(Wallet)
-#                             .where(Wallet.user_id==user.user_id).
-#                             with_for_update()
-#                             ).scalar_one()
-#         if wallet is None:
-#             wallet = Wallet(user_id=user.user_id, balance_minor=amount)
-#             db.add(wallet)
-#             db.flush()
-#         else:    
-#             wallet.balance_minor += amount
-        
-#         db.add(WalletTransaction(user_id=user.user_id, type=WalletTransactionType.TOPUP, amount_minor=amount))
-#         return wallet.balance_minor
 
 def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpResponse:
     with transaction(db):
@@ -57,3 +37,4 @@ def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpRe
             balance_minor=wallet.balance_minor,
             transaction_id=tx.id,
         )
+

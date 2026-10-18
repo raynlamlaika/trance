@@ -31,9 +31,11 @@ class TopUpRequest(BaseModel):
 class WalletBalance(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     balance_minor: int
+    contribution_active: int
+    total_withdrawal_queued: int
     currency: str = "MLC"
 
-    @field_serializer("balance_minor")
+    @field_serializer("balance_minor", "contribution_active", "total_withdrawal_queued")
     def divide_amount(self, v):
         return to_major(v)
 
