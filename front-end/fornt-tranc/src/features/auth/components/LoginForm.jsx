@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { z } from "zod"
 import { useAuth } from "../hooks/useAuth"
+
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email"),
@@ -22,6 +23,9 @@ export function AuthBlock({ onCreateAccount, onSignIn }) {
             variant="outline"
             className="h-11 w-11 rounded-xl border-slate-800 bg-slate-900 hover:bg-slate-800 text-white p-0"
             title="Sign in with Google"
+            onClick={() => {
+              window.location.href = "http://localhost:3000/auth/google"
+            }}
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -86,12 +90,25 @@ export function AuthBlock({ onCreateAccount, onSignIn }) {
 }
 
 export default function LoginPage() {
+  const { setAuth, setAccessToken, setUserRole } = useAuth()
   const navigate = useNavigate()
-  const { setAuth, setUserRole } = useAuth()
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   })
+
+  useEffect(() => {
+  const params = new URLSearchParams(window.location.search)
+  const accessToken = params.get("accessToken")
+
+  if (!accessToken) return
+
+  setAccessToken(accessToken)
+  setUserRole("user")
+
+  window.history.replaceState({}, document.title, window.location.pathname)
+  navigate("/dashboard", { replace: true })
+}, [navigate, setAccessToken, setUserRole])
 
   const handleChange = (event) => {
     const { name, value } = event.target
