@@ -25,6 +25,10 @@ def add_balance(topup: TopUpRequest,
 def get_transactions(skip: int = Query(0, ge=0, lt=100), 
                     limit: int = Query(1, ge=1, lt=50),
                     user: User = Depends(get_current_user),
-                    db: Session = Depends(get_db)) -> list[WalletTransactionOut]:
+                    db: Session = Depends(get_db),
+                    type: str = "ALL",
+                    order: str = "DESC") -> list[WalletTransactionOut]:
 
-    return get_history_svc.get_transactions(db, user.user_id, skip, limit)
+    # print(f"type is: {type} and order is: {order}")
+
+    return get_history_svc.get_transactions(db, user.user_id, skip, limit, type=type, order=order)

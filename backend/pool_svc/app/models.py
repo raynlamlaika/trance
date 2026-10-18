@@ -5,6 +5,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import declarative_base
+from enum import Enum
 
 
 base = declarative_base()
@@ -24,12 +25,19 @@ class PoolTransactionType:
     DISBURSEMENT = "DISBURSEMENT"
     REPAYMENT = "REPAYMENT"
 
-class WalletTransactionType:
+class WalletTransactionType(str, Enum):
+    ALL = "ALL"
     TOPUP = "TOPUP"
     CONTRIBUTION = "CONTRIBUTION"
     WITHDRAWAL = "WITHDRAWAL"
     DISBURSEMENT = "DISBURSEMENT"
     REPAYMENT = "REPAYMENT"
+
+    Types = {TOPUP, CONTRIBUTION, WITHDRAWAL, DISBURSEMENT, REPAYMENT}
+
+    @classmethod
+    def match(cls, value: str = "ALL"):
+        return value if value in cls.Types else None
 
 def new_uuid():
     return str(uuid.uuid4())

@@ -6,6 +6,8 @@ import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 
+import Wallet from "./pages/Wallet"
+
 export default function App() {
   return (
     <AuthProvider>
@@ -23,7 +25,7 @@ export default function App() {
             <Route path="/analytics" element={<div className="p-8 text-white">Analytics Component</div>} />
             
             {/* Member Specific Routes */}
-            <Route path="/wallet" element={<div className="p-8 text-white">Wallet Component</div>} />
+            <Route path="/wallet" element={<Wallet />} />
             <Route path="/pool" element={<div className="p-8 text-white">Pool Component</div>} />
             <Route path="/loans" element={<div className="p-8 text-white">Loans Component</div>} />
             
