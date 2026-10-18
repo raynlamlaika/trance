@@ -17,8 +17,15 @@ export function AuthProvider({ children }) {
     });
     const [userRole, setUserRole] = useState("visitor");
 
+    const setAccessToken = (token) => {
+        setAuth((prev) => ({
+            ...prev,
+            accessToken: token,
+        }));
+    };
+
     return (
-        <AuthContext.Provider value={{ auth, setAuth, userRole, setUserRole }}>
+        <AuthContext.Provider value={{ auth, setAuth, setAccessToken, userRole, setUserRole }}>
             {children}
         </AuthContext.Provider>
     );
