@@ -13,11 +13,12 @@ export async function request(path, { method = "GET", body } = {}) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail ?? `Request failed with status ${res.status}`);
   }
-
+//   console.log("request")
   return res.json();
 }
 
 export function getWalletBalance() {
+    // console.log("get wallet")
     return request("/api/v1/wallet");
 }
 
@@ -32,6 +33,7 @@ export function topupWallet(amount){
 }
 
 export function getWalletTransactions(skip = 0, limit = 10, type = "ALL", order = "DESC"){
+    // console.log("getWalletTransactions")
     return request(`/api/v1/wallet/transactions?skip=${skip}&limit=${limit}&type=${type}&order=${order}`);
 }
 

@@ -1,6 +1,6 @@
 
 
-const API_URL = import.meta.env.VITE_POOL_API_URL ?? "http://localhost:8000";
+const API_URL = "http://localhost:8000";
 
 async function request(path, { method = "GET", body } = {}) {
   const res = await fetch(`${API_URL}${path}`, {

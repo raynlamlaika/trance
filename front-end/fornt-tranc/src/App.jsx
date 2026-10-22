@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 
 import Wallet from "./pages/Wallet"
+import Pool from "./pages/Pool"
 
 export default function App() {
   return (
@@ -26,7 +27,7 @@ export default function App() {
             
             {/* Member Specific Routes */}
             <Route path="/wallet" element={<Wallet />} />
-            <Route path="/pool" element={<div className="p-8 text-white">Pool Component</div>} />
+            <Route path="/pool" element={<Pool />} />
             <Route path="/loans" element={<div className="p-8 text-white">Loans Component</div>} />
             
             {/* Admin Specific Routes */}

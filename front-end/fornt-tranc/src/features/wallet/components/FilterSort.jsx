@@ -1,5 +1,3 @@
-import { getWalletTransactions } from "../wallet";
-import { useEffect, useState } from "react";
 import {
   Select,
   SelectContent,
@@ -9,7 +7,6 @@ import {
   SelectGroup,
 } from "@/components/ui/select";
 
-const PAGE_SIZE = 10;
 const TYPE_OPTIONS = [
   "ALL",
   "TOPUP",
@@ -20,59 +17,15 @@ const TYPE_OPTIONS = [
 ];
 
 export default function FilterSort({
-  Transactions,
-  Loading,
-  Error,
-  page,
-  setPage,
-  refreshKey,
+  typeFilter,
+  sortDir,
+  onTypeChange,
+  onSortDir,
 }) {
-  const [typeFilter, setTypeFilter] = useState("ALL");
-  const [sortDir, setSortDir] = useState("DESC");
-
-  useEffect(() => {
-    setPage(0);
-  }, [typeFilter, sortDir]);
-
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      Loading(true);
-      Error(null);
-      try {
-        const data = await getWalletTransactions(
-          page * PAGE_SIZE,
-          PAGE_SIZE,
-          typeFilter,
-          sortDir,
-        );
-        if (!cancelled) {
-          Transactions(data);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          Error(err.message);
-        }
-      } finally {
-        if (!cancelled) {
-          Loading(false);
-        }
-      }
-    }
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshKey, page, typeFilter, sortDir]);
-
   return (
     <>
       <div className="flex">
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
+        <Select value={typeFilter} onValueChange={onTypeChange}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Types" />
           </SelectTrigger>
@@ -90,7 +43,7 @@ export default function FilterSort({
           </SelectContent>
         </Select>
 
-        <Select value={sortDir} onValueChange={setSortDir}>
+        <Select value={sortDir} onValueChange={onSortDir}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Sort" />
           </SelectTrigger>
