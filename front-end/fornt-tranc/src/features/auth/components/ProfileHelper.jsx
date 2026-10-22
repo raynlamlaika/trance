@@ -16,22 +16,22 @@ import {
 import { useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
-import { z } from "zod";
-const infoChanges = z.object({
-  username: z.string().min(1, "Username is required"),
-  email: z.string().email("Invalid email"),
-  phone: z.string().optional().regex(/^\+?[1-9]\d{0,14}$/, "Invalid phone number"),
-  Bio: z.string().optional(),
-  nextSurf: z.string().optional(),
-});
+// import { z } from "zod";
+// const infoChanges = z.object({
+  // username: z.string().min(1, "Username is required"),
+  // email: z.string().email("Invalid email"),
+  // phone: z.string().optional().regex(/^\+?[1-9]\d{0,14}$/, "Invalid phone number"),
+  // Bio: z.string().optional(),
+  // nextSurf: z.string().optional(),
+// });
 
 function putInformation({ info }) {
     console.log("Information updated successfully!");
     console.log("this is the info colected from the user: ", info.username, info.email, info.phone, info.Bio, info.nextSurf);
-    if (!infoChanges.safeParse(info).success) {
-        console.error("Invalid information:", infoChanges.safeParse(info).error);
-        return;
-    }
+    // if (!infoChanges.safeParse(info).success) {
+    //     console.error("Invalid information:", infoChanges.safeParse(info).error);
+    //     return;
+    // }
     try {
         const response = fetch("http://localhost:3000/api/user/update", {
             method: "PUT",
