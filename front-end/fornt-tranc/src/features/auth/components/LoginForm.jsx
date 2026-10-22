@@ -128,7 +128,8 @@ export default function LoginPage() {
     }
 
     try {
-      const res = await fetch("http://127.0.0.1:3000/auth/login", {
+      const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
+      const res = await fetch(`${apiBaseUrl}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
