@@ -1,16 +1,8 @@
-import { useState, useEffect } from "react";
-import { getWalletBalance } from "../wallet";
-
 const DONUT_COLORS = {
   available: "#3b82f6",
   active: "#22c55e",
   queued: "#eab308",
 };
-const Segments = [
-  { label: "Available", value: 0, color: DONUT_COLORS.available },
-  { label: "Active", value: 0, color: DONUT_COLORS.active },
-  { label: "Queued", value: 0, color: DONUT_COLORS.queued },
-];
 
 const RADIUS = 48;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -23,33 +15,19 @@ function segmentOffset(index, segments, total) {
   return (before / total) * CIRCUMFERENCE;
 }
 
-export default function BalanceDonut({ refreshKey }) {
-  const [error, setError] = useState(null);
-  const [segments, setSegmets] = useState(Segments);
+export default function BalanceDonut({ balance }) {
+  const available = Number(balance?.balance_minor ?? 0);
+  const active = Number(balance?.contribution_active ?? 0);
+  const queued = Number(balance?.total_withdrawal_queued ?? 0);
 
-
-  useEffect(() => {
-    async function load() {
-      try {
-        const data = await getWalletBalance();
-        const available = Number(data.balance_minor ?? 0);
-        const active = Number(data.contribution_active ?? 0);
-        const queued = Number(data.total_withdrawal_queued ?? 0);
-        Segments[0].value = available;
-        Segments[1].value = active;
-        Segments[2].value = queued;
-        setSegmets(Segments);
-      } catch (err) {
-        setError(err.message);
- 
-      }
-    }
-
-    load();
-  }, [refreshKey ]);
+  const segments = [
+    { label: "Available", value: available, color: DONUT_COLORS.available },
+    { label: "Active", value: active, color: DONUT_COLORS.active },
+    { label: "Queued", value: queued, color: DONUT_COLORS.queued },
+  ];
 
   let total = 0;
-  segments.map((s) => {
+  segments.forEach((s) => {
     total += s.value;
   });
 
@@ -79,7 +57,6 @@ export default function BalanceDonut({ refreshKey }) {
   return (
     <div className="flex flex-col  lg:pr-15" role="img">
       <svg viewBox="0 0 120 120" >
-        {/* track */}
         <circle
           cx="60"
           cy="60"

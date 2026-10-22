@@ -1,46 +1,9 @@
-import { useEffect, useState } from "react";
 import { Wallet as WalletIcon, PiggyBank, Hourglass } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { getWalletBalance } from "../wallet";
 
-export default function WalletBalance({ refreshKey }) {
-  const [balance, setBalance] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getWalletBalance();
-        if (!cancelled) {
-          setBalance(data);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshKey, attempt]);
-
+export default function WalletBalance({ balance, loading, error }) {
   if (loading) {
-    return <Skeleton className="h-48 w-full lg:col-span-2" />;
+    return <Skeleton className="h-48 w-1/2 lg:col-span-2 lg:w-1/2" />;
   }
 
   if (error) {
@@ -48,18 +11,14 @@ export default function WalletBalance({ refreshKey }) {
       <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-3 lg:col-span-2">
         <p className="text-sm font-medium text-red-400">Could not load balance</p>
         <p className="text-sm text-gray-400">{error}</p>
-        <Button variant="outline" size="sm" onClick={() => setAttempt((a) => a + 1)}>
-          Retry
-        </Button>
       </div>
     );
   }
 
-  
-  const available = Number(balance.balance_minor ?? 0);
-  const active = Number(balance.contribution_active ?? 0);
-  const queued = Number(balance.total_withdrawal_queued ?? 0);
-  const currency = balance.currency ?? "MLC";
+  const available = Number(balance?.balance_minor ?? 0);
+  const active = Number(balance?.contribution_active ?? 0);
+  const queued = Number(balance?.total_withdrawal_queued ?? 0);
+  const currency = balance?.currency ?? "MLC";
 
   const stats = [
     { label: "Available amount", value: available, icon: WalletIcon, accent: "bg-primary/20 text-primary" },
@@ -68,7 +27,7 @@ export default function WalletBalance({ refreshKey }) {
   ];
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-6 flex flex-col lg:w-1/2 "> {/*lg:col-span-2*/}
+    <div className="bg-surface border border-border rounded-xl p-6 flex flex-col lg:w-1/2 ">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-semibold text-white">Balance</h3>

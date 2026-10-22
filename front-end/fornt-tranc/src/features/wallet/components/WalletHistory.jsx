@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { getWalletTransactions } from "../wallet";
 import FilterSort from "./FilterSort";
 
 const PAGE_SIZE = 10;
@@ -17,50 +15,31 @@ const TYPE_STYLES = {
 
 function formatDate(isoString) {
   return new Date(isoString).toLocaleString();
+
 }
 
-export default function WalletHistory({ refreshKey }) {
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [page, setPage] = useState(0);
-
-//   useEffect(() => {
-//     let cancelled = false;
-
-//     async function load() {
-//       setLoading(true);
-//       setError(null);
-//       try {
-//         const data = await getWalletTransactions(page * PAGE_SIZE, PAGE_SIZE);
-//         if (!cancelled) {
-//           setTransactions(data);
-//         }
-//       } catch (err) {
-//         if (!cancelled) {
-//           setError(err.message);
-//         }
-//       } finally {
-//         if (!cancelled) {
-//           setLoading(false);
-//         }
-//       }
-//     }
-
-//     load();
-
-//     return () => {
-//       cancelled = true;
-//     };
-//   }, [refreshKey, page]);
-
-
+export default function WalletHistory({
+  transactions,
+  loading,
+  error,
+  page,
+  setPage,
+  typeFilter,
+  sortDir,
+  onTypeChange,
+  onSortDir,
+}) {
   return (
     <div className="bg-surface border border-border rounded-xl p-8 flex flex-col lg:w-1/2">
-        <div className="flex justify-between">
-            <h3 className="text-lg font-semibold text-white">Transaction history</h3>
-            <FilterSort Transactions={setTransactions} Loading={setLoading} Error={setError} page={page} setPage={setPage} refreshKey={refreshKey} />
-        </div>
+      <div className="flex justify-between">
+        <h3 className="text-lg font-semibold text-white">Transaction history</h3>
+        <FilterSort
+          typeFilter={typeFilter}
+          sortDir={sortDir}
+          onTypeChange={onTypeChange}
+          onSortDir={onSortDir}
+        />
+      </div>
 
       {loading && (
         <div className="flex flex-col gap-2">
@@ -83,19 +62,17 @@ export default function WalletHistory({ refreshKey }) {
               key={tx.id}
               className="flex px-4 py-3 rounded-lg border border-border bg-background"
             >
-              {/* <div className="flex items-center justify-between gap-3 min-w-0"> */}
-                <span
-                  className={cn(
-                    "inline-flex items-center w-1/3 rounded-full border px-2.5 py-0.5 text-xs font-medium shrink-0",
-                    TYPE_STYLES[tx.type] ?? "text-gray-400 border-border"
-                  )}
-                >
-                  {tx.type}
-                </span>
-                <span className="text-xs text-gray-500 w-1/3 truncate">
-                  {formatDate(tx.created_at)}
-                </span>
-              {/* </div> */}
+              <span
+                className={cn(
+                  "inline-flex items-center w-1/3 rounded-full border px-2.5 py-0.5 text-xs font-medium shrink-0",
+                  TYPE_STYLES[tx.type] ?? "text-gray-400 border-border"
+                )}
+              >
+                {tx.type}
+              </span>
+              <span className="text-xs text-gray-500 w-1/3 truncate">
+                {formatDate(tx.created_at)}
+              </span>
               <span className="text-sm font-semibold w-1/3  text-white shrink-0">
                 {Number(tx.amount_minor).toFixed(2)} MLC
               </span>
@@ -117,7 +94,7 @@ export default function WalletHistory({ refreshKey }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={transactions.length !== PAGE_SIZE|| loading}
+          disabled={transactions.length !== PAGE_SIZE || loading}
           onClick={() => setPage((p) => p + 1)}
         >
           Next
