@@ -1,9 +1,10 @@
 import {
   Card,
   CardContent,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card";
 
-import { Button } from "@/components/ui/button";
 
 import {
   Avatar,
@@ -21,125 +22,8 @@ import {
 
 import { useRef, useState } from "react";
 
-import { Input } from "@/components/ui/input";
 
-export function PutInformation() {
-    const handleImageChange = (event) => {
-    const file = event.target.files?.[0];
-
-    if (file) {
-      console.log("Selected image:", file);
-      // Update the profile image here.
-    }
-  };
-  const fileInputRef = useRef(null);
-  const handleClick = () => {
-    fileInputRef.current?.click();
-  };
-  return (
-    <Card className="w-full h-full border-none">
-      <CardContent className="flex flex-col gap-4 p-6 bg-muted-foreground/5 rounded-lg">
-      <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
-        
-          <div className="flex flex-col items-center justify-center">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageChange}
-            />
-            <button
-              type="button"
-              onClick={handleClick}
-              className="rounded-full cursor-pointer"
-              aria-label="Change profile picture"
-            >
-              <Avatar className="h-40 w-40 items-center justify-center m-1 p-3 ">
-                <AvatarImage src="rrr" alt="Profile picture" />
-                <AvatarFallback className="text-xl">RL</AvatarFallback>
-              </Avatar>
-            </button>
-          </div>
-          <div className="flex flex-col gap-3 items-start justify-start w-full sm:w-2/3">
-            <div className="w-full space-y-2">
-              <label htmlFor="username" className="text-slate-300">Username</label>
-              <Input
-                id="username"
-                name="username"
-                type="text"
-                placeholder="alexxx123"
-                className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
-              />
-            </div>
-
-            <div className="w-full space-y-2">
-              <label htmlFor="email" className="text-slate-300">Email</label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="ma*****i@gmail.com"
-                className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
-              />
-            </div>
-            <div className="w-full space-y-2">
-              <label htmlFor="phone" className="text-slate-300">Phone</label>
-              <Input
-                id="phone"
-                name="phone"
-                type="tel"
-                placeholder="+1 (555) 123-4567"
-                className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
-              />
-          </div>
-        </div>
-      </div>
-      </CardContent>
-    </Card>
-
-  );
-}
-
-
-function ConfirmInformation() {
-  return (
-    <Card className="w-full  border-none">
-      <CardContent className="flex flex-col gap-4 p-6 bg-muted-foreground/5 rounded-lg">
-        <div className="space-y-2">
-          <label htmlFor="Bio" className="text-slate-300">Bio</label>
-          <Input
-            id="Bio"
-            name="Bio"
-            type="text"
-            placeholder="Tell us about yourself..."
-            className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
-          />
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="next thing" className="text-slate-300">next thing</label>
-          <Input
-            id="next thing"
-            name="next thing"
-            type="text"
-            placeholder="Tell us about yourself..."
-            className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
-          />
-        </div>
-        <div>
-          < Button 
-            onClick={() => {
-              console.log("Button clicked!");
-            }} 
-            className="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg"
-          >
-            Save Changes
-          </Button>
-        </div>  
-      </CardContent>
-    </Card>
-  );
-}
+import { ProfileInformationForm } from "./ProfileHelper";
 
 function hashmapHandeler(date) {
   console.log("Heatmap cell clicked:", date);
@@ -147,7 +31,14 @@ function hashmapHandeler(date) {
 
 
 export function Heatmap() {
-  const cells = Array.from({ length: 365 });
+  const year = new Date().getFullYear();
+  const startDate = new Date(year, 0, 1);
+  const endDate = new Date(year, 11, 31);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const cells = Array.from({
+    length: Math.round((endDate - startDate) / 86400000) + 1,
+  });
   const LEVELS = [
     "bg-neutral-800", // 0 = empty
     "bg-blue-900",
@@ -162,25 +53,29 @@ export function Heatmap() {
   const data = { 10: 5, 11: 20, 40: 80, 41: 150, 120: 300 };
   const max = Math.max(...Object.values(data));
 
-  const startDate = new Date();
-  startDate.setDate(startDate.getDate() - (cells.length - 1));
-
   const getDateFromIndex = (index) => {
     const d = new Date(startDate);
     d.setDate(startDate.getDate() + index);
     return d.toISOString().slice(0, 10);
   };
 
+  const isTodayOrFuture = (index) => {
+    const date = new Date(startDate);
+    date.setDate(startDate.getDate() + index);
+    return date >= today;
+  };
+
+  const [selectedDate, setSelectedDate] = useState(null);
+
   const handleCellClick = (index) => {
     const clickedDate = getDateFromIndex(index);
     hashmapHandeler(clickedDate);
+    setSelectedDate(clickedDate);
   };
 
-
   return (
-    <div className="w-full overflow-x-auto rounded-2xlbg-black p-6 ronded-lg">
-      <div className="flex items-center justify-center mb-4">
-        <h2 className="text-2xl font-bold text-white">Daily Activity</h2>
+    <div className="w-full overflow-x-auto rounded-2xlbg-black p-4 ronded-lg">
+      <div className="flex items-center justify-center ">
       </div>
       {/* pint the months jan  -> dec */}
       <div className="grid w-max grid-flow-col grid-rows-7 gap-1">
@@ -194,11 +89,23 @@ export function Heatmap() {
             className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             <div
-              className={`w-3 h-3 rounded-sm ${LEVELS[getLevel(data[i], max)]}`}
+              className={`h-3 w-3 rounded-sm ${
+                isTodayOrFuture(i)
+                  ? "bg-muted-foreground/20"
+                  : LEVELS[getLevel(data[i], max)]
+              }`}
             />
           </button>
         ))}
       </div>
+      {selectedDate && (
+        <Card className="mt-4 w-full max-w-sm">
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Selected date</p>
+            <p className="text-lg font-medium text-white">{selectedDate}</p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
@@ -214,20 +121,6 @@ export function DailyActivity() {
 }
 
 export default function Profile() {
-  const fileInputRef = useRef(null);
-  const handleClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleImageChange = (event) => {
-    const file = event.target.files?.[0];
-
-    if (file) {
-      console.log("Selected image:", file);
-      // Update the profile image here.
-    }
-  };
-
   const [open, setOpen] = useState(false);
   const handleChangingInfo = () => {
     setOpen(true);
@@ -235,70 +128,69 @@ export default function Profile() {
 
   return (
     <>
-      <Card className="w-full rounded-lg  shadow-none">
-        <CardContent className="border-none flex items-center justify-center p-6 bg-muted-foreground/5 rounded-lg ">
-          {/* Profile picture */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleImageChange}
-          />
-          <button
-            type="button"
-            onClick={handleClick}
-            className="rounded-full cursor-pointer"
-            aria-label="Change profile picture"
-          >
-            <Avatar className="h-32 w-32 items-center justify-center ">
-              <AvatarImage src="rrr" alt="Profile picture" />
-              <AvatarFallback className="text-xl">RL</AvatarFallback>
-            </Avatar>
-          </button>
+      <div className="w-full shadow-none border-0">
+        <div className="flex items-center justify-center rounded-lg p-6">   
+        {/* Profile picture */}
+          <div className="flex flex-col items-center justify-center gap-4">
+            <Avatar className="h-40 w-40 items-center justify-center ">
+            <AvatarImage src="rrr" alt="Profile picture" />
+            <AvatarFallback className="text-4xl">RL</AvatarFallback>
+          </Avatar>          
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent
               overlayClassName="bg-black/10 backdrop-blur-sm"
               className="w-[87vw] max-w-[87vw] sm:max-w-xl md:max-w-2xl lg:max-w-4xl xl:max-w-5xl max-h-[88vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col gap-4 bg-black p-4 sm:p-6"
             >
               <DialogHeader>
-                <PutInformation />
-                <ConfirmInformation />
+                <ProfileInformationForm />
               </DialogHeader>
             </DialogContent>
           </Dialog>
 
-            <div className="flex m-4">
+            <div className="flex flex-col gap-2">
               <button
                 type="button"
                 onClick={handleChangingInfo}
                 open={open}
-                className="mt-auto self-center text-xl text-muted-foreground hover:text-foreground"
+                className="mt-auto self-center text-3xl font-medium text-white hover:text-foreground hover:text-blue-400 transition-colors duration-200"
               >
-                reftami makafild
-                <p className="text-sm text-muted-foreground">
-                  ma************i@gmail.com
+                Rasimi Likeboot
+                <p className="text-lg text-muted-foreground">
+                  ma*******i@gmail.com
                 </p>
               </button>
             </div>
-        </CardContent>
-      </Card>
-      <Card className="mt-4 w-full">
-        <CardContent className="grid grid-cols-1 gap-0 p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="border-b p-4 text-center sm:border-r lg:border-b-0">
-            ranyn
+          </div>
+        </div>
+      </div>
+      <Card className="mx-auto mt-4 flex w-5/6 flex-col items-center justify-center">
+        <CardContent className="grid w-full grid-cols-2 p-0 grid-cols-2 lg:grid-cols-4 text-lg font-medium text-white">
+          <div className="flex  flex-col items-center justify-center border-b border-r p-4 text-center  sm:border-r">
+            rayn lamlaika
+            <p className="text-sm text-muted-foreground">
+              here is small desciption at the bottom of the text
+            </p>
           </div>
 
-          <div className="border-b p-4 text-center lg:border-r lg:border-b-0">
-            trovalidis
+          <div className="flex  flex-col items-center justify-center border-b border-r p-4 text-center sm:border-r sm:border-b">
+            qeve erv er
+            <p className="text-sm text-muted-foreground">
+              here is small desciption at the bottom of the text
+            </p>
           </div>
 
-          <div className="border-b p-4 text-center sm:border-r sm:border-b-0 lg:border-r">
+          <div className="flex flex-col items-center justify-center border-b p-4 border-x text-center sm:border-r sm:border-b-0">
             make 10k/h
+            <p className="text-sm text-muted-foreground">
+              here is small desciption at the bottom of the text
+            </p>
           </div>
 
-          <div className="p-4 text-center">
+          <div className="flex flex-col items-center justify-center p-4 text-center">
             next surf
+            <p className="text-sm text-muted-foreground">
+              here is small desciption at the bottom of the text
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -306,16 +198,24 @@ export default function Profile() {
         <CardContent>
           <h3 className="text-lg font-medium">Additional Information</h3>
           <p className="text-muted-foreground">
-            This is where you can add more details about the user.
+            This is where we have to add more details about the user.
           </p>
         </CardContent>
       </Card>
 
-      <Card className="mt-4 w-full  ">
-        <CardContent>
+      <div className="w-full shadow-none border-0">
+        <div className="flex items-center justify-center rounded-lg pt-6 py-3">  
+          <div className="text-2xl font-bold pt-6 px-6 text-white">
+            Daily Activity
+          </div>
+        </div>
+
+        <div className="w-full shadow-none border-0">
+          <div className="flex items-center justify-center rounded-lg ">
           <DailyActivity />
-        </CardContent>
-      </Card>
+          </div>
+        </div>
+      </div>
     </>
   );
 }
