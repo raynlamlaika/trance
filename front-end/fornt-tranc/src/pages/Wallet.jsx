@@ -43,13 +43,14 @@ export default function Wallet() {
       setLoading(true);
       setError(null);
       try {
-        // console.log("inside useEffect waiting...")
+        console.log("inside useEffect waiting...")
         const [balanceData, txData] = await Promise.all([
           getWalletBalance(),
           getWalletTransactions(page * PAGE_SIZE, PAGE_SIZE, typeFilter, sortDir),
         ]);
-        // console.log("inside useEfect end waiting")
+        console.log("inside useEfect end waiting")
         if (!cancelled) {
+            console.log(`inside useEfect end waiting (canceled : ${cancelled})`)
           setBalance(balanceData);
           setTransactions(txData);
         }
