@@ -5,19 +5,22 @@ from app.deps import get_current_user, User
 from app.schemas import TopUpRequest, TopUpResponse, WalletBalance, WalletTransactionOut
 from app.services import wallet_svc, get_history_svc
 
+import time
+
 router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
 
 @router.get("", response_model=WalletBalance)
 def get_wallet_balance(db: Session = Depends(get_db),
                        user: User = Depends(get_current_user)) -> WalletBalance:
 
+    # time.sleep(2)
     return wallet_svc.getWallet(db, user)
 
 @router.post("/topup", response_model=TopUpResponse, status_code=status.HTTP_201_CREATED)
 def add_balance(topup: TopUpRequest,
                 db: Session = Depends(get_db),
                 user: User = Depends(get_current_user)) -> TopUpResponse:
-
+    
     return wallet_svc.topup(amount=topup.amount, db=db, user=user,
                             idempotency_key=topup.idempotency_key)
 
@@ -28,7 +31,5 @@ def get_transactions(skip: int = Query(0, ge=0, lt=100),
                     db: Session = Depends(get_db),
                     type: str = "ALL",
                     order: str = "DESC") -> list[WalletTransactionOut]:
-
-    # print(f"type is: {type} and order is: {order}")
 
     return get_history_svc.get_transactions(db, user.user_id, skip, limit, type=type, order=order)

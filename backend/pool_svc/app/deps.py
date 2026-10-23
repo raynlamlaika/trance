@@ -31,3 +31,9 @@ def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), 
 
     return User(user_id = int(data["sub"]), role = data["role"])
 
+
+def get_current_admin_user(user: User = Depends(get_current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Admin role required", headers={"WWW-Authenticate": "Bearer"})
+    return user
+

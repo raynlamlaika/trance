@@ -32,10 +32,12 @@ def unauthorized(detail: str) -> HTTPException:
 class UserPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    role: str = "user"
 
 
 class TokenRequest(BaseModel):
     user_id: int
+    role: str = "user"
 
 
 class Token(BaseModel):
@@ -53,11 +55,11 @@ def add_user(user_id: int) -> int:
     return user_id
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, role: str = "user") -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
-        "role": "user",
+        "role": role,
         "type": "access",
         "iat": now,
         "exp": now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
@@ -105,7 +107,7 @@ CurrentUser = Annotated[UserPublic, Depends(get_current_user)]
 def issue_token(payload: TokenRequest, response: Response) -> Token:
     if payload.user_id not in USERS:
         raise unauthorized("Unknown user_id")
-    token = create_access_token(payload.user_id)
+    token = create_access_token(payload.user_id, role=payload.role)
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,

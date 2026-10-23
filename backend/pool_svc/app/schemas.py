@@ -127,6 +127,19 @@ class WithdrawalOut(BaseModel):
     def divide_amount(self, v):
         return to_major(v)
 
+class PoolTransactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    type: str
+    amount_minor: int
+    reference_id: Optional[UUID] = None
+    created_at: datetime
+
+    @field_serializer("amount_minor")
+    def divide_amount(self, v):
+        return to_major(v)
+
+
 class WalletTransactionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID

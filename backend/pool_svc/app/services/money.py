@@ -16,16 +16,16 @@ def lock_pool(db: Session) -> Pool:
     return pool
 
 
-def lock_wallets(db: Session, user_ids) -> dict:
-    sorted_ids = sorted({int(id) for id in user_ids})
-    if not sorted_ids:
-        return {}
-    rows = db.execute(select(Wallet)
-                      .where(Wallet.user_id.in_(sorted_ids))
-                      .with_for_update()
-                      ).scalars().all()
-    wallets = {wallet.user_id: wallet for wallet in rows}
-    return wallets
+# def lock_wallets(db: Session, user_ids) -> dict:
+#     sorted_ids = sorted({int(id) for id in user_ids})
+#     if not sorted_ids:
+#         return {}
+#     rows = db.execute(select(Wallet)
+#                       .where(Wallet.user_id.in_(sorted_ids))
+#                       .with_for_update()
+#                       ).scalars().all()
+#     wallets = {wallet.user_id: wallet for wallet in rows}
+#     return wallets
 
 def ensure_wallets(db: Session, user_ids) -> dict:
     sorted_ids = sorted({int(user_id) for user_id in user_ids})

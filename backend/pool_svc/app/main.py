@@ -9,7 +9,7 @@ from .auth import CurrentUser, UserPublic
 from .models import base
 from .db import get_db, session, engine
 from .services import pool_svc
-from .routers import pool, internal, wallet, health
+from .routers import pool, internal, wallet, health, admin
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from fastapi.responses import JSONResponse
@@ -37,6 +37,7 @@ app.include_router(health.router)
 app.include_router(pool.router)
 app.include_router(wallet.router)
 app.include_router(internal.router)
+app.include_router(admin.router)
 
 
 @app.get("/me", response_model=UserPublic, include_in_schema=False)
