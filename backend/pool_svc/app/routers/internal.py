@@ -8,10 +8,10 @@ from app.services.queued_w import _mark_settlement_ran, schedule_settlement
 router = APIRouter(prefix="/internal/v1", tags=["internal"])
 
 
-@router.get("/sellt", response_model=SettlementResult)
-def settl(db : Session = Depends(get_db)) -> SettlementResult:
-    _mark_settlement_ran()
-    return queued_w._process_queued_withdrawals(db=db)
+# @router.get("/sellt", response_model=SettlementResult)
+# def settl(db : Session = Depends(get_db)) -> SettlementResult:
+#     _mark_settlement_ran()
+#     return queued_w._process_queued_withdrawals(db=db)
 
 
 @router.post("/disburse", response_model=DisbursementOut)

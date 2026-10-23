@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import Select
-from app.models import WalletTransaction, WalletTransactionType
+from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal
 from fastapi import HTTPException
 
 # def get_transactions(db: Session, user_id: int, skip: int, limit: int):
@@ -9,17 +9,17 @@ from fastapi import HTTPException
 #     items = db.scalars(stmt).all()
 #     return items
 
-# def get_withdrawal(db: Session, user_id: int, skip: int, limit: int):
+def get_withdrawal(db: Session, user_id: int, skip: int, limit: int):
 
-#     stmt = Select(Withdrawal).where(Withdrawal.user_id==user_id).order_by(Withdrawal.created_at).offset(skip).limit(limit)
-#     items = db.scalars(stmt).all()
-#     return items
+    stmt = Select(Withdrawal).where(Withdrawal.user_id==user_id).order_by(Withdrawal.created_at).offset(skip).limit(limit)
+    items = db.scalars(stmt).all()
+    return items
 
-# def get_contribute(db: Session, user_id: int, skip: int, limit: int):
+def get_contribute(db: Session, user_id: int, skip: int, limit: int):
 
-#     stmt = Select(Contribution).where(Contribution.user_id==user_id).offset(skip).limit(limit)
-#     items = db.scalars(stmt).all()
-#     return items
+    stmt = Select(Contribution).where(Contribution.user_id==user_id).offset(skip).limit(limit)
+    items = db.scalars(stmt).all()
+    return items
 
 
 # def get_transactions(db: Session, user_id: int, skip: int, limit: int, type: str = "ALL"):

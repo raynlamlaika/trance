@@ -1,8 +1,9 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import Select
+from sqlalchemy import Select, desc
 from app.models import (Pool, Wallet, WalletTransaction, PoolTransaction, Contribution, Withdrawal,
                         PoolTransactionType, WithdrawalStatus, ContributionStatus, WalletTransactionType )
-from app.schemas import (ContributionOut, DisbursementOut, PoolSummary, RepaymentOut, WithdrawalOut)
+from app.schemas import (ContributionOut, DisbursementOut, PoolSummary, RepaymentOut, WithdrawalOut,
+                         PoolTransactionOut)
 from app.db import transaction
 from fastapi import HTTPException
 from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key
@@ -207,4 +208,73 @@ def repayment(db : Session, user_id: int, amount: int, principal = None, loan_id
             pool_active_principal_minor=pool.active_principal_minor,
             loan_id=loan_id,
         )
+
+
+def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50) -> list[PoolTransactionOut]:
+    stmt = (
+        Select(PoolTransaction)
+        .order_by(desc(PoolTransaction.created_at), desc(PoolTransaction.id))
+        .offset(skip)
+        .limit(limit)
+    )
+    return db.scalars(stmt).all()
+
+
+def get_all_queued_withdrawals(db: Session, skip: int = 0, limit: int = 50) -> list[WithdrawalOut]:
+    stmt = (
+        Select(Withdrawal)
+        .where(Withdrawal.status == WithdrawalStatus.QUEUED)
+        .order_by(Withdrawal.created_at.asc(), Withdrawal.user_id)
+        .offset(skip)
+        .limit(limit)
+    )
+    return db.scalars(stmt).all()
+
+
+def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
+    with transaction(db):
+        wd = db.execute(
+            Select(Withdrawal).where(Withdrawal.id == withdrawal_id).with_for_update()
+        ).scalar_one_or_none()
+
+        if wd is None:
+            raise HTTPException(404, "Withdrawal not found")
+        if wd.status != WithdrawalStatus.QUEUED:
+            raise HTTPException(409, f"Withdrawal is {wd.status}, cannot reject")
+
+        wallet = db.execute(
+            Select(Wallet).where(Wallet.user_id == wd.user_id).with_for_update()
+        ).scalar_one_or_none()
+        if wallet is None:
+            raise HTTPException(404, "Wallet not found")
+
+        wallet.total_withdrawal_queued -= wd.amount_minor
+        wd.status = WithdrawalStatus.REJECTED
+        db.flush()
+
+    return WithdrawalOut.model_validate(wd)
+
+
+# def admin_pass_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
+#     with transaction(db):
+#         wd = db.execute(
+#             Select(Withdrawal).where(Withdrawal.id == withdrawal_id).with_for_update()
+#         ).scalar_one_or_none()
+
+#         if wd is None:
+#             raise HTTPException(404, "Withdrawal not found")
+#         if wd.status != WithdrawalStatus.QUEUED:
+#             raise HTTPException(409, f"Withdrawal is {wd.status}, cannot pass")
+
+#         wallet = db.execute(
+#             Select(Wallet).where(Wallet.user_id == wd.user_id).with_for_update()
+#         ).scalar_one_or_none()
+#         if wallet is None:
+#             raise HTTPException(404, "Wallet not found")
+
+#         wallet.total_withdrawal_queued -= wd.amount_minor
+#         wd.status = WithdrawalStatus.PASSED
+#         db.flush()
+
+#     return WithdrawalOut.model_validate(wd)
 

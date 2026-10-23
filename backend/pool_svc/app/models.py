@@ -14,6 +14,7 @@ class WithdrawalStatus:
     QUEUED = "QUEUED"
     SETTLED = "SETTLED"
     REJECTED = "REJECTED"
+    PASSED = "PASSED"
 
 class ContributionStatus:
     ACTIVE = "ACTIVE"
