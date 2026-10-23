@@ -281,6 +281,20 @@ paths:
           exclusiveMaximum: 50
           default: 1
           title: Limit
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ALL
+          title: Type
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          default: DESC
+          title: Order
       - name: access_token
         in: cookie
         required: false
@@ -303,19 +317,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /internal/v1/sellt:
-    get:
-      tags:
-      - internal
-      summary: Settl
-      operationId: settl_internal_v1_sellt_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SettlementResult'
   /internal/v1/disburse:
     post:
       tags:
@@ -360,6 +361,167 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RepaymentOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/pool/history:
+    get:
+      tags:
+      - admin
+      summary: Pool History
+      operationId: pool_history_api_v1_admin_pool_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          exclusiveMaximum: 1000
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          exclusiveMaximum: 200
+          default: 1
+          title: Limit
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PoolTransactionOut'
+                title: Response Pool History Api V1 Admin Pool History Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/withdrawals/queued:
+    get:
+      tags:
+      - admin
+      summary: Queued Withdrawals
+      operationId: queued_withdrawals_api_v1_admin_withdrawals_queued_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          exclusiveMaximum: 1000
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          exclusiveMaximum: 200
+          default: 1
+          title: Limit
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WithdrawalOut'
+                title: Response Queued Withdrawals Api V1 Admin Withdrawals Queued
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/withdrawals/{withdrawal_id}/reject:
+    post:
+      tags:
+      - admin
+      summary: Reject Withdrawal
+      operationId: reject_withdrawal_api_v1_admin_withdrawals__withdrawal_id__reject_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: withdrawal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Withdrawal Id
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/settle:
+    post:
+      tags:
+      - admin
+      summary: Settle
+      operationId: settle_api_v1_admin_settle_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: access_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+          title: Access Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementResult'
         '422':
           description: Validation Error
           content:
@@ -499,6 +661,35 @@ components:
       - available_cash_minor
       - active_principal_minor
       title: PoolSummary
+    PoolTransactionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        type:
+          type: string
+          title: Type
+        amount_minor:
+          type: integer
+          title: Amount Minor
+        reference_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reference Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - type
+      - amount_minor
+      - created_at
+      title: PoolTransactionOut
     RepaymentOut:
       properties:
         user_id:
@@ -663,6 +854,12 @@ components:
         balance_minor:
           type: integer
           title: Balance Minor
+        contribution_active:
+          type: integer
+          title: Contribution Active
+        total_withdrawal_queued:
+          type: integer
+          title: Total Withdrawal Queued
         currency:
           type: string
           title: Currency
@@ -670,6 +867,8 @@ components:
       type: object
       required:
       - balance_minor
+      - contribution_active
+      - total_withdrawal_queued
       title: WalletBalance
     WalletTransactionOut:
       properties:
