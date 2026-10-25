@@ -85,6 +85,16 @@ export async function logout(refreshToken) {
     });
 }
 
+export async function createSession(userId, refreshToken) {
+    return prisma.user_sessions.create({
+        data: {
+            user_id: userId,
+            session_token: refreshToken,
+            expires_at: new Date(Date.now() + 604800000)
+        }
+    });
+}
+
 
 export async function refresh(req) {
     const refreshToken = req.cookies.refreshToken;
