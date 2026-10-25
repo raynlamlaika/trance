@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { z } from "zod"
 import { useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { useAuth } from "../hooks/useAuth"
 import { toast } from "sonner"
 
@@ -20,6 +21,11 @@ const registerSchema = z
   })
 
 export function AuthBlock({ onRegister }) {
+  const handleGoogleLogin = () => {
+    const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
+    window.location.href = `${apiBaseUrl}/auth/google`
+  }
+
   return (
     <div className="flex flex-col items-center justify-center w-full">
       <div className="space-y-4 w-full">
@@ -29,6 +35,7 @@ export function AuthBlock({ onRegister }) {
             variant="outline"
             className="h-11 w-11 rounded-xl border-slate-800 bg-slate-900 hover:bg-slate-800 text-white p-0"
             title="Sign in with Google"
+            onClick={handleGoogleLogin}
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -85,6 +92,7 @@ export function AuthBlock({ onRegister }) {
 
 export default function RegisterPage() {
   const { setAuth, setUserRole } = useAuth();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -111,7 +119,8 @@ export default function RegisterPage() {
     }
 
     try {
-      const res = await fetch("http://127.0.0.1:3000/auth/register", {
+      const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
+      const res = await fetch(`${apiBaseUrl}/auth/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
