@@ -150,6 +150,8 @@ export async function googleCallback(req, res, next) {
         const accessToken = generateAccessToken(user);
         const refreshToken = generateRefreshToken(user);
 
+        await authService.createSession(user.id, refreshToken);
+
         res.cookie('refreshToken', refreshToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',

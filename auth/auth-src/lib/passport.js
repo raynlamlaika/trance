@@ -3,6 +3,7 @@ import { Strategy as JwtStrategy, ExtractJwt } from "passport-jwt";
 import {Strategy as GoogleStrategy} from "passport-google-oauth20";
 import { prisma } from "./prisma.js";
 import bcrypt from "bcrypt";
+import crypto from "node:crypto";
 import dotenv from "dotenv";
 
 dotenv.config();
