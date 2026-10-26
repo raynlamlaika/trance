@@ -13,28 +13,30 @@ export function WebSocketProvider({ children }) {
   const pingIntervalRef = useRef(null);
 
   useEffect(() => {
-    // if (!accessToken || !user) {
+    if (!accessToken ) {
     //   setIsConnected(false);
     //   setSocket(null);
-    //   return;
-    // }
+		console.log("ẗhs  sthehehheehe ",  accessToken);
+      return;
+    }
+	console.log("qgweofyqwebbvliqdakbẗhs  sthehehheehe ",  accessToken);
+
 
     let ws = null;
     let shouldReconnect = true;
-    let reconnectDelay = 1000; // Start with a 1-second delay
+    let reconnectDelay = 1000;
 
     const connect = () => {
-      const MOCKED_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IlVTRVJfMTIzIiwidXNlcm5hbWUiOiJheW91YnNfc2lzIiwiaWF0IjoxNzkyMTY4MjQ1fQ.1tXfHYHjH84YRxdKDS9v_24XEiE5f6pBPlKRrlgDeok"
       const wsBaseUrl = import.meta.env.VITE_WS_URL || "ws://localhost:3001";
-      ws = new WebSocket(`ws://localhost:3001/ws?token=${MOCKED_TOKEN}`);
+      
+      ws = new WebSocket(`${wsBaseUrl}/ws?token=${accessToken}`);
 
       // ====> on Open
       ws.onopen = () => {
         console.log("[WebSocket] Connected to the notification server");
         setIsConnected(true);
-        reconnectDelay = 1000; // Reset delay on successful connection
+        reconnectDelay = 1000;
 
-        // Start Heartbeat: Send a tiny ping every 30 seconds to keep connection alive
         pingIntervalRef.current = setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: "PING" }));
@@ -46,10 +48,8 @@ export function WebSocketProvider({ children }) {
       ws.onmessage = (event) => {
         try {
           const parsedData = JSON.parse(event.data);
-          
-          // Ignore the server's heartbeat response
           if (parsedData.type === "PONG") return; 
-
+          
           console.log("[WebSocket] Event received:", parsedData);
           setLastEvent(parsedData);
         } catch (err) {
@@ -68,13 +68,12 @@ export function WebSocketProvider({ children }) {
         setIsConnected(false);
         setSocket(null);
 
-        // Clear heartbeat immediately
         if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
 
         if (shouldReconnect) {
-          // Exponential Backoff: Multiply delay by 1.5, cap at 30 seconds
           reconnectTimeoutRef.current = setTimeout(() => {
             console.log(`[WebSocket] Attempting reconnect in ${reconnectDelay}ms...`);
+            // 4. FIXED TYPO: Added the * multiplier here
             reconnectDelay = Math.min(reconnectDelay * 1.5, 30000); 
             connect();
           }, reconnectDelay);
@@ -92,7 +91,7 @@ export function WebSocketProvider({ children }) {
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
       if (ws) ws.close();
     };
-  }, [accessToken, user]); 
+  }, [accessToken, user]);
 
   const value = {
     socket,
