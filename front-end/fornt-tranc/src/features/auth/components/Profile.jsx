@@ -20,9 +20,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
-
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ProfileInformationForm } from "./ProfileHelper";
 
 function hashmapHandeler(date) {
@@ -119,8 +119,9 @@ export function DailyActivity() {
     </div>
   );
 }
-
 export default function Profile() {
+  const { auth } = useAuth();
+  const user = auth?.user;
   const [open, setOpen] = useState(false);
   const handleChangingInfo = () => {
     setOpen(true);
@@ -142,7 +143,7 @@ export default function Profile() {
               className="w-[87vw] max-w-[87vw] sm:max-w-xl md:max-w-2xl lg:max-w-4xl xl:max-w-5xl max-h-[88vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col gap-4 bg-black p-4 sm:p-6"
             >
               <DialogHeader>
-                <ProfileInformationForm />
+                <ProfileInformationForm setOpen={setOpen} />
               </DialogHeader>
             </DialogContent>
           </Dialog>
@@ -151,12 +152,13 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={handleChangingInfo}
-                open={open}
                 className="mt-auto self-center text-3xl font-medium text-white hover:text-foreground hover:text-blue-400 transition-colors duration-200"
               >
-                Rasimi Likeboot
+                {user?.username || "UsreName in valid"}
                 <p className="text-lg text-muted-foreground">
-                  ma*******i@gmail.com
+                  {user?.email
+                    ? `${user.email[0]}*******${user.email.substring(user.email.indexOf("@"))}`
+                    : ""}
                 </p>
               </button>
             </div>
