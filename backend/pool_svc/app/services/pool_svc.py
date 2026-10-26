@@ -2,10 +2,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import Select
 from app.models import (Pool, Wallet, WalletTransaction, PoolTransaction, Contribution, Withdrawal,
                         PoolTransactionType, WithdrawalStatus, ContributionStatus, WalletTransactionType )
-from app.schemas import PoolSummary
-from fastapi import HTTPException
+from app.schemas import (ContributionOut, DisbursementOut, PoolSummary, RepaymentOut, WithdrawalOut)
 from app.db import transaction
-from app.services.money import lock_pool, ensure_wallets
+from fastapi import HTTPException
+from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key
 
 
 def check_pool_start(db : Session):
@@ -15,34 +15,24 @@ def check_pool_start(db : Session):
     db.close()
 
 
-def get_pool_summary(db : Session):
+def get_pool_summary(db : Session) -> PoolSummary:
     pool = db.get(Pool, 1)
+    if pool is None:
+        raise HTTPException(503, "Pool is not initialized")
 
-    return PoolSummary(
-        available_cash_minor = pool.available_cash_minor,
-        active_principal_minor = pool.active_principal_minor,
-    )
+    return PoolSummary.model_validate(pool)
 
-def contribute(db : Session, user_id : int, amount : int, idempotency_key : str):
-
-    # wallet = db.execute(
-    #         Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
-    #     ).scalar_one_or_none()
-
-    # wallet = ensure_wallets(db=db, user_ids=[user_id])[user_id]
-
-    # if wallet is None or wallet.balance_minor < amount:
-    #     raise HTTPException(400, "Insufficient wallet balance")
+def contribute(db : Session, user_id : int, amount : int, idempotency_key : str) -> ContributionOut:
 
     with transaction(db):
+        key = reject_duplicate_key(db, Contribution, user_id=user_id,
+                                   idem_key=idempotency_key)
 
         wallet = ensure_wallets(db=db, user_ids=[user_id])[user_id]
 
         if wallet.balance_minor < amount:
-            raise HTTPException(400, "Insufficient wallet balance")
-        # pool = db.execute(
-        #     Select(Pool).where(Pool.id==1).with_for_update()
-        #     ).scalar_one()
+            raise HTTPException(409, "Insufficient wallet balance")
+
         pool = lock_pool(db)
         pool.available_cash_minor += amount
         wallet.balance_minor -= amount
@@ -52,6 +42,7 @@ def contribute(db : Session, user_id : int, amount : int, idempotency_key : str)
             user_id=user_id,
             amount_minor=amount,
             status=ContributionStatus.ACTIVE,
+            idem_key=key,
             )
         db.add(c)
         db.flush()
@@ -68,10 +59,10 @@ def contribute(db : Session, user_id : int, amount : int, idempotency_key : str)
             amount_minor=-amount,
             reference_id=c.id
         ))
-    
-    return "Done."
 
-def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_key : str):
+        return ContributionOut.model_validate(c)
+
+def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_key : str) -> WithdrawalOut:
 
     wallet = db.execute(
             Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
@@ -81,17 +72,18 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
         raise HTTPException(404, "Wallet not found")
 
     with transaction(db):
-        # pool = db.execute(
-        #     Select(Pool).where(Pool.id==1).with_for_update()
-        #     ).scalar_one()
+        key = reject_duplicate_key(db, Withdrawal, user_id=user_id,
+                                   idem_key=idempotency_key)
+
         pool = lock_pool(db)
         
         if wallet.contribution_active - wallet.total_withdrawal_queued < amount:
-            raise HTTPException(400, "Withdrawal exceeds contribution balance")
+            raise HTTPException(409, "Withdrawal exceeds contribution balance")
 
         w = Withdrawal(user_id=user_id,
                        amount_minor=amount,
-                       status=WithdrawalStatus.SETTLED
+                       status=WithdrawalStatus.SETTLED,
+                       idem_key=key,
                        )
         if pool.available_cash_minor >= amount:
             pool.available_cash_minor -= amount
@@ -116,39 +108,103 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
             wallet.total_withdrawal_queued += amount
             w.status = WithdrawalStatus.QUEUED
             db.add(w)
-    
-    return "Done."
+            db.flush()
+
+        return WithdrawalOut.model_validate(w)
 
 
+def disburse(db : Session, user_id: int, amount: int, loan_id=None, idempotency_key= None) -> DisbursementOut:
 
-def disburse(db : Session, user_id: int, amount: int, loan_id=None, idempotency_key= None):
-    
     with transaction(db):
+        key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
+                                   idem_key=idempotency_key)
+
         pool = lock_pool(db)
         wallet = ensure_wallets(db, [user_id])[user_id]
 
-        if pool.available_cash_minor.__lt__(amount):
-            # Execption
-            return
+        if pool.available_cash_minor < amount:
+            raise HTTPException(409, "Insufficient pool cash")
 
         pool.available_cash_minor -= amount
         pool.active_principal_minor += amount
         wallet.balance_minor += amount
 
         db.add(PoolTransaction(
-            type=PoolTransactionType.WITHDRAWAL,
+            type=PoolTransactionType.DISBURSEMENT,
             amount_minor=-amount,
             reference_id=loan_id,
         ))
 
         db.add(WalletTransaction(
             user_id=user_id,
-            type=WalletTransactionType.WITHDRAWAL,
+            type=WalletTransactionType.DISBURSEMENT,
             amount_minor=amount,
-            reference_id=loan_id
+            reference_id=loan_id,
+            idem_key=key,
         ))
 
-        return "Done."
+        db.flush()
 
-def repayment(db : Session, user_id: int, amount: int, loan_id=None, idempotency_key= None):
-    return "Done."
+        return DisbursementOut(
+            user_id=user_id,
+            amount_minor=amount,
+            balance_minor=wallet.balance_minor,
+            pool_available_cash_minor=pool.available_cash_minor,
+            pool_active_principal_minor=pool.active_principal_minor,
+            loan_id=loan_id,
+        )
+
+def repayment(db : Session, user_id: int, amount: int, principal = None, loan_id=None, idempotency_key= None) -> RepaymentOut:
+
+    if principal is None:
+        principal = amount
+
+    if principal > amount:
+        raise HTTPException(422, "Principal cannot exceed total repayment")
+
+    with transaction(db):
+        key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
+                                   idem_key=idempotency_key)
+
+        pool = lock_pool(db)
+        wallet = ensure_wallets(db, [user_id])[user_id]
+
+        if wallet.balance_minor < amount:
+            raise HTTPException(409, "Insufficient wallet balance")
+
+        if principal > pool.active_principal_minor:
+            raise HTTPException(409, "Repayment exceeds active principal")
+
+        interest = amount - principal
+
+        pool.available_cash_minor += amount
+        pool.active_principal_minor -= principal
+        wallet.balance_minor -= amount
+
+        db.add(PoolTransaction(
+            type=PoolTransactionType.REPAYMENT,
+            amount_minor=amount,
+            reference_id=loan_id,
+        ))
+
+        db.add(WalletTransaction(
+            user_id=user_id,
+            type=WalletTransactionType.REPAYMENT,
+            amount_minor=-amount,
+            reference_id=loan_id,
+            idem_key=key,
+        ))
+
+        db.flush()
+
+        return RepaymentOut(
+            user_id=user_id,
+            amount_minor=amount,
+            principal_minor=principal,
+            interest_minor=interest,
+            balance_minor=wallet.balance_minor,
+            pool_available_cash_minor=pool.available_cash_minor,
+            pool_active_principal_minor=pool.active_principal_minor,
+            loan_id=loan_id,
+        )
+
