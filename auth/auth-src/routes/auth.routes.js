@@ -13,6 +13,7 @@ authRoutes.post('/login', validate(loginValidation), login);
 authRoutes.post('/logout', authenticate, logout);
 authRoutes.post('/refresh', refresh);
 authRoutes.post('/logout-all', authenticate, logoutAll);
+authRoutes.post('/verify-email', verifyEmail);
 
 
 // virefiction dmail end point

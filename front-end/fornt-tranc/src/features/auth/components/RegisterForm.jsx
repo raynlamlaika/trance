@@ -90,8 +90,28 @@ export function AuthBlock({ onRegister }) {
   )
 }
 
+export function sendVerificationCode(email) {
+  const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
+  return fetch(`${apiBaseUrl}/auth/verify-email`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({ token, code }),
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (!data.success) {
+      throw new Error(data.message || "Email verification failed");
+    }
+    return data;
+  });
+}
+
 export default function RegisterPage() {
   const { setAuth, setUserRole } = useAuth();
+  const [verificationToken, setVerificationToken] = useState(null);
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
@@ -149,7 +169,10 @@ export default function RegisterPage() {
         refreshToken: data.refreshToken ?? null,
       });
       setUserRole(data.user?.role ?? "member");
+      setVerificationToken(data.verificationToken);
+
       toast.success("Registration successful!");
+      Validate(data);
       navigate("/dashboard");
       
     } catch (error) {
@@ -219,6 +242,26 @@ export default function RegisterPage() {
               className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
             />
           </div>
+        </div>
+        
+        <div className="space-y-2">
+          <Label htmlFor="confirm Email" className="text-slate-300 text-muted-foreground">Verification Code</Label>
+          <Input
+            id="code-Email"
+            name="code-Email"
+            type="text"
+            value={verificationToken}
+            onChange={handleChange}
+            placeholder="Enter your email code"
+            className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
+          />
+          <Button type="button" onClick={() => sendVerificationCode(formData.email).then((token) => {
+            setVerificationToken(token);
+          }).catch((error) => {
+            toast.error(error.message || "Failed to send verification code. Please try again.");
+          })} className="w-full bg-white text-black hover:bg-slate-200">
+            send code in Email
+          </Button>
         </div>
 
         <AuthBlock onRegister={handleRegister} />

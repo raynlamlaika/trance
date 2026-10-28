@@ -2,6 +2,38 @@ import { prisma } from '../lib/prisma.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { generateAccessToken, generateRefreshToken } from '../controllers/auth.controller.js';
+import nodemailer from 'nodemailer';
+
+const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_APP_PASSWORD,
+    },
+});
+
+async function sendVerificationEmail(email, code) {
+    return transporter.sendMail({
+        from: {
+            name: "My Auth App",
+            address: process.env.GMAIL_USER,
+        },
+        to: email,
+        subject: "Your verification code",
+        text: `Your verification code is ${code}. It expires in 10 minutes.`,
+        html: `
+            <h2>Email verification</h2>
+            <p>Enter this code to verify your email:</p>
+            <h1>${code}</h1>
+            <p>This code expires in 10 minutes.</p>
+        `,
+    });
+}
+
+// module.exports = { sendVerificationEmail };
+
 
 export async function register(data) {
     const existingUser = await prisma.users.findUnique({
@@ -34,8 +66,15 @@ export async function register(data) {
             expires_at: new Date(Date.now() + 604800000)
         }
     });
+    try {
+        await sendVerificationEmail(user.email, '123456');
+        console.log('Verification email sent successfully');
+    } catch (error) {
+        console.error('Error sending verification email:', error);
+    }
     return {user, accessToken, refreshToken};
 }
+
 
 export async function login(data) {
     const user = await prisma.users.findUnique({
