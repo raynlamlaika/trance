@@ -105,8 +105,6 @@ export async function deleteMe(req, res, next) {
     }
 }
 
-
-
 export async function verifyEmail(req, res, next) {
     try {
         const result = await authService.verifyEmail(req.body.token);
@@ -117,6 +115,17 @@ export async function verifyEmail(req, res, next) {
     }
 }
 
+export async function sendVerificationCode(req, res, next) {
+    try {
+        const { email } = req.body;
+
+        const result = await authService.sendVerificationCode(email);
+
+        res.status(200).json(result);
+    } catch (err) {
+        next(err);
+    }
+}
 export function generateJWT(user, expiresIn) {
     const payload = {
         id: user.id,

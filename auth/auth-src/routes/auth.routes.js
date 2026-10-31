@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { loginValidation, registerValidation, updateUserSchema ,validate } from '../middleware/validate.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode} from '../controllers/auth.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
 import passport from '../lib/passport.js';
 const authRoutes = Router();
@@ -14,6 +14,7 @@ authRoutes.post('/logout', authenticate, logout);
 authRoutes.post('/refresh', refresh);
 authRoutes.post('/logout-all', authenticate, logoutAll);
 authRoutes.post('/verify-email', verifyEmail);
+authRoutes.post('/send-verification-code', sendVerificationCode); // Add this line to handle sending verification code
 
 
 // virefiction dmail end point

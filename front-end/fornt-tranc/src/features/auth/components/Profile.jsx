@@ -123,6 +123,7 @@ export default function Profile() {
   const { auth } = useAuth();
   const user = auth?.user;
   const [open, setOpen] = useState(false);
+  const [isFrozen, setIsFrozen] = useState(false);
   const handleChangingInfo = () => {
     setOpen(true);
   };
@@ -136,13 +137,27 @@ export default function Profile() {
             <Avatar className="h-40 w-40 items-center justify-center ">
             <AvatarImage src="rrr" alt="Profile picture" />
             <AvatarFallback className="text-4xl">RL</AvatarFallback>
-          </Avatar>          
+          </Avatar>
+          {user?.role === "admin" && (
+          <button
+            type="button"
+            onClick={() => setIsFrozen(!isFrozen)}
+            className={`rounded-lg px-4 py-2 text-white transition-colors duration-200 ${
+              isFrozen
+                ? "bg-blue-500 hover:bg-blue-600"
+                : "bg-red-500 hover:bg-red-600"
+            }`}
+          >
+            {isFrozen ? "Unfreeze Profile" : "Freeze Profile"}
+          </button>
+        )}
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent
               overlayClassName="bg-black/10 backdrop-blur-sm"
               className="w-[87vw] max-w-[87vw] sm:max-w-xl md:max-w-2xl lg:max-w-4xl xl:max-w-5xl max-h-[88vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col gap-4 bg-black p-4 sm:p-6"
             >
               <DialogHeader>
+
                 <ProfileInformationForm setOpen={setOpen} />
               </DialogHeader>
             </DialogContent>
