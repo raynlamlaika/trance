@@ -28,13 +28,13 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 ## Endpoints (all unauthenticated for MVP, internal-only)
 
-| Method | Path | Body | Status | Description |
-|--------|------|------|--------|-------------|
-| POST | `/internal/v1/circles` | `{ids, cycle_time, amount, idempotency_key?}` | 201 | Create circle + run turn 0 immediately |
-| GET | `/internal/v1/circles` | — | 200 | List all circles |
-| GET | `/internal/v1/circles/{id}` | — | 200 | Get circle detail |
-| POST | `/internal/v1/circles/{id}/run` | — | 200 | Manually run next turn |
-| POST | `/internal/v1/circles/run-due` | — | 200 | Run all circles whose turn is due |
+| Method | Path                            | Body                                          | Status | Description                            |
+| ------ | ------------------------------- | --------------------------------------------- | ------ | -------------------------------------- |
+| POST   | `/internal/v1/circles`          | `{ids, cycle_time, amount, idempotency_key?}` | 201    | Create circle + run turn 0 immediately |
+| GET    | `/internal/v1/circles`          | —                                             | 200    | List all circles                       |
+| GET    | `/internal/v1/circles/{id}`     | —                                             | 200    | Get circle detail                      |
+| POST   | `/internal/v1/circles/{id}/run` | —                                             | 200    | Manually run next turn                 |
+| POST   | `/internal/v1/circles/run-due`  | —                                             | 200    | Run all circles whose turn is due      |
 
 ### Request: Create circle
 
@@ -49,7 +49,7 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 - `ids`: member user ids in rotation order (min 2).
 - `cycle_time`: days between turns (min 1).
-- `amount`: major units each payer gives the collector (min 100).
+- `amount`: major units each payer gives the collector (min 1).
 
 ### Response: Circle
 
@@ -78,30 +78,13 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 - When every member has collected (`current_turn == len(ids)`), status →
   `completed`.
 
-## Environment variables
-
-| Var | Default | Description |
-|-----|---------|-------------|
-| `DB_URL` | `postgresql+psycopg://micro:12345678@localhost:5433/trust_circle` | Postgres connection |
-| `POOL_SVC_URL` | `http://pool_backend:8000` | pool_svc base URL for transfers |
-| `CORS_ORIGIN` | `http://localhost:5173,http://localhost:3000` | CORS origins |
-| `SERVICE_NAME` | `trust-circle-svc` | Service name |
-
 ## Run locally
 
 ```bash
 cd backend/trust_circle_svc
 uv sync
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload --port 8001
 ```
 
 Requires a live Postgres database (creates tables at import) and `pool_svc`
 running for transfers.
-
-## Docker
-
-Build context: `./backend/trust_circle_svc`. Exposes port 8001. Wired into the
-root `docker-compose.yml` as `trust-circle-backend` on the `pool-net` network.
-
-
-
