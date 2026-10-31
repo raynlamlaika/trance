@@ -75,7 +75,10 @@ export function validate(validations) {
         const errors = validationResult(req);
 
         if (!errors.isEmpty()) {
+            const firstError = errors.array()[0];
+
             return res.status(400).json({
+                message: firstError?.msg || 'Validation failed',
                 errors: errors.array()
             });
         }
