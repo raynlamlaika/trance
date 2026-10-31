@@ -157,7 +157,8 @@ export default function RegisterPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.message || "Registration failed");
+        const serverMessage = data.errors?.[0]?.msg || data.message || "Registration failed";
+        throw new Error(serverMessage);
       }
 
       setAuth({
