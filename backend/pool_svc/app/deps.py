@@ -11,7 +11,8 @@ class User:
         self.role = role
 
 
-def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), creds: HTTPAuthorizationCredentials = Depends(bearer)):
+def get_current_user(cookie : str = Cookie(default=None, alias="access_token"),
+                     creds: HTTPAuthorizationCredentials = Depends(bearer)):
 
     cred = cookie or (creds.credentials if creds else None)
 
@@ -21,8 +22,8 @@ def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), 
 
         data = jwt.decode(
                 cred,
-                settings.jwt_pubkey,
-                algorithms=[settings.jwt_algo],
+                settings.SECRET_KEY,
+                algorithms=[settings.JWT_ALGO],
                 options={"require": ["exp", "sub"]},
         )
         

@@ -1,9 +1,7 @@
-import os
-
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
-
+from .config import settings
 from . import auth
 from .auth import CurrentUser, UserPublic
 from .models import base
@@ -16,9 +14,7 @@ from fastapi.responses import JSONResponse
 
 CORS_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get(
-        "CORS_ORIGINS", "http://localhost:5173,http://localhost:3000"
-    ).split(",")
+    for origin in settings.CORS_ORIGIN.split(",")
     if origin.strip()
 ]
 

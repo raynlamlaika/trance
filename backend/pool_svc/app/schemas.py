@@ -33,6 +33,7 @@ class WalletBalance(BaseModel):
     balance_minor: int
     contribution_active: int
     total_withdrawal_queued: int
+    status: str
     currency: str = "MLC"
 
     @field_serializer("balance_minor", "contribution_active", "total_withdrawal_queued")
@@ -89,6 +90,30 @@ class RepaymentRequest(BaseModel):
     @classmethod
     def multiply_amount(cls, v):
         return to_minor(v)
+
+
+class TransferRequest(BaseModel):
+    from_user_id: int = Field(..., ge=0)
+    to_user_id: int = Field(..., ge=0)
+    amount_minor: int = Field(..., ge=100)
+    idempotency_key: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("amount_minor", mode="before")
+    @classmethod
+    def multiply_amount(cls, v):
+        return to_minor(v)
+
+
+class TransferOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    from_user_id: int
+    to_user_id: int
+    amount_minor: int
+    currency: str = "MLC"
+
+    @field_serializer("amount_minor")
+    def divide_amount(self, v):
+        return to_major(v)
 
 class TopUpResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

@@ -16,6 +16,11 @@ class WithdrawalStatus:
     REJECTED = "REJECTED"
     PASSED = "PASSED"
 
+class WalletStatus:
+    ACTIVE = "ACTIVE"
+    FROZEN = "FROZEN"
+
+
 class ContributionStatus:
     ACTIVE = "ACTIVE"
     WITHDRAWN = "WITHDRAWN"
@@ -33,8 +38,10 @@ class WalletTransactionType(str, Enum):
     WITHDRAWAL = "WITHDRAWAL"
     DISBURSEMENT = "DISBURSEMENT"
     REPAYMENT = "REPAYMENT"
+    TRANSFER_OUT = "TRANSFER_OUT"
+    TRANSFER_IN = "TRANSFER_IN"
 
-    Types = {TOPUP, CONTRIBUTION, WITHDRAWAL, DISBURSEMENT, REPAYMENT}
+    Types = {TOPUP, CONTRIBUTION, WITHDRAWAL, DISBURSEMENT, REPAYMENT, TRANSFER_OUT, TRANSFER_IN}
 
     @classmethod
     def match(cls, value: str = "ALL"):
@@ -50,6 +57,7 @@ class Wallet(base):
     balance_minor = Column(Integer, nullable=False, default=0)
     contribution_active = Column(Integer, default=0)
     total_withdrawal_queued = Column(Integer, default=0)
+    status = Column(String, nullable=False, default=WalletStatus.ACTIVE)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class WalletTransaction(base):

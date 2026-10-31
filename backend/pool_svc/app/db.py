@@ -1,12 +1,10 @@
-import os
+from .config import settings
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from contextlib import contextmanager
 
-db_url = os.getenv(
-    "DB_URL",
-    "postgresql+psycopg://micro:12345678@localhost:5433/mlend",
-)
+
+db_url = settings.DB_URL
 engine = create_engine(db_url,
                 pool_pre_ping=True,
                 future=True,
