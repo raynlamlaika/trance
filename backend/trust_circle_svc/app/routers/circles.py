@@ -1,0 +1,50 @@
+from fastapi import APIRouter, Depends, status, HTTPException
+from sqlalchemy.orm import Session
+from app.db import get_db
+from app.services.circle import create_circle, run_turn, run_due_circles, get_circle, list_circles
+from app.schemas import (CircleCreateRequest, CircleOut, CircleRunResult,
+                         RunDueResult)
+
+router = APIRouter(prefix="/internal/v1/circles", tags=["internal"])
+
+
+@router.post("", response_model=CircleOut, status_code=status.HTTP_201_CREATED)
+def create(body: CircleCreateRequest, db: Session = Depends(get_db)) -> CircleOut:
+
+    return create_circle(
+        db,
+        member_ids=body.ids,
+        amount_minor=body.amount,
+        cycle_time_days=body.cycle_time,
+        idempotency_key=body.idempotency_key,
+    )
+
+
+@router.get("", response_model=list[CircleOut])
+def list_all(db: Session = Depends(get_db)) -> list[CircleOut]:
+    return list_circles(db)
+
+
+@router.get("/{circle_id}", response_model=CircleOut)
+def get_one(circle_id: str, db: Session = Depends(get_db)) -> CircleOut:
+    circle = get_circle(db, circle_id)
+    if circle is None:
+        raise HTTPException(404, "Circle not found")
+    return circle
+
+
+@router.post("/{circle_id}/run", response_model=CircleRunResult)
+def run_one(circle_id: str, db: Session = Depends(get_db)) -> CircleRunResult:
+    circle = get_circle(db, circle_id)
+    if circle is None:
+        raise HTTPException(404, "Circle not found")
+    return run_turn(db, circle)
+
+
+@router.post("/run-due", response_model=RunDueResult)
+def run_due(db: Session = Depends(get_db)) -> RunDueResult:
+    results = run_due_circles(db)
+    return RunDueResult(
+        processed=len(results),
+        circles=results,
+    )
