@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from app.models import Wallet, Pool
+from app.models import Wallet, Pool, WalletStatus
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from fastapi import HTTPException
 
@@ -14,18 +14,6 @@ def lock_pool(db: Session) -> Pool:
         raise HTTPException(503, "Pool is not initialized")
 
     return pool
-
-
-# def lock_wallets(db: Session, user_ids) -> dict:
-#     sorted_ids = sorted({int(id) for id in user_ids})
-#     if not sorted_ids:
-#         return {}
-#     rows = db.execute(select(Wallet)
-#                       .where(Wallet.user_id.in_(sorted_ids))
-#                       .with_for_update()
-#                       ).scalars().all()
-#     wallets = {wallet.user_id: wallet for wallet in rows}
-#     return wallets
 
 def ensure_wallets(db: Session, user_ids) -> dict:
     sorted_ids = sorted({int(user_id) for user_id in user_ids})
@@ -58,3 +46,8 @@ def reject_duplicate_key(db: Session, model, user_id: int, idem_key) -> str | No
     if seen is not None:
         raise HTTPException(409, "Duplicate idempotency key: this request was already processed")
     return key
+
+
+def require_active_wallet(wallet: Wallet) -> None:
+    if wallet.status != WalletStatus.ACTIVE:
+        raise HTTPException(409, "Wallet is frozen")

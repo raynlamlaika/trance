@@ -1,7 +1,8 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import Select
-from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal
+from sqlalchemy import Select, desc
+from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, PoolTransaction
 from fastapi import HTTPException
+from ..schemas import PoolTransactionOut, WithdrawalOut
 
 # def get_transactions(db: Session, user_id: int, skip: int, limit: int):
 
@@ -82,3 +83,23 @@ def _normalize_order(order: str) -> str:
     if order not in Order:
         raise HTTPException(400, "Invalid order") 
     return order
+
+def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50) -> list[PoolTransactionOut]:
+    stmt = (
+        Select(PoolTransaction)
+        .order_by(desc(PoolTransaction.created_at), desc(PoolTransaction.id))
+        .offset(skip)
+        .limit(limit)
+    )
+    return db.scalars(stmt).all()
+
+
+def get_all_queued_withdrawals(db: Session, skip: int = 0, limit: int = 50) -> list[WithdrawalOut]:
+    stmt = (
+        Select(Withdrawal)
+        .where(Withdrawal.status == WithdrawalStatus.QUEUED)
+        .order_by(Withdrawal.created_at.asc(), Withdrawal.user_id)
+        .offset(skip)
+        .limit(limit)
+    )
+    return db.scalars(stmt).all()

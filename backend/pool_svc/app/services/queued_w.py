@@ -2,8 +2,6 @@ import logging
 import threading
 import time
 
-from datetime import datetime
-
 from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,7 +13,8 @@ from app.models import (
     Withdrawal,
     WithdrawalStatus,
     WalletTransaction,
-    PoolTransaction
+    PoolTransaction,
+    WalletStatus,
 )
 
 from app.schemas import SettlementResult, SettlementStatus
@@ -61,6 +60,10 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
             insufficient_cash = False
             for wd_q in queueds:
                 amount = wd_q.amount_minor
+                wallet = wallets.get(wd_q.user_id)
+                if wallet is None or wallet.status != WalletStatus.ACTIVE:
+                    continue
+
                 if pool.available_cash_minor < amount:
                     insufficient_cash = True
                     break

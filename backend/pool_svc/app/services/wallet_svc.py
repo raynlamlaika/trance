@@ -1,11 +1,10 @@
 from app.db import transaction
 from app.deps import User
 from sqlalchemy.orm import Session
-from sqlalchemy import Select
 from app.models import Wallet, WalletTransaction, WalletTransactionType
 from app.schemas import TopUpResponse, WalletBalance
 from app.services import money
-from app.services.money import reject_duplicate_key
+from app.services.money import reject_duplicate_key, require_active_wallet
 
 
 def getWallet(db: Session, user: User) -> WalletBalance:
@@ -24,6 +23,7 @@ def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpRe
                                    idem_key=idempotency_key)
 
         wallet = money.ensure_wallets(db, [user.user_id])[user.user_id]
+        require_active_wallet(wallet)
         wallet.balance_minor += amount
         tx = WalletTransaction(user_id=user.user_id,
                                type=WalletTransactionType.TOPUP,
