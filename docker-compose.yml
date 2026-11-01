@@ -38,7 +38,7 @@ services:
     #   - NODE_ENV=development
     #   - PORT=3000
     #   - DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
-    command: sh -c "npm install && npx prisma generate && npx prisma migrate deploy && npm run dev"
+    command: sh -c "npm install && sh ./start.sh"
     networks:
       - auth-network
     env_file:
