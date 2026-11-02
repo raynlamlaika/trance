@@ -16,14 +16,14 @@ export default function PoolSummary({ summary, loading, error }) {
   }
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-6 flex items-center gap-4">
+    <div className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
       <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">
         <PiggyBank size={22} />
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-sm text-gray-400">Pool status</span>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <span className="text-2xl font-bold text-white">
+          <span className="text-xl font-bold text-white sm:text-2xl">
             {Number(summary?.available_cash_minor ?? 0).toFixed(2)} {summary?.currency ?? "MLC"}
           </span>
           <span className="text-xs text-gray-500">available cash</span>

@@ -6,12 +6,14 @@ import { topupWallet } from "../wallet";
 
 const QUICK_AMOUNTS = [10, 25, 50];
 
-export default function TopupForm({ onSuccess }) {
+export default function TopupForm({ onSuccess, frozen = false }) {
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
+  const disabled = frozen || loading;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (frozen) return;
     setLoading(true);
     try {
       const data = await topupWallet(amount);
@@ -30,17 +32,18 @@ export default function TopupForm({ onSuccess }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-surface border border-border w-full lg:w-1/2 rounded-xl p-6 flex flex-col gap-4"
+      className="bg-surface border border-border w-full lg:w-1/2 rounded-xl p-4 sm:p-6 flex flex-col gap-4"
     >
       <h3 className="text-lg font-semibold text-white">Top up wallet</h3>
 
-      <div className="flex gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {QUICK_AMOUNTS.map((value) => (
           <Button
             key={value}
             type="button"
             variant="outline"
             size="sm"
+            disabled={disabled}
             onClick={() => setAmount(String(value))}
           >
             {value} MLC
@@ -55,10 +58,10 @@ export default function TopupForm({ onSuccess }) {
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         required
-        disabled={loading}
+        disabled={disabled}
       />
 
-      <Button type="submit" disabled={loading || amount === ""}>
+      <Button type="submit" disabled={disabled || amount === ""}>
         {loading ? "Processing…" : "Top up"}
       </Button>
     </form>

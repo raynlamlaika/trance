@@ -34,10 +34,10 @@ export default function BalanceDonut({ balance }) {
   if (total <= 0) {
     return (
       <div
-        className="flex items-center gap-4"
+        className="flex flex-col items-center gap-4 sm:flex-row"
         role="img"
         aria-label="No funds yet">
-        <svg viewBox="0 0 120 120" className="w-36 h-36 -rotate-90">
+        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-36 sm:h-36 -rotate-90">
           <circle
             cx="60"
             cy="60"
@@ -55,8 +55,8 @@ export default function BalanceDonut({ balance }) {
   }
 
   return (
-    <div className="flex flex-col  lg:pr-15" role="img">
-      <svg viewBox="0 0 120 120" >
+    <div className="flex flex-col items-center gap-2 lg:pr-15" role="img">
+      <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40">
         <circle
           cx="60"
           cy="60"
@@ -83,11 +83,11 @@ export default function BalanceDonut({ balance }) {
           );
         })}
       </svg>
-      <ul className="flex  gap-2">
+      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
         {segments.map((s) => (
           <li key={s.label} className="flex items-center gap-2 min-w-0">
             <span
-              className="h-3 w-3 rounded-full shrink-"
+              className="h-3 w-3 rounded-full shrink-0"
               style={{ backgroundColor: s.color }}
             />
             <span className="text-xs text-gray-400 truncate">{s.label}</span>
