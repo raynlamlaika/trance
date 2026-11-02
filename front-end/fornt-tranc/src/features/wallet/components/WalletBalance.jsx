@@ -1,14 +1,15 @@
 import { Wallet as WalletIcon, PiggyBank, Hourglass } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 export default function WalletBalance({ balance, loading, error }) {
   if (loading) {
-    return <Skeleton className="h-48 w-1/2 lg:col-span-2 lg:w-1/2" />;
+    return <Skeleton className="h-48 w-full lg:w-1/2" />;
   }
 
   if (error) {
     return (
-      <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-3 lg:col-span-2">
+      <div className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-3 w-full lg:w-1/2">
         <p className="text-sm font-medium text-red-400">Could not load balance</p>
         <p className="text-sm text-gray-400">{error}</p>
       </div>
@@ -19,6 +20,8 @@ export default function WalletBalance({ balance, loading, error }) {
   const active = Number(balance?.contribution_active ?? 0);
   const queued = Number(balance?.total_withdrawal_queued ?? 0);
   const currency = balance?.currency ?? "MLC";
+  const status = balance?.status;
+  const isFrozen = status === "FROZEN";
 
   const stats = [
     { label: "Available amount", value: available, icon: WalletIcon, accent: "bg-primary/20 text-primary" },
@@ -27,10 +30,24 @@ export default function WalletBalance({ balance, loading, error }) {
   ];
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-6 flex flex-col lg:w-1/2 ">
-      <div className="flex items-center justify-between gap-3">
+    <div className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-4 w-full lg:w-1/2 ">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-semibold text-white">Balance</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-white">Balance</h3>
+            {status && (
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                  isFrozen
+                    ? "bg-red-500/10 text-red-400 border-red-500/20"
+                    : "bg-green-500/10 text-green-400 border-green-500/20"
+                )}
+              >
+                {status}
+              </span>
+            )}
+          </div>
           <p className="text-sm text-gray-400">Your funds at a glance</p>
         </div>
         <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">
@@ -40,7 +57,7 @@ export default function WalletBalance({ balance, loading, error }) {
 
       <div className="flex flex-col gap-1">
         <span className="text-sm text-gray-400">Available amount</span>
-        <span className="text-4xl font-bold text-white">
+        <span className="text-3xl font-bold text-white sm:text-4xl">
           {available.toFixed(2)} <span className="text-lg font-medium text-gray-400">{currency}</span>
         </span>
       </div>

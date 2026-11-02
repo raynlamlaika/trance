@@ -3,6 +3,7 @@ import WalletBalance from "@/features/wallet/components/WalletBalance";
 import TopupForm from "@/features/wallet/components/TopupForm";
 import WalletHistory from "@/features/wallet/components/WalletHistory";
 import BalanceDonut from "@/features/wallet/components/BalanceDonut";
+import { Lock } from "lucide-react";
 import { request, getWalletBalance, getWalletTransactions } from "../features/wallet/wallet";
 
 const PAGE_SIZE = 10;
@@ -70,6 +71,8 @@ export default function Wallet() {
 
   };
 
+  const isFrozen = balance?.status === "FROZEN";
+
   const getToken = async () => {
     const res = await request("/token", {
       method: "Post",
@@ -80,19 +83,28 @@ export default function Wallet() {
 
   return (
     <>
-      <div className="flex flex-row-reverse p-10">
+      {/* <div className="flex justify-end p-4 sm:p-6 lg:p-10">
         <button
-          className="text-2xl text-white hover:text-yellow-300"
+          className="text-lg text-white hover:text-yellow-300 sm:text-2xl"
           onClick={getToken}>
           Get Token
         </button>
-      </div>
-      <div className="flex flex-col gap-4 ">
-        <div className="flex flex-col gap-4 mx-3 lg:flex-row">
+      </div> */}
+      <div className="flex flex-col gap-4 px-3 pb-6 sm:px-6 lg:px-10">
+        {isFrozen && (
+          <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 flex items-start gap-3">
+            <Lock size={18} className="text-yellow-400 shrink-0 mt-0.5" />
+            <p className="text-sm text-yellow-400">
+              Your wallet is <span className="font-semibold">FROZEN</span>. Top-ups
+              are disabled until it is reactivated.
+            </p>
+          </div>
+        )}
+        <div className="flex flex-col gap-4 lg:flex-row">
           <WalletBalance balance={balance} loading={loading} error={error} />
-          <TopupForm onSuccess={handleTopupSuccess} />
+          <TopupForm onSuccess={handleTopupSuccess} frozen={isFrozen} />
         </div>
-        <div className="flex flex-col gap-4 mx-3  lg:flex-row lg:justify-between lg:place-items-center">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <WalletHistory
             transactions={transactions}
             loading={loading}
@@ -105,7 +117,7 @@ export default function Wallet() {
             onSortDir={setSortDir}
           />
           <div className="flex flex-auto items-center justify-center">
-          <BalanceDonut balance={balance} />
+            <BalanceDonut balance={balance} />
           </div>
         </div>
       </div>

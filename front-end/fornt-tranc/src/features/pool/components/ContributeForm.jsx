@@ -6,12 +6,14 @@ import { contributePool } from "../pool";
 
 const QUICK_AMOUNTS = [10, 25, 50];
 
-export default function ContributeForm({ onSuccess }) {
+export default function ContributeForm({ onSuccess, frozen = false }) {
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
+  const disabled = frozen || loading;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (frozen) return;
     setLoading(true);
     try {
       const data = await contributePool(amount);
@@ -30,20 +32,21 @@ export default function ContributeForm({ onSuccess }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4"
+      className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-4"
     >
       <h3 className="text-lg font-semibold text-white">Contribute to pool</h3>
       <p className="text-sm text-gray-400">
         Your wallet is debited immediately. Contributes from wallet balance.
       </p>
 
-      <div className="flex gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {QUICK_AMOUNTS.map((value) => (
           <Button
             key={value}
             type="button"
             variant="outline"
             size="sm"
+            disabled={disabled}
             onClick={() => setAmount(String(value))}
           >
             {value} MLC
@@ -59,10 +62,10 @@ export default function ContributeForm({ onSuccess }) {
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         required
-        disabled={loading}
+        disabled={disabled}
       />
 
-      <Button type="submit" disabled={loading || amount === ""}>
+      <Button type="submit" disabled={disabled || amount === ""}>
         {loading ? "Processing…" : "Contribute"}
       </Button>
     </form>
