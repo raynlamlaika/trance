@@ -104,7 +104,7 @@ def get_current_user(
 CurrentUser = Annotated[UserPublic, Depends(get_current_user)]
 
 
-@router.post("/token", response_model=Token, include_in_schema=False)
+@router.post("/token", response_model=Token)  #  include_in_schema=False
 def issue_token(payload: TokenRequest, response: Response) -> Token:
     if payload.user_id not in USERS:
         raise unauthorized("Unknown user_id")

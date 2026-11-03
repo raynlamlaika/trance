@@ -8,10 +8,11 @@ import httpx
 from app.config import settings
 
 
-def create_circle(db: Session, member_ids: list[int], amount_minor: int,
+def create_circle(db: Session, circle_id: int, member_ids: list[int], amount_minor: int,
                   cycle_time_days: int, idempotency_key=None) -> CircleOut:
 
     circle = Circle(
+        id=circle_id,
         member_ids=member_ids,
         amount_minor=amount_minor,
         cycle_time_days=cycle_time_days,
@@ -43,14 +44,13 @@ def run_turn(db: Session, circle: Circle) -> CircleRunResult:
     payers = [m for m in members if m != collector_id]
     amount_minor = circle.amount_minor
 
-    # Send transfer requests to pool_svc for each payer
-    for payer_id in payers:
-        _transfer_to_pool_svc(
-            from_user_id=payer_id,
-            to_user_id=collector_id,
-            amount_minor=amount_minor,
-            idempotency_key=f"circle:{circle.id}:turn:{circle.current_turn}:payer:{payer_id}",
-        )
+    # Send one transfer request to pool_svc with every payer in the list
+    _transfer_to_pool_svc(
+        from_user_id=payers,
+        to_user_id=collector_id,
+        amount_minor=amount_minor,
+        idempotency_key=f"circle:{circle.id}:turn:{circle.current_turn}",
+    )
 
     circle.current_turn += 1
     if circle.current_turn >= len(members):
@@ -66,10 +66,10 @@ def run_turn(db: Session, circle: Circle) -> CircleRunResult:
         completed=(circle.status == CircleStatus.COMPLETED),
     )
 
-def to_Major(amount: int):
-    return amount // 100
+# def to_Major(amount: int):
+#     return amount // 100
 
-def _transfer_to_pool_svc(from_user_id: int, to_user_id: int, amount_minor: int,
+def _transfer_to_pool_svc(from_user_id: list[int], to_user_id: int, amount_minor: int,
                           idempotency_key: str):
     
 
@@ -77,7 +77,7 @@ def _transfer_to_pool_svc(from_user_id: int, to_user_id: int, amount_minor: int,
     payload = {
         "from_user_id": from_user_id,
         "to_user_id": to_user_id,
-        "amount_minor": to_Major(amount_minor),
+        "amount_minor": amount_minor,
         "idempotency_key": idempotency_key,
     }
     try:
@@ -112,7 +112,7 @@ def run_due_circles(db: Session):
     return results
 
 
-def get_circle(db: Session, circle_id: str) -> Circle | None:
+def get_circle(db: Session, circle_id: int) -> Circle | None:
     return db.get(Circle, circle_id)
 
 

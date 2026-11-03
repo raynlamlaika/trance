@@ -21,16 +21,16 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 ## Money convention
 
-- API boundary speaks **major units** (e.g. `50`).
-- Internals store **integer minor units** (`*_minor`, ×100) via `to_minor` /
-  `to_major` (see `app/schemas.py`).
+- API boundary speaks **major units** (e.g. `100`).
+- The database stores the same **major-unit** value directly; no minor-unit
+  conversion is applied (see `app/schemas.py`).
 - Currency: `MLC`.
 
 ## Endpoints (all unauthenticated for MVP, internal-only)
 
 | Method | Path                            | Body                                          | Status | Description                            |
 | ------ | ------------------------------- | --------------------------------------------- | ------ | -------------------------------------- |
-| POST   | `/internal/v1/circles`          | `{ids, cycle_time, amount, idempotency_key?}` | 201    | Create circle + run turn 0 immediately |
+| POST   | `/internal/v1/circles`          | `{circle_id, ids, cycle_time, amount, idempotency_key?}` | 201    | Create circle + run turn 0 immediately |
 | GET    | `/internal/v1/circles`          | —                                             | 200    | List all circles                       |
 | GET    | `/internal/v1/circles/{id}`     | —                                             | 200    | Get circle detail                      |
 | POST   | `/internal/v1/circles/{id}/run` | —                                             | 200    | Manually run next turn                 |
@@ -40,24 +40,26 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 ```json
 {
+  "circle_id": 1,
   "ids": [4, 2, 1, 5, 3],
   "cycle_time": 5,
-  "amount": 50,
+  "amount": 100,
   "idempotency_key": "optional-key"
 }
 ```
 
+- `circle_id`: integer primary key for the circle.
 - `ids`: member user ids in rotation order (min 2).
 - `cycle_time`: days between turns (min 1).
-- `amount`: major units each payer gives the collector (min 1).
+- `amount`: major units each payer gives the collector (min 100).
 
 ### Response: Circle
 
 ```json
 {
-  "circle_id": "<uuid>",
+  "id": 1,
   "member_ids": [4, 2, 1, 5, 3],
-  "amount_minor": 50,
+  "amount_minor": 100,
   "cycle_time_days": 5,
   "current_turn": 1,
   "status": "active",
@@ -66,8 +68,6 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
   "currency": "MLC"
 }
 ```
-
-`amount_minor` is serialized back to major units in the response.
 
 ## Turn schedule
 

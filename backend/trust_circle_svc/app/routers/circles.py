@@ -13,6 +13,7 @@ def create(body: CircleCreateRequest, db: Session = Depends(get_db)) -> CircleOu
 
     return create_circle(
         db,
+        circle_id=body.circle_id,
         member_ids=body.ids,
         amount_minor=body.amount,
         cycle_time_days=body.cycle_time,
@@ -26,7 +27,7 @@ def list_all(db: Session = Depends(get_db)) -> list[CircleOut]:
 
 
 @router.get("/{circle_id}", response_model=CircleOut)
-def get_one(circle_id: str, db: Session = Depends(get_db)) -> CircleOut:
+def get_one(circle_id: int, db: Session = Depends(get_db)) -> CircleOut:
     circle = get_circle(db, circle_id)
     if circle is None:
         raise HTTPException(404, "Circle not found")
@@ -34,7 +35,7 @@ def get_one(circle_id: str, db: Session = Depends(get_db)) -> CircleOut:
 
 
 @router.post("/{circle_id}/run", response_model=CircleRunResult)
-def run_one(circle_id: str, db: Session = Depends(get_db)) -> CircleRunResult:
+def run_one(circle_id: int, db: Session = Depends(get_db)) -> CircleRunResult:
     circle = get_circle(db, circle_id)
     if circle is None:
         raise HTTPException(404, "Circle not found")

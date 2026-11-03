@@ -9,6 +9,7 @@ from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key, 
 
 
 def check_pool_start(db : Session):
+
     if db.get(Pool, 1) is None:
         db.add(Pool())
         db.commit()
@@ -219,49 +220,65 @@ def repayment(db : Session, user_id: int,
         )
 
 
-def transfer(db: Session, from_user_id: int, to_user_id: int, amount_minor: int,
-             idempotency_key=None):
-    """Transfer amount_minor from one user's wallet to another user's wallet."""
-    if from_user_id == to_user_id:
+def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor: int,
+             idempotency_key=None) -> list[dict]:
+    """Transfer amount_minor from each user in from_user_id to to_user_id."""
+    if not from_user_id:
+        raise HTTPException(422, "from_user_id cannot be empty")
+
+    if len(set(from_user_id)) != len(from_user_id):
+        raise HTTPException(422, "from_user_id contains duplicate users")
+
+    if to_user_id in from_user_id:
         raise HTTPException(409, "Cannot transfer to self")
 
     with transaction(db):
-        key = reject_duplicate_key(
-            db, WalletTransaction, user_id=from_user_id, idem_key=idempotency_key)
-
-        from_wallet = ensure_wallets(db, [from_user_id])[from_user_id]
-        to_wallet = ensure_wallets(db, [to_user_id])[to_user_id]
-
-        require_active_wallet(from_wallet)
+        wallets = ensure_wallets(db, [to_user_id, *from_user_id])
+        to_wallet = wallets[to_user_id]
         require_active_wallet(to_wallet)
 
-        if from_wallet.balance_minor < amount_minor:
-            raise HTTPException(409, "Insufficient wallet balance")
+        # Idempotency is scoped per user, so one batch key can safely cover
+        # every payer in the list.
+        keys = {
+            user_id: reject_duplicate_key(
+                db, WalletTransaction, user_id=user_id, idem_key=idempotency_key)
+            for user_id in from_user_id
+        }
 
-        from_wallet.balance_minor -= amount_minor
-        to_wallet.balance_minor += amount_minor
+        results = []
+        for user_id in from_user_id:
+            from_wallet = wallets[user_id]
+            require_active_wallet(from_wallet)
 
-        db.add(WalletTransaction(
-            user_id=from_user_id,
-            type=WalletTransactionType.TRANSFER_OUT,
-            amount_minor=-amount_minor,
-            reference_id=None,
-            idem_key=key,
-        ))
-        db.add(WalletTransaction(
-            user_id=to_user_id,
-            type=WalletTransactionType.TRANSFER_IN,
-            amount_minor=amount_minor,
-            reference_id=None,
-        ))
+            if from_wallet.balance_minor < amount_minor:
+                raise HTTPException(409, "Insufficient wallet balance")
+
+            from_wallet.balance_minor -= amount_minor
+            to_wallet.balance_minor += amount_minor
+
+            db.add(WalletTransaction(
+                user_id=user_id,
+                type=WalletTransactionType.TRANSFER_OUT,
+                amount_minor=-amount_minor,
+                reference_id=None,
+                idem_key=keys[user_id],
+            ))
+            db.add(WalletTransaction(
+                user_id=to_user_id,
+                type=WalletTransactionType.TRANSFER_IN,
+                amount_minor=amount_minor,
+                reference_id=None,
+            ))
+
+            results.append({
+                "from_user_id": user_id,
+                "to_user_id": to_user_id,
+                "amount_minor": amount_minor,
+            })
 
         db.flush()
 
-        return {
-            "from_user_id": from_user_id,
-            "to_user_id": to_user_id,
-            "amount_minor": amount_minor,
-        }
+        return results
 
 
 def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
