@@ -1,31 +1,32 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import Select, desc
+from sqlalchemy import select, desc
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, PoolTransaction
 from fastapi import HTTPException
 from ..schemas import PoolTransactionOut, WithdrawalOut
+from collections import defaultdict
 
 # def get_transactions(db: Session, user_id: int, skip: int, limit: int):
 
-#     stmt = Select(WalletTransaction).where(WalletTransaction.user_id==user_id).offset(skip).limit(limit)
+#     stmt = select(WalletTransaction).where(WalletTransaction.user_id==user_id).offset(skip).limit(limit)
 #     items = db.scalars(stmt).all()
 #     return items
 
 def get_withdrawal(db: Session, user_id: int, skip: int, limit: int):
 
-    stmt = Select(Withdrawal).where(Withdrawal.user_id==user_id).order_by(Withdrawal.created_at).offset(skip).limit(limit)
+    stmt = select(Withdrawal).where(Withdrawal.user_id==user_id).order_by(Withdrawal.created_at).offset(skip).limit(limit)
     items = db.scalars(stmt).all()
     return items
 
 def get_contribute(db: Session, user_id: int, skip: int, limit: int):
 
-    stmt = Select(Contribution).where(Contribution.user_id==user_id).offset(skip).limit(limit)
+    stmt = select(Contribution).where(Contribution.user_id==user_id).offset(skip).limit(limit)
     items = db.scalars(stmt).all()
     return items
 
 
 # def get_transactions(db: Session, user_id: int, skip: int, limit: int, type: str = "ALL"):
 #     stmt = (
-#         Select(WalletTransaction)
+#         select(WalletTransaction)
 #         .where(WalletTransaction.user_id == user_id)
 #         .order_by(WalletTransaction.created_at.desc(), WalletTransaction.id.desc())
 #         .offset(skip)
@@ -47,7 +48,7 @@ def get_transactions(
     tx_type = _normalize_type(type)
     tx_order = _normalize_order(order)
     stmt = (
-        Select(WalletTransaction)
+        select(WalletTransaction)
         .where(WalletTransaction.user_id == user_id)
         .offset(skip)
         .limit(limit)
@@ -86,7 +87,7 @@ def _normalize_order(order: str) -> str:
 
 def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50) -> list[PoolTransactionOut]:
     stmt = (
-        Select(PoolTransaction)
+        select(PoolTransaction)
         .order_by(desc(PoolTransaction.created_at), desc(PoolTransaction.id))
         .offset(skip)
         .limit(limit)
@@ -94,12 +95,16 @@ def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50) -> list[P
     return db.scalars(stmt).all()
 
 
-def get_all_queued_withdrawals(db: Session, skip: int = 0, limit: int = 50) -> list[WithdrawalOut]:
+def get_all_queued_withdrawals(db: Session, skip: int = 0, limit: int = 50):
     stmt = (
-        Select(Withdrawal)
+        select(Withdrawal)
         .where(Withdrawal.status == WithdrawalStatus.QUEUED)
         .order_by(Withdrawal.created_at.asc(), Withdrawal.user_id)
         .offset(skip)
         .limit(limit)
     )
-    return db.scalars(stmt).all()
+    withdrawls = db.scalars(stmt).all()
+    result: dict[int, list[WithdrawalOut]] = defaultdict(list)
+    for w in withdrawls:
+        result[w.user_id].append(WithdrawalOut.model_validate(w))
+    return result

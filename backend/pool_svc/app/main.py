@@ -18,6 +18,7 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
+
 app = FastAPI(title="Pool Service")
 app.add_middleware(
     CORSMiddleware,

@@ -1,9 +1,7 @@
-import uuid
 from datetime import datetime
 from sqlalchemy import (
     Column, Integer, String, DateTime, JSON, Index
 )
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import declarative_base
 
 
@@ -14,14 +12,10 @@ class CircleStatus:
     COMPLETED = "completed"
 
 
-def new_uuid():
-    return str(uuid.uuid4())
-
-
 class Circle(base):
     __tablename__ = "circles"
 
-    id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
+    id = Column(Integer, primary_key=True)
     member_ids = Column(JSON, nullable=False)
     amount_minor = Column(Integer, nullable=False)
     cycle_time_days = Column(Integer, nullable=False)

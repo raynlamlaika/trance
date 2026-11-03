@@ -28,16 +28,16 @@ def disburse(body: DisburseRequest, db: Session = Depends(get_db)) -> Disburseme
     return result
 
 
-@router.post("/transfer", response_model=TransferOut)
-def transfer(body: TransferRequest, db: Session = Depends(get_db)) -> TransferOut:
-    result = pool_svc.transfer(
+@router.post("/transfer", response_model=list[TransferOut])
+def transfer(body: TransferRequest, db: Session = Depends(get_db)) -> list[TransferOut]:
+    results = pool_svc.transfer(
         db,
         from_user_id=body.from_user_id,
         to_user_id=body.to_user_id,
         amount_minor=body.amount_minor,
         idempotency_key=body.idempotency_key,
     )
-    return TransferOut.model_validate(result)
+    return [TransferOut.model_validate(result) for result in results]
 
 
 @router.post("/repayment", response_model=RepaymentOut)

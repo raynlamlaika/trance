@@ -5,7 +5,6 @@ from app.deps import get_current_user, User
 from app.schemas import TopUpRequest, TopUpResponse, WalletBalance, WalletTransactionOut
 from app.services import wallet_svc, get_history_svc
 
-import time
 
 router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
 
@@ -13,7 +12,6 @@ router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
 def get_wallet_balance(db: Session = Depends(get_db),
                        user: User = Depends(get_current_user)) -> WalletBalance:
 
-    # time.sleep(2)
     return wallet_svc.getWallet(db, user)
 
 @router.post("/topup", response_model=TopUpResponse, status_code=status.HTTP_201_CREATED)

@@ -37,13 +37,11 @@ async def lifespan(app: FastAPI):
     # scheduler.add_job(_run_due_job, CronTrigger(minute="*/2", timezone="UTC"))
     scheduler.start()
 
-
     base.metadata.create_all(bind=engine)
 
     try:
         yield
     finally:
-
         scheduler.shutdown()
 
 
