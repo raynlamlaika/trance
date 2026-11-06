@@ -3,21 +3,19 @@ import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 
 dotenv.config();
-    
 
 const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
-    maxAge: 24 * 60 * 60 * 1000 // 1 day
+    maxAge: 24 * 60 * 60 * 1000
 };
-
 
 export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        res.cookie('refreshToken', result.refreshToken , cookieOptions);
+        res.cookie('refreshToken', result.refreshToken, cookieOptions);
         res.status(200).json({
             user: result.user,
             accessToken: result.accessToken
@@ -30,11 +28,13 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
     try {
         const result = await authService.login(req.body);
-        res.cookie('refreshToken', result.refreshToken , cookieOptions);
+
+        res.cookie('refreshToken', result.refreshToken, cookieOptions);
 
         res.status(200).json({
             user: result.user,
-            accessToken: result.accessToken
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken
         });
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -51,11 +51,10 @@ export async function logout(req, res, next) {
     }
 }
 
-
 export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
-        const accessToken = generateJWT(result, 15 * 60); // 15 minutes
+        const accessToken = generateJWT(result, 15 * 60);
 
         res.status(200).json({
             accessToken
@@ -68,7 +67,6 @@ export async function refresh(req, res, next) {
 export async function logoutAll(req, res, next) {
     try {
         await authService.logoutAll(req.user, req.cookies.refreshToken);
-
         res.status(204).send();
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -78,7 +76,6 @@ export async function logoutAll(req, res, next) {
 export async function getMe(req, res, next) {
     try {
         const result = await authService.getMe(req.user);
-
         res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -88,7 +85,6 @@ export async function getMe(req, res, next) {
 export async function updateMe(req, res, next) {
     try {
         const result = await authService.updateMe(req.user, req.body);
-
         res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -98,7 +94,6 @@ export async function updateMe(req, res, next) {
 export async function deleteMe(req, res, next) {
     try {
         await authService.deleteMe(req.user);
-
         res.status(204).send();
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -107,7 +102,8 @@ export async function deleteMe(req, res, next) {
 
 export async function verifyEmail(req, res, next) {
     try {
-        const result = await authService.verifyEmail(req.body.token);
+        const { email, code } = req.body;
+        const result = await authService.verifyEmail(email, code);
 
         res.status(200).json(result);
     } catch (err) {
@@ -118,7 +114,6 @@ export async function verifyEmail(req, res, next) {
 export async function sendVerificationCode(req, res, next) {
     try {
         const { email } = req.body;
-
         const result = await authService.sendVerificationCode(email);
 
         res.status(200).json(result);
@@ -126,6 +121,7 @@ export async function sendVerificationCode(req, res, next) {
         next(err);
     }
 }
+
 export function generateJWT(user, expiresIn) {
     const payload = {
         id: user.id,
@@ -135,7 +131,6 @@ export function generateJWT(user, expiresIn) {
     };
 
     const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
-
     return accessToken;
 }
 

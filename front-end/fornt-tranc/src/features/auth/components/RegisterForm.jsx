@@ -112,7 +112,8 @@ export function sendVerificationCode(email) {
 
 export default function RegisterPage() {
   const { setAuth, setUserRole } = useAuth();
-  const [verificationToken, setVerificationToken] = useState(null);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [showVerification, setShowVerification] = useState(false);
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
@@ -143,9 +144,7 @@ export default function RegisterPage() {
       const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
       const res = await fetch(`${apiBaseUrl}/auth/register`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
           username: result.data.username,
@@ -156,33 +155,90 @@ export default function RegisterPage() {
       });
 
       const data = await res.json();
+
       if (!res.ok) {
-        const serverMessage = data.errors?.[0]?.msg || data.message || "Registration failed";
-        throw new Error(serverMessage);
+        throw new Error(data.message || "Registration failed");
       }
 
-      setAuth({
-        user: data.user ?? {
-          username: result.data.username,
-          email: result.data.email,
-          role: result.data.role,
-        },
-        accessToken: data.accessToken ?? null,
-        refreshToken: data.refreshToken ?? null,
-      });
-      setUserRole(data.user?.role ?? "member");
-      setVerificationToken(data.verificationToken);
-
-      toast.success("Registration successful!");
-      Validate(data);
-      navigate("/dashboard");
-      
+      toast.success("Account created. Check your email for the verification code.");
+      setShowVerification(true); // separate step
     } catch (error) {
-      console.error("Registration failed:", error);
-      toast.error(error.message || "Registration failed. Please try again.");
+      toast.error(error.message);
     }
-    
   };
+
+  const handleVerifyEmail = async () => {
+    if (!verificationCode.trim()) {
+      toast.error("Please enter the verification code");
+      return;
+    }
+
+    try {
+      const apiBaseUrl =
+        import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
+
+      const res = await fetch(`${apiBaseUrl}/auth/verify-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          email: formData.email,
+          code: verificationCode,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Verification failed");
+      }
+
+      toast.success("Email verified successfully");
+      navigate("/dashboard");
+    } catch (error) {
+      console.error("Verification failed:", error);
+      toast.error(error.message || "Verification failed. Please try again.");
+    }
+  };
+
+  if (showVerification) {
+    return (
+      <div className="grid h-screen w-screen place-items-center p-4">
+        <div className="w-full max-w-md shadow-lg rounded-2xl border border-slate-800 bg-black p-6 flex flex-col space-y-6">
+          <div className="space-y-1 text-center">
+            <h2 className="text-2xl font-bold text-white">Verify your email</h2>
+            <p className="text-sm text-slate-400">Code sent to {formData.email}</p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="verificationCode" className="text-slate-300">Verification Code</Label>
+              <Input
+                id="verificationCode"
+                name="verificationCode"
+                type="text"
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value)}
+                placeholder="Enter 6-digit code"
+                className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Button type="button" onClick={handleVerifyEmail} className="w-full bg-white text-black hover:bg-slate-200">
+              Verify email
+            </Button>
+            <Button type="button" onClick={() => setShowVerification(false)} variant="outline" className="w-full border-slate-800 text-white hover:bg-slate-900">
+              Back
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="grid h-screen w-screen place-items-center p-4">
@@ -248,15 +304,6 @@ export default function RegisterPage() {
         
         <div className="space-y-2">
           <Label htmlFor="confirm Email" className="text-slate-300 text-muted-foreground">Verification Code</Label>
-          <Input
-            id="code-Email"
-            name="code-Email"
-            type="text"
-            value={verificationToken}
-            onChange={handleChange}
-            placeholder="Enter your email code"
-            className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
-          />
           <Button type="button" onClick={() => sendVerificationCode(formData.email)}
            className="w-full bg-white text-black hover:bg-slate-200">
             send code in Email
