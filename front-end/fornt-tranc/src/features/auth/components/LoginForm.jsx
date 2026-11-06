@@ -122,16 +122,18 @@ export default function LoginPage() {
   }
 
   const handleLogin = async (event) => {
-    event.preventDefault()
+    event.preventDefault();
 
-    const result = loginSchema.safeParse(formData)
+    const result = loginSchema.safeParse(formData);
     if (!result.success) {
-      toast.error(result.error.issues[0]?.message || "Please check your form")
-      return
+      toast.error(result.error.issues[0]?.message || "Please check your form");
+      return;
     }
 
     try {
-      const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
+      const apiBaseUrl =
+        import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
+
       const res = await fetch(`${apiBaseUrl}/auth/login`, {
         method: "POST",
         headers: {
@@ -139,25 +141,32 @@ export default function LoginPage() {
         },
         credentials: "include",
         body: JSON.stringify(result.data),
-      })
+      });
 
-      const data = await res.json()
+      const data = await res.json();
+
       if (!res.ok) {
-        throw new Error(data.message || "Login failed")
+        throw new Error(data.message || "Login failed");
       }
 
+      const user = data.user ?? {
+        email: result.data.email,
+        role: "user",
+      };
+
       setAuth({
-        user: data.user ?? { email: result.data.email, role: "user" },
+        user,
         accessToken: data.accessToken ?? null,
         refreshToken: data.refreshToken ?? null,
-      })
-      setUserRole(data.user?.role ?? "user")
+      });
 
-      toast.success("Login successful!")
-      navigate("/dashboard")
+      setUserRole(user.role ?? "user");
+
+      toast.success("Login successful!");
+      navigate("/dashboard");
     } catch (error) {
-      console.error("Login failed:", error)
-      toast.error(error.message || "Login failed. Please try again.")
+      console.error("Login failed:", error);
+      toast.error(error.message || "Login failed. Please try again.");
     }
   }
 

@@ -34,7 +34,7 @@ export const registerValidation = [
         .isLength({ min: 3, max: 20 })
         .withMessage('Username must be between 3 and 20 characters long'),
     body('role')
-        .isIn(['user', 'admin', 'moderator', 'super_admin'])
+        .isIn(['user'])
         .withMessage('Invalid role')
 ];
 
@@ -62,7 +62,7 @@ export const updateUserSchema = [
         .withMessage('Password must be at least 8 characters long'),
     body('role')
         .optional(true)
-        .isIn(['user', 'admin', 'moderator', 'super_admin'])
+        .isIn(['user', 'admin'])
         .withMessage('Invalid role')
 ];
 
