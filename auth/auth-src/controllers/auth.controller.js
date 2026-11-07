@@ -162,8 +162,13 @@ export async function googleCallback(req, res, next) {
             sameSite: 'strict',
             maxAge: 24 * 60 * 60 * 1000
         });
-
-        res.redirect(`http://localhost:5173/login?accessToken=${encodeURIComponent(accessToken)}`);
+        res.cookie('accessToken', accessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: 15 * 60 * 1000
+        });
+        res.redirect(`http://localhost:5173/dashboard`);
     } catch (err) {
         next(err);
     }
