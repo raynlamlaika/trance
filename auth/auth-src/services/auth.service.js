@@ -218,19 +218,23 @@ export async function getMe(user) {
     return me;
 }
 
-export async function updateMe(user, data) {
+export async function updateMe(user, data)
+{
     const updatedUser = await prisma.users.update({
         where: {
             id: user.id
         },
         data: {
             username: data.username,
-            email: data.email
+            email: data.email,
+            phone: data.phone,
+            bio: data.bio,
+            next_surf: data.next_surf
         }
     });
 
     if (!updatedUser) {
-        throw new Error('User not found');
+        throw new Error('User not found Prisma update the user informations');
     }
 
     return updatedUser;
