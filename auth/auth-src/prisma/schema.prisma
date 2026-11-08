@@ -32,6 +32,9 @@ model users {
   username                 String                     @unique
   email                    String?                    @unique
   password_hash            String?
+  phone                    String?
+  bio                      String?
+  next_surf                String?
   role                     String                     @default("user")
   email_verified           Boolean                    @default(false)
   created_at               DateTime                   @default(now())
