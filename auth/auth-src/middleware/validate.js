@@ -1,4 +1,3 @@
-
 import { body ,validationResult} from 'express-validator';
 
 export const loginValidation = [
@@ -102,7 +101,28 @@ export function validate(validations) {
                 errors: errors.array()
             });
         }
-
         next();
     };
+}
+
+
+
+export function validationDic(req, res, next) {
+    const body = req.body ?? {};
+    const rawId = body.id;
+
+    if (rawId === undefined || rawId === null || rawId === '') {
+      return res.status(400).json({ message: 'ID is required' });
+    }
+
+    const idAsString = String(rawId).trim();
+
+    if (!/^[1-9]\d*$/.test(idAsString)) {
+      return res.status(400).json({ message: 'ID must be a valid positive integer' });
+    }
+
+    req.body = body;
+    req.body.id = Number(idAsString);
+
+    return next();
 }
