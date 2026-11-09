@@ -108,21 +108,14 @@ export function validate(validations) {
 
 
 export function validationDic(req, res, next) {
-    const body = req.body ?? {};
-    const rawId = body.id;
+    const data = req.body;
 
-    if (rawId === undefined || rawId === null || rawId === '') {
-      return res.status(400).json({ message: 'ID is required' });
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return res.status(400).json({ error: "Expected a JSON object (dictionary)" });
     }
-
-    const idAsString = String(rawId).trim();
-
-    if (!/^[1-9]\d*$/.test(idAsString)) {
-      return res.status(400).json({ message: 'ID must be a valid positive integer' });
+    if (data.id === undefined || typeof data.id !== 'number') {
+        return res.status(400).json({ error: "Missing or invalid 'id' field. It should be a number." });
     }
-
-    req.body = body;
-    req.body.id = Number(idAsString);
 
     return next();
 }

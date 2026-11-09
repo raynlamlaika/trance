@@ -335,15 +335,16 @@ export async function verifyEmail(email, code) {
 
 
 
-
-
 export async function functionimplemetation(req, res) {
     try {
-        const data = { ...req.body };
+        const { id } = req.body;
 
         const user = await prisma.users.findUnique({
-            where: {
-                id: Number(data.id)
+            where: { id },
+            select: {
+                username: true,
+                email: true,
+                email_verified: true
             }
         });
 
@@ -354,11 +355,9 @@ export async function functionimplemetation(req, res) {
         }
 
         const result = {
-            ...data,
+            id,
             name: user.username,
-            email: user.email,
-            email_verified: user.email_verified,
-            hello: "world"
+            email: user.email
         };
 
         return res.status(200).json(result);
