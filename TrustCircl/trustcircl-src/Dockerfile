@@ -8,7 +8,6 @@ RUN npm install
 
 COPY . .
 
-
 FROM node:22-alpine AS productionstage
 
 WORKDIR /usr/src/app
