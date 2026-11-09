@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { loginValidation, registerValidation, updateUserSchema ,validate } from '../middleware/validate.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode} from '../controllers/auth.controller.js';
+import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate } from '../middleware/validate.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode } from '../controllers/auth.controller.js';
+import { functionimplemetation } from '../services/auth.service.js';
 import passport from '../lib/passport.js';
 const authRoutes = Router();
 
@@ -16,6 +17,9 @@ authRoutes.post('/logout-all', authenticate, logoutAll);
 authRoutes.post('/verify-email', verifyEmail);
 authRoutes.post('/send-verification-code', sendVerificationCode); // Add this line to handle sending verification code
 
+authRoutes.post('/api/getnames',validationDic ,functionimplemetation);
+// Add this line to handle sending verification code
+// get dic key is id addd to it the name of users
 
 // virefiction dmail end point
 
