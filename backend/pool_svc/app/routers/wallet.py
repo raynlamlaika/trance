@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user, User
-from app.schemas import TopUpRequest, TopUpResponse, WalletBalance, WalletTransactionOut
+from app.schemas import TopUpRequest, TopUpResponse, WalletBalance, WalletTransactionOut, TransferOut
 from app.services import wallet_svc, get_history_svc
+
 
 router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
 
@@ -17,7 +18,7 @@ def get_wallet_balance(db: Session = Depends(get_db),
 def add_balance(topup: TopUpRequest,
                 db: Session = Depends(get_db),
                 user: User = Depends(get_current_user)) -> TopUpResponse:
-
+    
     return wallet_svc.topup(amount=topup.amount, db=db, user=user,
                             idempotency_key=topup.idempotency_key)
 
@@ -25,6 +26,11 @@ def add_balance(topup: TopUpRequest,
 def get_transactions(skip: int = Query(0, ge=0, lt=100), 
                     limit: int = Query(1, ge=1, lt=50),
                     user: User = Depends(get_current_user),
-                    db: Session = Depends(get_db)) -> list[WalletTransactionOut]:
+                    db: Session = Depends(get_db),
+                    type: str = "ALL",
+                    order: str = "DESC") -> list[WalletTransactionOut]:
 
-    return get_history_svc.get_transactions(db, user.user_id, skip, limit)
+    return get_history_svc.get_transactions(db, user.user_id, skip, limit, type=type, order=order)
+
+# @router.post("/transfer", response_model=TransferOut)
+# def send_mony(reciver_id: int, db : Session = Depends(get_db), sender: int)

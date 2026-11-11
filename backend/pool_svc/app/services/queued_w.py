@@ -1,23 +1,36 @@
-from datetime import datetime
+import logging
+import threading
+import time
 
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import transaction
+from app.db import session, transaction
 from app.models import (
     PoolTransactionType,
     WalletTransactionType,
     Withdrawal,
     WithdrawalStatus,
     WalletTransaction,
-    PoolTransaction
+    PoolTransaction,
+    WalletStatus,
 )
 
 from app.schemas import SettlementResult, SettlementStatus
 from app.services.money import lock_pool, ensure_wallets
 
 
+logger = logging.getLogger(__name__)
+
+
 MAX_PAGES = 10
+
+
+SETTLEMENT_MIN_INTERVAL_SECONDS = 10 * 60
+
+_last_settlement_ts: float | None = None
+_settlement_lock = threading.Lock()
 
 def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str | None = None) -> SettlementResult:
 
@@ -47,6 +60,10 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
             insufficient_cash = False
             for wd_q in queueds:
                 amount = wd_q.amount_minor
+                wallet = wallets.get(wd_q.user_id)
+                if wallet is None or wallet.status != WalletStatus.ACTIVE:
+                    continue
+
                 if pool.available_cash_minor < amount:
                     insufficient_cash = True
                     break
@@ -80,3 +97,35 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
             status = SettlementStatus.MAX_PAGES_REACHED
 
     return SettlementResult(status=status, settled_count=settled_count, batches=batches)
+
+
+def _mark_settlement_ran() -> None:
+    global _last_settlement_ts
+    with _settlement_lock:
+        _last_settlement_ts = time.monotonic()
+
+
+def try_settlement() -> bool:
+
+    global _last_settlement_ts
+    now = time.monotonic()
+    with _settlement_lock:
+        if _last_settlement_ts is not None and now - _last_settlement_ts < SETTLEMENT_MIN_INTERVAL_SECONDS:
+            return False
+        _last_settlement_ts = now
+
+    db = session()
+    try:
+        result = _process_queued_withdrawals(db=db)
+        logger.info("Queued-withdrawal settlement: %s (settled=%d, batches=%d)",
+                    result.status, result.settled_count, result.batches)
+        return True
+    except Exception:
+        logger.exception("Queued-withdrawal settlement failed")
+        return True
+    finally:
+        db.close()
+
+
+def schedule_settlement(bg: BackgroundTasks) -> None:
+    bg.add_task(try_settlement)
