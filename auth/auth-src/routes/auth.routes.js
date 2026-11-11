@@ -3,7 +3,9 @@ import { validationDic, loginValidation, registerValidation, updateUserSchema ,v
 import { authenticate } from '../middleware/authenticate.js';
 import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode } from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
+import { getPublicProfile } from '../services/auth.service.public.js';
 import passport from '../lib/passport.js';
+
 const authRoutes = Router();
 
 
@@ -16,6 +18,7 @@ authRoutes.post('/refresh', refresh);
 authRoutes.post('/logout-all', authenticate, logoutAll);
 authRoutes.post('/verify-email', verifyEmail);
 authRoutes.post('/send-verification-code', sendVerificationCode); // Add this line to handle sending verification code
+
 
 authRoutes.post('/api/getnames',validationDic ,functionimplemetation);
 // Add this line to handle sending verification code
@@ -31,6 +34,10 @@ authRoutes.post('/api/getnames',validationDic ,functionimplemetation);
 authRoutes.get('/users/me', authenticate, getMe);
 authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe);
 authRoutes.delete('/users/me', authenticate, deleteMe);
+
+authRoutes.get('/users/:username', getPublicProfile); // Add this line to handle fetching public profile by username
+
+
 
 // requiest for handging rolem
 
