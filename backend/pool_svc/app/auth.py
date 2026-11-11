@@ -6,9 +6,10 @@ import jwt
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict
+from .config import settings
 
-SECRET_KEY = "buciewh74hb947&nruvnorvnrov88849Y&G&hhh" # os.environ.get("JWT_SECRET", "buciewh74hb947&Y&G&hhh")
-ALGORITHM = "HS256"
+SECRET_KEY = settings.SECRET_KEY
+ALGORITHM = settings.JWT_ALGO
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "150"))
 
 COOKIE_NAME = os.environ.get("AUTH_COOKIE_NAME", "access_token")
@@ -32,10 +33,13 @@ def unauthorized(detail: str) -> HTTPException:
 class UserPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    role: str = "user"
 
 
 class TokenRequest(BaseModel):
     user_id: int
+    role: str = "user"
+    username: str
 
 
 class Token(BaseModel):
@@ -53,11 +57,12 @@ def add_user(user_id: int) -> int:
     return user_id
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, role: str = "user", username: str = "") -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
-        "role": "user",
+        "role": role,
+        "username": username,
         "type": "access",
         "iat": now,
         "exp": now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
@@ -101,11 +106,11 @@ def get_current_user(
 CurrentUser = Annotated[UserPublic, Depends(get_current_user)]
 
 
-@router.post("/token", response_model=Token)
+@router.post("/token", response_model=Token)  #  include_in_schema=False
 def issue_token(payload: TokenRequest, response: Response) -> Token:
     if payload.user_id not in USERS:
         raise unauthorized("Unknown user_id")
-    token = create_access_token(payload.user_id)
+    token = create_access_token(payload.user_id, role=payload.role, username=payload.username)
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,

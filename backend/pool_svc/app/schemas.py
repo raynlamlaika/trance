@@ -31,9 +31,12 @@ class TopUpRequest(BaseModel):
 class WalletBalance(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     balance_minor: int
+    contribution_active: int
+    total_withdrawal_queued: int
+    status: str
     currency: str = "MLC"
 
-    @field_serializer("balance_minor")
+    @field_serializer("balance_minor", "contribution_active", "total_withdrawal_queued")
     def divide_amount(self, v):
         return to_major(v)
 
@@ -88,6 +91,30 @@ class RepaymentRequest(BaseModel):
     def multiply_amount(cls, v):
         return to_minor(v)
 
+
+class TransferRequest(BaseModel):
+    from_user_id: list[int] = Field(..., min_length=1)
+    to_user_id: int = Field(..., ge=0)
+    amount_minor: int = Field(..., ge=100)
+    idempotency_key: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("amount_minor", mode="before")
+    @classmethod
+    def multiply_amount(cls, v):
+        return to_minor(v)
+
+
+class TransferOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    from_user_id: int
+    to_user_id: int
+    amount_minor: int
+    currency: str = "MLC"
+
+    @field_serializer("amount_minor")
+    def divide_amount(self, v):
+        return to_major(v)
+
 class TopUpResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     user_id: int
@@ -124,6 +151,19 @@ class WithdrawalOut(BaseModel):
     @field_serializer("amount_minor")
     def divide_amount(self, v):
         return to_major(v)
+
+class PoolTransactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    type: str
+    amount_minor: int
+    reference_id: Optional[UUID] = None
+    created_at: datetime
+
+    @field_serializer("amount_minor")
+    def divide_amount(self, v):
+        return to_major(v)
+
 
 class WalletTransactionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

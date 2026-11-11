@@ -6,12 +6,14 @@ from .config import settings
 bearer = HTTPBearer(auto_error=False)
 
 class User:
-    def __init__(self, user_id: int, role: str):
+    def __init__(self, user_id: int, role: str, username: str = ""):
         self.user_id = user_id
         self.role = role
+        self.username = username
 
 
-def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), creds: HTTPAuthorizationCredentials = Depends(bearer)):
+def get_current_user(cookie : str = Cookie(default=None, alias="access_token"),
+                     creds: HTTPAuthorizationCredentials = Depends(bearer)):
 
     cred = cookie or (creds.credentials if creds else None)
 
@@ -21,13 +23,19 @@ def get_current_user(cookie : str = Cookie(default=None, alias="access_token"), 
 
         data = jwt.decode(
                 cred,
-                settings.jwt_pubkey,
-                algorithms=[settings.jwt_algo],
+                settings.SECRET_KEY,
+                algorithms=[settings.JWT_ALGO],
                 options={"require": ["exp", "sub"]},
         )
         
     except jwt.PyJWTError:
         raise HTTPException(401, "Invalid token", headers={"WWW-Authenticate": "Bearer"})
 
-    return User(user_id = int(data["sub"]), role = data["role"])
+    return User(user_id = int(data["sub"]), role = data["role"], username = data.get("username", ""))
+
+
+def get_current_admin_user(user: User = Depends(get_current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Admin role required", headers={"WWW-Authenticate": "Bearer"})
+    return user
 

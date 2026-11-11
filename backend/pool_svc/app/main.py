@@ -1,28 +1,32 @@
-import os
-
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
-
+from .config import settings
 from . import auth
 from .auth import CurrentUser, UserPublic
 from .models import base
 from .db import get_db, session, engine
 from .services import pool_svc
-from .routers import pool, internal, wallet, health
+from .routers import pool, internal, wallet, health, admin
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from fastapi.responses import JSONResponse
 
 CORS_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get(
-        "CORS_ORIGINS", "http://localhost:5173,http://localhost:3000"
-    ).split(",")
+    for origin in settings.CORS_ORIGIN.split(",")
     if origin.strip()
 ]
 
-app = FastAPI(title="Pool Service")
+is_dev = settings.IS_DEV == "dev"
+
+app = FastAPI(
+    title         = "Pool Service",
+    docs_url      = "/docs"         if is_dev else None,
+    redoc_url     = "/redoc"        if is_dev else None,
+    openapi_url   = "/openapi.json" if is_dev else None,
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -31,20 +35,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth.router)
+app.include_router(auth.router) # , include_in_schema=False
 
 app.include_router(health.router)
 app.include_router(pool.router)
 app.include_router(wallet.router)
 app.include_router(internal.router)
+app.include_router(admin.router)
 
 
-@app.get("/me", response_model=UserPublic)
+@app.get("/me", response_model=UserPublic, include_in_schema=False)
 def read_me(user: CurrentUser) -> UserPublic:
     return user
 
 
-@app.get("/users", response_model=list[UserPublic])
+@app.get("/users", response_model=list[UserPublic], include_in_schema=False)
 def list_users(user: CurrentUser) -> list[UserPublic]:
     return [UserPublic(id=user_id) for user_id in auth.USERS]
 

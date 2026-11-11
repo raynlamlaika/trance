@@ -13,6 +13,9 @@ import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import Notification from "./features/notifications/components/Notifications";
 // import VerifyEmailPage from "./pages/VerifyEmail";
 
+import Wallet from "./pages/Wallet"
+import Pool from "./pages/Pool"
+
 export default function App() {
   return (
     <AuthProvider>
@@ -67,44 +70,28 @@ export default function App() {
                   }
                 />
 
-                {/* Admin Specific Routes */}
-                <Route
-                  path="/review"
-                  element={
-                    <div className="p-8 text-white">
-                      Review Queue Component
-                    </div>
-                  }
-                />
-                <Route
-                  path="/admin/users"
-                  element={
-                    <div className="p-8 text-white">
-                      Manage Users Component
-                    </div>
-                  }
-                />
-                <Route
-                  path="/admin/policies"
-                  element={
-                    <div className="p-8 text-white">
-                      Loan Policies Component
-                    </div>
-                  }
-                />
-                <Route
-                  path="/admin/time"
-                  element={
-                    <div className="p-8 text-white">
-                      Demo Clock Component
-                    </div>
-                  }
-                />
-              </Route>
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </WebSocketProvider>
+            {/* Public Routes */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<Login />} />
+            
+            {/* Shared / Dynamic Routes */}
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/notifications" element={<div className="p-8 text-white">Notifications Component</div>} />
+            <Route path="/analytics" element={<div className="p-8 text-white">Analytics Component</div>} />
+            
+            {/* Member Specific Routes */}
+            <Route path="/wallet" element={<Wallet />} />
+            <Route path="/pool" element={<Pool />} />
+            <Route path="/loans" element={<div className="p-8 text-white">Loans Component</div>} />
+            
+            {/* Admin Specific Routes */}
+            <Route path="/review" element={<div className="p-8 text-white">Review Queue Component</div>} />
+            <Route path="/admin/users" element={<div className="p-8 text-white">Manage Users Component</div>} />
+            <Route path="/admin/policies" element={<div className="p-8 text-white">Loan Policies Component</div>} />
+            <Route path="/admin/time" element={<div className="p-8 text-white">Demo Clock Component</div>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </AuthProvider>
   );
 }
