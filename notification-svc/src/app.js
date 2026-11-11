@@ -11,7 +11,8 @@ dotenv.config();
 const fastify = Fastify({ logger: true });
 
 fastify.register(cors, {
-  origin: '*',
+  origin: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH' , 'DELETE', 'OPTIONS'],
 });
 
 fastify.register(fastifyWebsocket);

@@ -11,7 +11,8 @@ import RegisterPage from "./pages/Register";
 import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
-import Notification from "./features/notifications/components/Notifications";
+// import Notification from "./features/notifications/components/Notifications";
+import NotificationDetails from "./features/notifications/components/NotificationDetails";
 
 export default function App() {
   return (
@@ -30,7 +31,7 @@ export default function App() {
 
                 {/* Shared / Dynamic Routes */}
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/notifications" element={<Notification />} />
+                <Route path="/notifications" element={<NotificationDetails />} />
                 <Route
                   path="/analytics"
                   element={

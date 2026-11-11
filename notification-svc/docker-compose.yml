@@ -4,12 +4,10 @@ services:
   api:
     build:
       context: .
-      dockerfile: Dockerfile # The exact name of your Node Dockerfile
+      dockerfile: Dockerfile 
     ports:
-      # Your Dockerfile EXPOSEs 8001. This maps it to 3001 so your React app still works!
       - "3001:8001" 
     environment:
-      # CRITICAL: When Node is inside Docker, it must connect to 'db', not 'localhost'
       - DATABASE_URL=postgresql://root:password@db:5432/microlend_notifications?schema=public
     depends_on:
       - db
@@ -24,4 +22,9 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: microlend_notifications
     ports:
-      - "5432:5432"
+      - "5433:5432"
+    volumes:
+      - notif_db_data:/var/lib/postgresql/data
+
+volumes:
+  notif_db_data:
