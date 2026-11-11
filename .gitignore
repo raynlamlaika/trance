@@ -5,6 +5,8 @@
 # Auth app dependencies
 /auth/auth-src/node_modules/
 
+# Notificaion service dependencies
+notification-svc/node_modules/
 # Local runtime state
 pgdata/
 
@@ -15,4 +17,6 @@ Thumbs.db
 
 # Logs
 *.log
+
 .env
+node_modules/

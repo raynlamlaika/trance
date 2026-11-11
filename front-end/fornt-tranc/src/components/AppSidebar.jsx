@@ -12,8 +12,9 @@ const memberNavItems = [
   { name: "Wallet", path: "/wallet", icon: Wallet },
   { name: "Pool", path: "/pool", icon: PiggyBank },
   { name: "Loans", path: "/loans", icon: CreditCard },
-  { name: "Notifications", path: "/notifications", icon: Bell },
   { name: "Analytics", path: "/analytics", icon: BarChart },
+  { name: "Notifications", path: "/notifications", icon: Bell },
+
 ];
 
 const adminNavItems = [
@@ -23,6 +24,8 @@ const adminNavItems = [
   { name: "Loan Policies", path: "/admin/policies", icon: Settings },
   { name: "Demo Clock", path: "/admin/time", icon: Clock },
   { name: "System Analytics", path: "/analytics", icon: BarChart },
+  { name: "Notifications", path: "/notifications", icon: Bell },
+
 ];
 
 export default function AppSidebar({ isOpen, setIsOpen }) {
