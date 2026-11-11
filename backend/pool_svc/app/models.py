@@ -10,18 +10,17 @@ from enum import Enum
 
 base = declarative_base()
 
-class WithdrawalStatus:
+class WithdrawalStatus(str, Enum):
     QUEUED = "QUEUED"
     SETTLED = "SETTLED"
     REJECTED = "REJECTED"
-    PASSED = "PASSED"
 
-class WalletStatus:
+class WalletStatus(str, Enum):
     ACTIVE = "ACTIVE"
     FROZEN = "FROZEN"
 
 
-class ContributionStatus:
+class ContributionStatus(str, Enum):
     ACTIVE = "ACTIVE"
     WITHDRAWN = "WITHDRAWN"
 
@@ -54,6 +53,7 @@ class Wallet(base):
     __tablename__ = "wallets"
 
     user_id = Column(Integer, primary_key=True)
+    username = Column(String, nullable=True)
     balance_minor = Column(Integer, nullable=False, default=0)
     contribution_active = Column(Integer, default=0)
     total_withdrawal_queued = Column(Integer, default=0)
@@ -70,6 +70,7 @@ class WalletTransaction(base):
 
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
     user_id = Column(Integer, nullable=False)
+    username = Column(String, nullable=True)
     type = Column(String, nullable=False)
     amount_minor = Column(Integer, nullable=False)
     reference_id = Column(UUID(as_uuid=False), nullable=True)
@@ -93,6 +94,8 @@ class PoolTransaction(base):
     )
 
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
+    user_id = Column(Integer, nullable=True)
+    username = Column(String, nullable=True)
     type = Column(String, nullable=False)
     amount_minor = Column(Integer, nullable=False)
     reference_id = Column(UUID(as_uuid=False), nullable=True)
@@ -108,6 +111,7 @@ class Contribution(base):
 
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
     user_id = Column(Integer, nullable=False)
+    username = Column(String, nullable=True)
     amount_minor = Column(Integer, nullable=False)
     status = Column(String, nullable=False, default=ContributionStatus.ACTIVE)
     idem_key = Column(String(128), nullable=True)
@@ -126,6 +130,7 @@ class Withdrawal(base):
 
     id = Column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
     user_id = Column(Integer, nullable=False)
+    username = Column(String, nullable=True)
     amount_minor = Column(Integer, nullable=False)
     status = Column(String, nullable=False, default=WithdrawalStatus.QUEUED)
     idem_key = Column(String(128), nullable=True)

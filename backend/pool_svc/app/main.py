@@ -18,8 +18,15 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
+is_dev = settings.IS_DEV == "dev"
 
-app = FastAPI(title="Pool Service")
+app = FastAPI(
+    title         = "Pool Service",
+    docs_url      = "/docs"         if is_dev else None,
+    redoc_url     = "/redoc"        if is_dev else None,
+    openapi_url   = "/openapi.json" if is_dev else None,
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,

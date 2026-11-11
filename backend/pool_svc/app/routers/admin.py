@@ -1,10 +1,10 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import Select
+# from sqlalchemy import Select
 from app.db import get_db
 from app.deps import get_current_admin_user, User
 from app.schemas import PoolTransactionOut, WithdrawalOut, WalletBalance
-from app.models import Wallet, WalletStatus
+from app.models import WalletStatus
 from app.services import pool_svc, queued_w, get_history_svc, money
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
