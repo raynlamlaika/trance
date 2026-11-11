@@ -1,6 +1,7 @@
 import AdminDash from "@/features/dashboard/components/AdmineDash";
 import UserDash from "@/features/dashboard/components/UserDash";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+
 export default function Dashboard({role})
 {
     const { userRole } = useAuth();

@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { loginValidation, registerValidation, updateUserSchema ,validate } from '../middleware/validate.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode} from '../controllers/auth.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
+import passport from '../lib/passport.js';
 const authRoutes = Router();
 
 
@@ -12,6 +13,13 @@ authRoutes.post('/login', validate(loginValidation), login);
 authRoutes.post('/logout', authenticate, logout);
 authRoutes.post('/refresh', refresh);
 authRoutes.post('/logout-all', authenticate, logoutAll);
+authRoutes.post('/verify-email', verifyEmail);
+authRoutes.post('/send-verification-code', sendVerificationCode); // Add this line to handle sending verification code
+
+
+// virefiction dmail end point
+
+// add req handling for role management requiremments that it will be need
 
 
 
@@ -20,10 +28,32 @@ authRoutes.get('/users/me', authenticate, getMe);
 authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe);
 authRoutes.delete('/users/me', authenticate, deleteMe);
 
+// requiest for handging rolem
+
+
+//oauth routes
+authRoutes.get(
+    '/google',
+    passport.authenticate('google', {
+        scope: ['openid', 'profile', 'email'],
+        session: false
+    })
+);
+
+authRoutes.get(
+    '/google/callback',
+    passport.authenticate('google', {
+        session: false,
+        failureRedirect: 'http://localhost:5173/login'
+    }),
+    googleCallback
+);
+
+
 
 //email routes
-router.post('/email/verify', verifyEmail);
-router.post('/email/resend-verification', authenticate, resendVerification);
+// authRoutes.post('/email/verify', verifyEmail);
+// authRoutes.post('/email/resend-verification', authenticate, resendVerification);
 
 
 // //password routes
@@ -33,19 +63,7 @@ router.post('/email/resend-verification', authenticate, resendVerification);
 
 
 
-// //oauth routes
-// router.get(
-//     '/google',
-//     passport.authenticate('google', {
-//         scope: ['openid', 'profile', 'email']
-//     })
-// );
 
-// router.get(
-//     '/google/callback',
-//     passport.authenticate('google'),
-//     googleCallback
-// );
 
 // //sessions routes
 // router.get('/sessions', authenticate, getSessions);
