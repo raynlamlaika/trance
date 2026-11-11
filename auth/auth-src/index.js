@@ -7,17 +7,22 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const PORT = process.env.PORT;
-const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+// const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000')
+//     .split(',')
+//     .map((origin) => origin.trim())
+//     .filter(Boolean);
 
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
+// DELETE the CORS_ORIGINS array setup. 
+// Just use this brute-force configuration:
+
 app.use(cors({
-    origin: CORS_ORIGINS,
-    credentials: true
+    origin: true, 
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept']
 }));
 
 app.use('/auth', authRoutes);

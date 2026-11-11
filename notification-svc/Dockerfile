@@ -12,8 +12,7 @@ RUN npm install
 COPY . .
 
 # Generate Prisma Client (requires your prisma/schema.prisma to exist)
-RUN npx prisma generate
-
+RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
 
 # --- Stage 2: Production ---
 FROM node:22-alpine AS productionstage

@@ -10,8 +10,8 @@ import RegisterForm from "./pages/Register";
 import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
-import Notification from "./features/notifications/components/Notifications";
-// import VerifyEmailPage from "./pages/VerifyEmail";
+// import Notification from "./features/notifications/components/Notifications";
+import NotificationDetails from "./features/notifications/components/NotificationDetails";
 
 import Wallet from "./pages/Wallet"
 import Pool from "./pages/Pool"
@@ -34,7 +34,7 @@ export default function App() {
 
                 {/* Shared / Dynamic Routes */}
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/notifications" element={<Notification />} />
+                <Route path="/notifications" element={<NotificationDetails />} />
                 <Route
                   path="/analytics"
                   element={
