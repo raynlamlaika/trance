@@ -11,6 +11,7 @@ import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import Notification from "./features/notifications/components/Notifications";
+import PublicProfilePage from "./pages/PublicProfilePage";
 // import VerifyEmailPage from "./pages/VerifyEmail";
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
               <Route path="/register" element={<RegisterForm />} />
               {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */}
 
+              <Route path="/users/:username"  element={<PublicProfilePage />}/>
               <Route element={<ProtectedRoute />}>
                 <Route path="/profile" element={<ProfilePage />} />
 
