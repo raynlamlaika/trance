@@ -44,8 +44,16 @@ async def lifespan(app: FastAPI):
     finally:
         scheduler.shutdown()
 
+is_dev = settings.IS_DEV == "dev"
 
-app = FastAPI(title="Trust Circle Service", lifespan=lifespan)
+app = FastAPI(
+    title         = "Trust Circle Service",
+    lifespan      = lifespan,
+    docs_url      = "/docs"         if is_dev else None,
+    redoc_url     = "/redoc"        if is_dev else None,
+    openapi_url   = "/openapi.json" if is_dev else None,
+)
+
 
 app.add_middleware(
     CORSMiddleware,

@@ -1,9 +1,8 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.orm import Session
 from app.db import get_db
-from app.services.circle import create_circle, run_turn, run_due_circles, get_circle, list_circles
-from app.schemas import (CircleCreateRequest, CircleOut, CircleRunResult,
-                         RunDueResult)
+from app.services.circle import create_circle, run_turn, run_due_circles, get_circle, list_circles, resume_circle
+from app.schemas import CircleCreateRequest, CircleOut, CircleRunResult, RunDueResult
 
 router = APIRouter(prefix="/internal/v1/circles", tags=["internal"])
 
@@ -40,6 +39,14 @@ def run_one(circle_id: int, db: Session = Depends(get_db)) -> CircleRunResult:
     if circle is None:
         raise HTTPException(404, "Circle not found")
     return run_turn(db, circle)
+
+
+@router.post("/{circle_id}/resume", response_model=CircleOut)
+def resume_one(circle_id: int, db: Session = Depends(get_db)) -> CircleOut:
+    circle = resume_circle(db, circle_id)
+    if circle is None:
+        raise HTTPException(404, "Circle not found")
+    return CircleOut.model_validate(circle)
 
 
 @router.post("/run-due", response_model=RunDueResult)

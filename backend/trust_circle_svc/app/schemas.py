@@ -7,7 +7,7 @@ class CircleCreateRequest(BaseModel):
     circle_id: int
     ids: list[int] = Field(..., min_length=2)
     cycle_time: int = Field(..., ge=1, description="Days between turns")
-    amount: int = Field(..., ge=100)
+    amount: int = Field(..., ge=1)
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
 
