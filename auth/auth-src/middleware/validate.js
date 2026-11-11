@@ -34,7 +34,7 @@ export const registerValidation = [
         .isLength({ min: 3, max: 20 })
         .withMessage('Username must be between 3 and 20 characters long'),
     body('role')
-        .isIn(['user', 'admin', 'moderator', 'super_admin'])
+        .isIn(['user'])
         .withMessage('Invalid role')
 ];
 
@@ -62,8 +62,28 @@ export const updateUserSchema = [
         .withMessage('Password must be at least 8 characters long'),
     body('role')
         .optional(true)
-        .isIn(['user', 'admin', 'moderator', 'super_admin'])
-        .withMessage('Invalid role')
+        .isIn(['user', 'admin'])
+        .withMessage('Invalid role'),
+    body('phone')
+        .optional(true)
+        .isString()
+        .withMessage('Phone must be a string')
+        .isLength({ max: 15 })
+        .withMessage('Phone must be at most 15 characters long')
+        .matches(/^\+?[1-9]\d{0,14}$/)
+        .withMessage('Invalid phone number'),
+    body('bio')
+        .optional(true)
+        .isString()
+        .withMessage('Bio must be a string')
+        .isLength({ max: 200 })
+        .withMessage('Bio must be at most 200 characters long'),
+    body('next_surf')
+        .optional(true)
+        .isString()
+        .withMessage('Next Surf must be a string')
+        .isLength({ max: 200 })
+        .withMessage('Next Surf must be at most 200 characters long')
 ];
 
 export function validate(validations) {
@@ -75,7 +95,10 @@ export function validate(validations) {
         const errors = validationResult(req);
 
         if (!errors.isEmpty()) {
+            const firstError = errors.array()[0];
+
             return res.status(400).json({
+                message: firstError?.msg || 'Validation failed',
                 errors: errors.array()
             });
         }

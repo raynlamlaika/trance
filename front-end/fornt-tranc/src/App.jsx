@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { AuthProvider } from "./features/auth/hooks/useAuth";
@@ -6,8 +5,8 @@ import { WebSocketProvider } from "./features/notifications/hooks/useWebSocket";
 
 import GlobalLayout from "./layouts/GlobalLayout";
 import LandingPage from "./pages/LandingPage";
-import Login from "./pages/Login";
-import RegisterPage from "./pages/Register";
+import LoginForm from "./pages/Login";
+import RegisterForm from "./pages/Register";
 import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
@@ -23,8 +22,9 @@ export default function App() {
             <Route element={<GlobalLayout />}>
               {/* Public Routes */}
               <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/login" element={<LoginForm />} />
+              <Route path="/register" element={<RegisterForm />} />
+              {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */}
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/profile" element={<ProfilePage />} />
