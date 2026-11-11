@@ -5,7 +5,11 @@ from app.models import (Pool, Wallet, WalletTransaction, PoolTransaction, Contri
 from app.schemas import (ContributionOut, DisbursementOut, PoolSummary, RepaymentOut, WithdrawalOut )
 from app.db import transaction
 from fastapi import HTTPException
+import logging
 from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key, require_active_wallet
+from app.services.internal_req_svc import notify_users
+
+logger = logging.getLogger(__name__)
 
 
 def check_pool_start(db : Session):
@@ -23,7 +27,7 @@ def get_pool_summary(db : Session) -> PoolSummary:
 
     return PoolSummary.model_validate(pool)
 
-def contribute(db : Session, user_id : int, amount : int, idempotency_key : str) -> ContributionOut:
+def contribute(db : Session, user_id : int, amount : int, idempotency_key : str, username: str = "") -> ContributionOut:
 
     with transaction(db):
         key = reject_duplicate_key(db, Contribution, user_id=user_id,
@@ -42,6 +46,7 @@ def contribute(db : Session, user_id : int, amount : int, idempotency_key : str)
 
         c= Contribution(
             user_id=user_id,
+            username=username,
             amount_minor=amount,
             status=ContributionStatus.ACTIVE,
             idem_key=key,
@@ -53,18 +58,33 @@ def contribute(db : Session, user_id : int, amount : int, idempotency_key : str)
             type=PoolTransactionType.CONTRIBUTION,
             amount_minor=amount,
             reference_id=c.id,
+            user_id=user_id,
+            username=username,
         ))
 
         db.add(WalletTransaction(
             user_id=user_id,
+            username=username,
             type=WalletTransactionType.CONTRIBUTION,
             amount_minor=-amount,
             reference_id=c.id
         ))
 
-        return ContributionOut.model_validate(c)
+        result = ContributionOut.model_validate(c)
 
-def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_key : str) -> WithdrawalOut:
+    try:
+        notify_users([{
+            "user_id": str(user_id),
+            "targetUsername": username,
+            "type": "CONTRIBUTION",
+            "message": f"You contributed ${amount / 100} to the pool.",
+        }])
+    except Exception:
+        logger.exception("Failed to send contribution notification")
+
+    return result
+
+def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_key : str, username: str = "") -> WithdrawalOut:
 
     wallet = db.execute(
             Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
@@ -85,6 +105,7 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
             raise HTTPException(409, "Withdrawal exceeds contribution balance")
 
         w = Withdrawal(user_id=user_id,
+                       username=username,
                        amount_minor=amount,
                        status=WithdrawalStatus.SETTLED,
                        idem_key=key,
@@ -100,10 +121,13 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
                 type=PoolTransactionType.WITHDRAWAL,
                 amount_minor=-amount,
                 reference_id=w.id,
+                user_id=user_id,
+                username=username,
             ))
 
             db.add(WalletTransaction(
                 user_id=user_id,
+                username=username,
                 type=WalletTransactionType.WITHDRAWAL,
                 amount_minor=amount,
                 reference_id=w.id
@@ -114,7 +138,23 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
             db.add(w)
             db.flush()
 
-        return WithdrawalOut.model_validate(w)
+        result = WithdrawalOut.model_validate(w)
+
+    tx_type = "WITHDRAWAL"
+    if result.status == WithdrawalStatus.QUEUED:
+        tx_type = "WITHDRAWAL_QUEUED"
+
+    try:
+        notify_users([{
+            "user_id": str(user_id),
+            "targetUsername": username,
+            "type": tx_type,
+            "message": f"Your withdrawal of ${amount / 100} has been {result.status.lower()}.",
+        }])
+    except Exception:
+        logger.exception("Failed to send withdrawal notification")
+
+    return result
 
 
 def disburse(db : Session, user_id: int,

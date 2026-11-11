@@ -1,39 +1,58 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select, desc
-from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, PoolTransaction
+from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
 from ..schemas import PoolTransactionOut, WithdrawalOut
 from collections import defaultdict
 
-# def get_transactions(db: Session, user_id: int, skip: int, limit: int):
 
-#     stmt = select(WalletTransaction).where(WalletTransaction.user_id==user_id).offset(skip).limit(limit)
-#     items = db.scalars(stmt).all()
-#     return items
+def get_withdrawal(
+    db: Session, 
+    user_id: int, 
+    skip: int, 
+    limit: int, 
+    type: str = "ALL", 
+    order: str = "DESC"
+    ):
 
-def get_withdrawal(db: Session, user_id: int, skip: int, limit: int):
+    tx_type = _normalize_withdrawal_status(type)
+    tx_order = _normalize_order(order)
+    stmt = select(Withdrawal).where(Withdrawal.user_id==user_id).offset(skip).limit(limit)
 
-    stmt = select(Withdrawal).where(Withdrawal.user_id==user_id).order_by(Withdrawal.created_at).offset(skip).limit(limit)
+    if tx_type is not None:
+        stmt = stmt.where(Withdrawal.status == tx_type)
+
+    if tx_order == "ASC":
+        stmt = stmt.order_by(Withdrawal.created_at.asc(), Withdrawal.id.asc())
+    else:
+        stmt = stmt.order_by(Withdrawal.created_at.desc(), Withdrawal.id.desc())
+
     items = db.scalars(stmt).all()
     return items
 
-def get_contribute(db: Session, user_id: int, skip: int, limit: int):
+def get_contribute(
+    db: Session, 
+    user_id: int, 
+    skip: int, 
+    limit: int, 
+    type: str = "ALL", 
+    order: str = "DESC"
+    ):
 
+    tx_type = _normalize_contribution_status(type)
+    tx_order = _normalize_order(order)
     stmt = select(Contribution).where(Contribution.user_id==user_id).offset(skip).limit(limit)
+
+    if tx_type is not None:
+        stmt = stmt.where(Contribution.status == tx_type)
+
+    if tx_order == "ASC":
+        stmt = stmt.order_by(Contribution.created_at.asc(), Contribution.id.asc())
+    else:
+        stmt = stmt.order_by(Contribution.created_at.desc(), Contribution.id.desc())
+
     items = db.scalars(stmt).all()
     return items
-
-
-# def get_transactions(db: Session, user_id: int, skip: int, limit: int, type: str = "ALL"):
-#     stmt = (
-#         select(WalletTransaction)
-#         .where(WalletTransaction.user_id == user_id)
-#         .order_by(WalletTransaction.created_at.desc(), WalletTransaction.id.desc())
-#         .offset(skip)
-#         .limit(limit)
-#     )
-#     return db.scalars(stmt).all()
-
 
 
 def get_transactions(
@@ -43,7 +62,7 @@ def get_transactions(
     limit: int = 50,
     type: str = "ALL",
     order : str = "DESC"
-):
+    ):
 
     tx_type = _normalize_type(type)
     tx_order = _normalize_order(order)
@@ -82,8 +101,30 @@ def _normalize_order(order: str) -> str:
     Order = {"", "ASC", "DESC"}
     order = order.strip().upper()
     if order not in Order:
-        raise HTTPException(400, "Invalid order") 
+        raise HTTPException(400, "Invalid order")
     return order
+
+def _normalize_contribution_status(value: str) -> ContributionStatus | None:
+    if value is None:
+        return None
+    value = value.strip().upper()
+    if value == "ALL":
+        return None
+    try:
+        return ContributionStatus(value)
+    except ValueError:
+        raise HTTPException(400, "Invalid type")
+
+def _normalize_withdrawal_status(value: str) -> WithdrawalStatus | None:
+    if value is None:
+        return None
+    value = value.strip().upper()
+    if value == "ALL":
+        return None
+    try:
+        return WithdrawalStatus(value)
+    except ValueError:
+        raise HTTPException(400, "Invalid type")
 
 def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50) -> list[PoolTransactionOut]:
     stmt = (
@@ -103,8 +144,9 @@ def get_all_queued_withdrawals(db: Session, skip: int = 0, limit: int = 50):
         .offset(skip)
         .limit(limit)
     )
-    withdrawls = db.scalars(stmt).all()
-    result: dict[int, list[WithdrawalOut]] = defaultdict(list)
-    for w in withdrawls:
-        result[w.user_id].append(WithdrawalOut.model_validate(w))
-    return result
+    # withdrawls = db.scalars(stmt).all()
+    # result: dict[int, list[WithdrawalOut]] = defaultdict(list)
+    # for w in withdrawls:
+    #     result[w.user_id].append(WithdrawalOut.model_validate(w))
+    # return result
+    return db.scalars(stmt).all()
