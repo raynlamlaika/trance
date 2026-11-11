@@ -13,7 +13,8 @@ export async function getPublicProfile(req, res) {
         id: true,
         username: true,
         email: true,
-        bio: true
+        bio: true,
+        next_surf: true
       }
     });
 

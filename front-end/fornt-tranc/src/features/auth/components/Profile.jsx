@@ -30,7 +30,7 @@ function hashmapHandeler(date) {
 }
 
 
-export function Heatmap() {
+export function Heatmap({ interactive = true }) {
   const year = new Date().getFullYear();
   const startDate = new Date(year, 0, 1);
   const endDate = new Date(year, 11, 31);
@@ -79,15 +79,8 @@ export function Heatmap() {
       </div>
       {/* pint the months jan  -> dec */}
       <div className="grid w-max grid-flow-col grid-rows-7 gap-1">
-        {cells.map((_, i) => (
-          <button
-            type="button"
-            key={i}
-            onClick={() => handleCellClick(i)}
-            aria-label={`Activity on ${getDateFromIndex(i)}`}
-            title={getDateFromIndex(i)}
-            className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-          >
+        {cells.map((_, i) => {
+          const cell = (
             <div
               className={`h-3 w-3 rounded-sm ${
                 isTodayOrFuture(i)
@@ -95,10 +88,27 @@ export function Heatmap() {
                   : LEVELS[getLevel(data[i], max)]
               }`}
             />
-          </button>
-        ))}
+          );
+
+          return interactive ? (
+            <button
+              type="button"
+              key={i}
+              onClick={() => handleCellClick(i)}
+              aria-label={`Activity on ${getDateFromIndex(i)}`}
+              title={getDateFromIndex(i)}
+              className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            >
+              {cell}
+            </button>
+          ) : (
+            <div key={i} title={getDateFromIndex(i)}>
+              {cell}
+            </div>
+          );
+        })}
       </div>
-      {selectedDate && (
+      {interactive && selectedDate && (
         <Card className="mt-4 w-full max-w-sm">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Selected date</p>

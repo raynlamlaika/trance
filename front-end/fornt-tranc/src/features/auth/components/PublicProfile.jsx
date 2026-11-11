@@ -5,6 +5,8 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
+import { Card, CardContent } from "@/components/ui/card";
+import { Heatmap } from "./Profile";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
@@ -48,10 +50,7 @@ export default function PublicProfile() {
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error}</div>;
 
-  const fullName = [profile.firstName, profile.lastName]
-    .filter(Boolean)
-    .join(" ");
-  const initials = (fullName || profile.username || "U")
+  const initials = (profile.username || "U")
     .split(" ")
     .map((part) => part[0])
     .join("")
@@ -59,28 +58,57 @@ export default function PublicProfile() {
     .toUpperCase();
 
   return (
-    <div className="mx-auto max-w-2xl rounded-xl border border-white/10 bg-white/5 p-6 shadow-xl">
-      <div className="flex items-center gap-4">
-        <Avatar className="h-20 w-20">
+    <div className="mx-auto w-full max-w-4xl">
+      <div className="flex flex-col items-center justify-center gap-4 rounded-lg p-6">
+        <Avatar className="h-40 w-40 items-center justify-center">
           <AvatarImage
             src={profile.avatar || undefined}
-            alt={`${profile.username}'s avatar`}
+            alt={`${profile.username}'s profile picture`}
           />
-          <AvatarFallback>{initials}</AvatarFallback>
+          <AvatarFallback className="text-4xl">{initials}</AvatarFallback>
         </Avatar>
-        <div>
-          <h1 className="text-2xl font-semibold">
-            {fullName || profile.username}
+        <div className="flex flex-col items-center gap-1 text-center">
+          <h1 className="text-3xl font-medium text-white">
+            {profile.username}
           </h1>
-          <p className="text-white/60">@{profile.username}</p>
+          {profile.email && (
+            <p className="text-lg text-muted-foreground">{profile.email}</p>
+          )}
         </div>
       </div>
 
-      {profile.bio && <p className="mt-6 text-white/80">{profile.bio}</p>}
+      <Card className="mx-auto mt-4 w-full">
+        <CardContent className="grid w-full grid-cols-2 p-0 text-lg font-medium text-white lg:grid-cols-4">
+          <div className="flex flex-col items-center justify-center border-b border-r p-4 text-center">
+            {profile.username}
+            <p className="text-sm text-muted-foreground">Username</p>
+          </div>
+          <div className="flex flex-col items-center justify-center border-b p-4 text-center lg:border-r">
+            {profile.email || "Not provided"}
+            <p className="text-sm text-muted-foreground">Email</p>
+          </div>
+          <div className="flex flex-col items-center justify-center border-r p-4 text-center">
+            {profile.bio || "No bio available"}
+            <p className="text-sm text-muted-foreground">About</p>
+          </div>
+          <div className="flex flex-col items-center justify-center p-4 text-center">
+            {profile.next_surf || "Not provided"}
+            <p className="text-sm text-muted-foreground">Next surf</p>
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="mt-6 border-t border-white/10 pt-4">
-        <p className="text-sm text-white/60">Email</p>
-        <p>{profile.email || "Not provided"}</p>
+      <div className="w-full shadow-none border-0">
+        <div className="flex items-center justify-center rounded-lg pt-6 py-3">
+          <div className="text-2xl font-bold pt-6 px-6 text-white">
+            Daily Activity
+          </div>
+        </div>
+        <div className="w-full shadow-none border-0">
+          <div className="flex items-center justify-center rounded-lg">
+            <Heatmap interactive={false} />
+          </div>
+        </div>
       </div>
     </div>
   );
