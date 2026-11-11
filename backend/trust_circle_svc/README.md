@@ -21,9 +21,10 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 ## Money convention
 
-- API boundary speaks **major units** (e.g. `100`).
-- The database stores the same **major-unit** value directly; no minor-unit
-  conversion is applied (see `app/schemas.py`).
+- API boundary speaks **major units** (e.g. `1` = 1 MLC).
+- The trust circle stores the **major-unit** value directly.
+- When delegating money movement to `pool_svc`, the amount is converted to
+  **minor units** (major × 100) for pool_svc's internal `amount_minor` field.
 - Currency: `MLC`.
 
 ## Endpoints (all unauthenticated for MVP, internal-only)
@@ -43,7 +44,7 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
   "circle_id": 1,
   "ids": [4, 2, 1, 5, 3],
   "cycle_time": 5,
-  "amount": 100,
+  "amount": 1,
   "idempotency_key": "optional-key"
 }
 ```
@@ -51,7 +52,7 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 - `circle_id`: integer primary key for the circle.
 - `ids`: member user ids in rotation order (min 2).
 - `cycle_time`: days between turns (min 1).
-- `amount`: major units each payer gives the collector (min 100).
+- `amount`: major units each payer gives the collector (min 1).
 
 ### Response: Circle
 
@@ -59,7 +60,7 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 {
   "id": 1,
   "member_ids": [4, 2, 1, 5, 3],
-  "amount_minor": 100,
+  "amount_minor": 1,
   "cycle_time_days": 5,
   "current_turn": 1,
   "status": "active",

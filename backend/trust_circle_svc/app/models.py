@@ -9,6 +9,7 @@ base = declarative_base()
 
 class CircleStatus:
     ACTIVE = "active"
+    PAUSED = "paused"
     COMPLETED = "completed"
 
 
@@ -23,6 +24,10 @@ class Circle(base):
     status = Column(String, nullable=False, default=CircleStatus.ACTIVE)
     created_at = Column(DateTime, default=datetime.utcnow)
     completed_at = Column(DateTime, nullable=True)
+    last_turn_at = Column(DateTime, nullable=False)
+    paused_at = Column(DateTime, nullable=True)
+    resumed_at = Column(DateTime, nullable=True)
+    pause_reason = Column(String, nullable=True)
 
     __table_args__ = (
         Index("ix_circles_status_created", "status", "created_at"),

@@ -15,19 +15,19 @@ RUN apk add --no-cache libpq tzdata && \
     cp /usr/share/zoneinfo/${TZ} /etc/localtime && \
     echo ${TZ} > /etc/timezone
 
-
-
 # --- 3. Dependencies (cached layer) ---------------------------------------
 # Copies only manifest files, so this layer is invalidated only when deps change
 COPY pyproject.toml uv.lock .python-version README.md ./
 RUN uv sync --frozen --no-install-project --no-dev
 
 # --- 4. Application code --------------------------------------------------
-COPY app ./app
+# COPY app ./app
+
+WORKDIR /trust_circle_svc
 
 # --- 5. Runtime configuration ---------------------------------------------
 ENV PATH="/srv/trust_circle_svc/.venv/bin:$PATH"
 
 EXPOSE 8001
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8001"]
