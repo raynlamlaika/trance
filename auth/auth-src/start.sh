@@ -1,3 +1,4 @@
+
 #!/bin/sh
 
 set -eu
@@ -13,9 +14,18 @@ else
     cat "$migration_log"
 
     if grep -q "Error: P3005" "$migration_log"; then
+        echo "Existing database detected. Applying baseline..."
+
         npx prisma migrate resolve --applied "$baseline_migration"
         npx prisma migrate deploy
+
+    elif grep -q "Error: P3009" "$migration_log"; then
+        echo "A failed migration was detected."
+        echo "Manual migration repair is required."
+        exit 1
+
     else
+        echo "Prisma migration failed."
         exit 1
     fi
 fi
