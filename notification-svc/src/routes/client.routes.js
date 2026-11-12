@@ -57,6 +57,7 @@ export default async function clientRoutes(fastify, options) {
 
     return reply.status(200).send({ success: true, count: updated.count });
   } catch (error) {
+    request.log.warn(`JWT verify failed: ${error.message}`);
     request.log.error(error);
     return reply.status(500).send({ error: 'Internal Server Error' });
   }
