@@ -60,6 +60,7 @@ export default async function socketRoutes(fastify, options) {
       });
       
     } catch (error) {
+      request.log.warn(`JWT verify failed: ${error.message}`);
       fastify.log.warn(`Rejected: ${error.message}`);
       // Use connection.socket.close if connection.close throws an error
       if (connection.close) {

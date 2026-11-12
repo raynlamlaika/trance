@@ -47,9 +47,37 @@ services:
       auth-database:
         condition: service_healthy
 
+  # 3. Notifications backend
+  api:
+    build:
+      context: ./notification-svc
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgresql://root:password@db:5432/microlend_notifications?schema=public
+    depends_on:
+      - db
+    env_file:
+      - ./notification-svc/.env
+
+  # 4. Notifications PostgreSQL database
+  db:
+    build:
+      context: ./notification-svc
+      dockerfile: Dockerfile.db
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: microlend_notifications
+    ports:
+      - "5433:5432"
+    volumes:
+      - notif_db_data:/var/lib/postgresql/data
 
 volumes:
   pgdata:
+  notif_db_data:
 
 networks:
   auth-network:
