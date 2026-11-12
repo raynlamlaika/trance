@@ -6,11 +6,13 @@ services:
       context: .
       dockerfile: Dockerfile 
     ports:
-      - "3001:8001" 
+      - "3001:3001"
     environment:
       - DATABASE_URL=postgresql://root:password@db:5432/microlend_notifications?schema=public
     depends_on:
       - db
+    env_file:
+      - .env
 
   # 2. Your Custom PostgreSQL Database
   db:
