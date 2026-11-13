@@ -22,12 +22,12 @@ export function getWalletBalance() {
     return request("/api/v1/wallet");
 }
 
-export function topupWallet(amount){
+export function topupWallet(amount, idem_key){
     return request("/api/v1/wallet/topup", {
         method : "POST",
         body : {
             amount: Number(amount),
-            idempotency_key: crypto.randomUUID(),
+            idempotency_key: idem_key,
         }
     });
 }

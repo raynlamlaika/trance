@@ -6,17 +6,19 @@ import { requestWithdrawal } from "../pool";
 
 const QUICK_AMOUNTS = [10, 25, 50];
 
-export default function WithdrawForm({ onSuccess, frozen = false }) {
+export default function WithdrawForm({ onSuccess, frozen = false, setShowWithdrawDialog }) {
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
   const disabled = frozen || loading;
+  const idem_key = crypto.randomUUID();
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (frozen) return;
     setLoading(true);
     try {
-      const data = await requestWithdrawal(amount);
+      const data = await requestWithdrawal(amount, idem_key);
       toast.success(`Withdrawal ${data.status.toLowerCase()} — ${Number(amount).toFixed(2)} MLC`, {
         description:
           data.status === "QUEUED"
@@ -33,11 +35,24 @@ export default function WithdrawForm({ onSuccess, frozen = false }) {
   };
 
   return (
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      onClick={() => setShowWithdrawDialog(false)}
+    >
     <form
       onSubmit={handleSubmit}
       className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-4"
     >
+      <div className="flex items-center justify-between">
       <h3 className="text-lg font-semibold text-white">Request withdrawal</h3>
+      <button
+         onClick={() => setShowContributeDialog(false)}
+         className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-700 hover:text-white"
+         aria-label="Close"
+       >
+        ✕
+       </button>
+       </div>
       <p className="text-sm text-gray-400">
         Withdrawals settle asynchronously. A new request starts as QUEUED —
         it is not instant cash.
@@ -72,5 +87,6 @@ export default function WithdrawForm({ onSuccess, frozen = false }) {
         {loading ? "Processing…" : "Withdraw"}
       </Button>
     </form>
+    </div>
   );
 }

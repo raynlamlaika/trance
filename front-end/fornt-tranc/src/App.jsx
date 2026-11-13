@@ -5,7 +5,7 @@ import { WebSocketProvider } from "./features/notifications/hooks/useWebSocket";
 
 import GlobalLayout from "./layouts/GlobalLayout";
 import LandingPage from "./pages/LandingPage";
-import LoginForm from "./pages/Login";
+import Login from "./pages/Login";
 import RegisterForm from "./pages/Register";
 import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
@@ -15,6 +15,7 @@ import NotificationDetails from "./features/notifications/components/Notificatio
 
 import Wallet from "./pages/Wallet"
 import Pool from "./pages/Pool"
+import AdminPool from "./pages/AdminPool"
 
 export default function App() {
   return (
@@ -25,15 +26,15 @@ export default function App() {
             <Route element={<GlobalLayout />}>
               {/* Public Routes */}
               <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<LoginForm />} />
+              <Route path="/login" element={<Login />} />
               <Route path="/register" element={<RegisterForm />} />
               {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */}
 
-              <Route element={<ProtectedRoute />}>
-                <Route path="/profile" element={<ProfilePage />} />
+              {/* <Route element={<ProtectedRoute />}>
+                <Route path="/profile" element={<ProfilePage />} /> */}
 
                 {/* Shared / Dynamic Routes */}
-                <Route path="/dashboard" element={<Dashboard />} />
+                {/* <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/notifications" element={<NotificationDetails />} />
                 <Route
                   path="/analytics"
@@ -42,10 +43,10 @@ export default function App() {
                       Analytics Component
                     </div>
                   }
-                />
+                /> */}
 
                 {/* Member Specific Routes */}
-                <Route
+                {/* <Route
                   path="/wallet"
                   element={
                     <div className="p-8 text-white">
@@ -69,10 +70,7 @@ export default function App() {
                     </div>
                   }
                 />
-
-            {/* Public Routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<Login />} />
+            </Route> */}
             
             {/* Shared / Dynamic Routes */}
             <Route path="/dashboard" element={<Dashboard />} />
@@ -89,9 +87,11 @@ export default function App() {
             <Route path="/admin/users" element={<div className="p-8 text-white">Manage Users Component</div>} />
             <Route path="/admin/policies" element={<div className="p-8 text-white">Loan Policies Component</div>} />
             <Route path="/admin/time" element={<div className="p-8 text-white">Demo Clock Component</div>} />
+            <Route path="/admin/pool" element={<AdminPool />} />
           </Route>
         </Routes>
       </BrowserRouter>
+      </WebSocketProvider>
     </AuthProvider>
   );
 }

@@ -30,7 +30,7 @@ export default function WalletHistory({
   onSortDir,
 }) {
   return (
-    <div className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-4 w-full lg:w-1/2">
+    <div className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-4 w-full ">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-lg font-semibold text-white">Transaction history</h3>
         <FilterSort
@@ -60,22 +60,22 @@ export default function WalletHistory({
           {transactions.map((tx) => (
             <li
               key={tx.id}
-              className="flex items-center justify-between gap-3 px-3 py-3 rounded-lg border border-border bg-background sm:px-4"
+              className="flex items-center gap-3 px-3 py-3 rounded-lg border border-border bg-background sm:px-4"
             >
-              <div className="flex items-center gap-2 min-w-0 sm:gap-3">
-                <span
+              {/* <div className="flex w-2/3 gap-2 sm:gap-3"> */}
+                <div
                   className={cn(
-                    "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium shrink-0",
+                    "inline-flex items-center w-1/3 rounded-full border px-2.5 py-0.5 text-xs font-medium shrink-0",
                     TYPE_STYLES[tx.type] ?? "text-gray-400 border-border"
                   )}
                 >
                   {tx.type}
-                </span>
-                <span className="text-xs text-gray-500 truncate">
+                </div>
+                <div className="text-xs w-1/3  flex  justify-center text-gray-500 truncate">
                   {formatDate(tx.created_at)}
-                </span>
-              </div>
-              <span className="text-sm font-semibold text-white shrink-0">
+                </div>
+              {/* </div> */}
+              <span className="text-sm w-1/3 flex justify-center font-semibold text-white shrink-0">
                 {Number(tx.amount_minor).toFixed(2)} MLC
               </span>
             </li>

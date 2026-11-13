@@ -19,7 +19,8 @@ const memberNavItems = [
 
 const adminNavItems = [
   { name: "System Status", path: "/dashboard", icon: LayoutDashboard },
-  { name: "Review Queue", path: "/review", icon: ShieldAlert },
+  // { name: "Review Queue", path: "/review", icon: ShieldAlert },
+  { name: "Manage Pool", path: "/admin/pool", icon: PiggyBank },
   { name: "Manage Users", path: "/admin/users", icon: Users },
   { name: "Loan Policies", path: "/admin/policies", icon: Settings },
   { name: "Demo Clock", path: "/admin/time", icon: Clock },
@@ -33,8 +34,13 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
   const navigate = useNavigate();
   const { userRole, setUserRole } = useAuth();
 
-  const isVisitor = userRole === "visitor";
-  const navItems = userRole === "admin" ? adminNavItems : memberNavItems;
+  // const isVisitor = userRole === "visitor";
+  // const navItems = userRole === "admin" ? adminNavItems : memberNavItems;
+
+  //changed by Mohamed < just for allow me get access to my pages for dev>
+  const isVisitor = false;  
+  const navItems =  memberNavItems;
+  // const navItems =  adminNavItems;
 
   const handleLinkClick = (e, path) => {
     if (isVisitor) {
