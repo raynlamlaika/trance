@@ -19,6 +19,7 @@ from app.models import (
 
 from app.schemas import SettlementResult, SettlementStatus
 from app.services.money import lock_pool, ensure_wallets
+from app.services.internal_req_svc import notify_users
 
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,17 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
                 wallets[wd_q.user_id].total_withdrawal_queued -= amount
                 wd_q.status = WithdrawalStatus.SETTLED
                 settled_count += 1
+
+                username = wallets[wd_q.user_id].username or f"user_{wd_q.user_id}"
+                try:
+                    notify_users([{
+                        "user_id": str(wd_q.user_id),
+                        "targetUsername": username,
+                        "type": "WITHDRAWAL_SETTLED",
+                        "message": f"Your queued withdrawal of ${amount / 100} has been settled.",
+                    }])
+                except Exception:
+                    logger.exception("Failed to send withdrawal settlement notification")
 
                 db.add(WalletTransaction(user_id=wd_q.user_id,
                                          type=WalletTransactionType.WITHDRAWAL,
