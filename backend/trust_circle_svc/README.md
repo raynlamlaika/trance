@@ -31,7 +31,7 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 | Method | Path                            | Body                                          | Status | Description                            |
 | ------ | ------------------------------- | --------------------------------------------- | ------ | -------------------------------------- |
-| POST   | `/internal/v1/circles`          | `{circle_id, ids, cycle_time, amount, idempotency_key?}` | 201    | Create circle + run turn 0 immediately |
+| POST   | `/internal/v1/circles`          | `{circle_id, data, cycle_time, amount, idempotency_key?}` | 201    | Create circle + run turn 0 immediately |
 | GET    | `/internal/v1/circles`          | —                                             | 200    | List all circles                       |
 | GET    | `/internal/v1/circles/{id}`     | —                                             | 200    | Get circle detail                      |
 | POST   | `/internal/v1/circles/{id}/run` | —                                             | 200    | Manually run next turn                 |
@@ -41,8 +41,8 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 ```json
 {
-  "circle_id": 1,
-  "ids": [4, 2, 1, 5, 3],
+  "circle_id": 11,
+  "data": [{"3": "bob"}, {"4": "joe"}, {"1": "zak"}],
   "cycle_time": 5,
   "amount": 1,
   "idempotency_key": "optional-key"
@@ -50,7 +50,7 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 ```
 
 - `circle_id`: integer primary key for the circle.
-- `ids`: member user ids in rotation order (min 2).
+- `data`: list of single-key dicts mapping `user_id` (string) to `username` (e.g. `[{"3": "bob"}, {"4": "joe"}]`). Min 1 entry. User ids are used for money movement; usernames are used in notifications.
 - `cycle_time`: days between turns (min 1).
 - `amount`: major units each payer gives the collector (min 1).
 
@@ -59,7 +59,8 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 ```json
 {
   "id": 1,
-  "member_ids": [4, 2, 1, 5, 3],
+  "member_ids": [3, 4, 1],
+  "member_usernames": ["bob", "joe", "zak"],
   "amount_minor": 1,
   "cycle_time_days": 5,
   "current_turn": 1,
@@ -76,7 +77,7 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 - Turn `i` is due at `created_at + i * cycle_time_days`.
 - The collector for turn `i` is `member_ids[i]`; every other member pays
   `amount` to the collector.
-- When every member has collected (`current_turn == len(ids)`), status →
+- When every member has collected (`current_turn == len(member_ids)`), status →
   `completed`.
 
 ## Run locally

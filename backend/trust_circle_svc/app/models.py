@@ -18,6 +18,7 @@ class Circle(base):
 
     id = Column(Integer, primary_key=True)
     member_ids = Column(JSON, nullable=False)
+    member_usernames = Column(JSON, nullable=False)
     amount_minor = Column(Integer, nullable=False)
     cycle_time_days = Column(Integer, nullable=False)
     current_turn = Column(Integer, nullable=False, default=0)
