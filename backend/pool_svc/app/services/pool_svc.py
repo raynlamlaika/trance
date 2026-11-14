@@ -291,7 +291,7 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
             require_active_wallet(from_wallet)
 
             if from_wallet.balance_minor < amount_minor:
-                raise HTTPException(409, "Insufficient wallet balance")
+                raise HTTPException(409, f"{from_wallet.username}: Insufficient wallet balance")
 
             from_wallet.balance_minor -= amount_minor
             to_wallet.balance_minor += amount_minor
@@ -341,5 +341,16 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
         wallet.total_withdrawal_queued -= wd.amount_minor
         wd.status = WithdrawalStatus.REJECTED
         db.flush()
+
+    username = wd.username or f"user_{wd.user_id}"
+    try:
+        notify_users([{
+            "user_id": str(wd.user_id),
+            "targetUsername": username,
+            "type": "WITHDRAWAL_REJECTED",
+            "message": f"Your withdrawal of ${wd.amount_minor / 100} has been rejected.",
+        }])
+    except Exception:
+        logger.exception("Failed to send withdrawal rejection notification")
 
     return WithdrawalOut.model_validate(wd)

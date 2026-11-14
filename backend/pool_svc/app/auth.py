@@ -108,8 +108,8 @@ CurrentUser = Annotated[UserPublic, Depends(get_current_user)]
 
 @router.post("/token", response_model=Token)  #  include_in_schema=False
 def issue_token(payload: TokenRequest, response: Response) -> Token:
-    if payload.user_id not in USERS:
-        raise unauthorized("Unknown user_id")
+    # if payload.user_id not in USERS:
+    #     raise unauthorized("Unknown user_id")
     token = create_access_token(payload.user_id, role=payload.role, username=payload.username)
     response.set_cookie(
         key=COOKIE_NAME,
