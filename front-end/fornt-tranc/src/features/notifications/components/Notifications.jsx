@@ -1,28 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import { Bell } from "lucide-react";
-// import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket"; 
+import { Link, useNavigate } from "react-router-dom";
 import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket";
-// ^ Adjust import path if needed
 
 export default function Notification() {
-  const { lastEvent, isConnected } = useWebSocketContext();
-  const [notifications, setNotifications] = useState([]);
+  // Grab the GLOBAL notifications array instead of making a local one
+  const { isConnected, notifications } = useWebSocketContext();
   const [isOpen, setIsOpen] = useState(false);
+  // const [isChecked, setIt] = useState(false);
   const dropdownRef = useRef(null);
+  const navigate = useNavigate();
 
-  // 1. Listen for live WebSocket messages
-  useEffect(() => {
-    if (lastEvent && lastEvent.id) {
-      setNotifications((prevList) => {
-        // Prevent duplicate notifications in React Strict Mode
-        const alreadyExists = prevList.some((notif) => notif.id === lastEvent.id);
-        if (alreadyExists) return prevList;
-        return [lastEvent, ...prevList];
-      });
-    }
-  }, [lastEvent]);
-
-  // Close dropdown if clicked outside
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -33,61 +21,75 @@ export default function Notification() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const handleNotificationClick = (notif) => {
+    setIsOpen(false);
+    // Deep linking: navigate to the specific link if provided by the backend
+    if (notif.link) {
+      navigate(notif.link);
+    } else {
+      navigate("/notifications");
+    }
+  };
+
   return (
     <div className="relative inline-block" ref={dropdownRef}>
-      {/* The Bell Button */}
       <button 
-        onClick={() => setIsOpen(!isOpen)} 
+        onClick={() => {
+          setIsOpen(!isOpen);
+          // setIt(true);
+        }
+        } 
         className="relative p-2 text-gray-400 hover:text-white transition-colors focus:outline-none"
       >
         <Bell size={24} />
-        {/* Unread Badge */}
-        {notifications.length > 0 && (
+        {notifications.length > 0&& (
           <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
             {notifications.length > 99 ? '99+' : notifications.length}
           </span>
         )}
       </button>
 
-      {/* The Dropdown Menu */}
       {isOpen && (
         <div className="absolute right-0 mt-2 w-80 bg-surface border border-border rounded-lg shadow-xl z-50 overflow-hidden text-left">
-          {/* Header */}
           <div className="flex justify-between items-center px-4 py-3 border-b border-border bg-background/50">
             <span className="font-semibold text-white">Notifications</span>
             <div className="flex items-center gap-2">
               <span className={`h-2 w-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></span>
-              <span className="text-xs text-gray-400">
-                {isConnected ? "Live" : "Offline"}
-              </span>
+              {
+                console.log("is connected", isConnected)
+              }
+              <span className="text-xs text-gray-400">{isConnected ? "Live" : "Offliiiiine"}</span>
             </div>
           </div>
 
-          {/* Notification List */}
           <ul className="max-h-[350px] overflow-y-auto m-0 p-0 list-none">
             {notifications.length === 0 ? (
               <li className="px-6 py-8 text-center text-gray-400 text-sm">
                 No new notifications
               </li>
             ) : (
-              notifications.map((notif) => (
-                <li key={notif.id} className="p-4 border-b border-border/50 hover:bg-white/5 transition-colors">
-                  <div className="font-medium text-sm text-white">
-                    {notif.title}
-                  </div>
-                  <div className="text-xs text-gray-400 mt-1 line-clamp-2">
-                    {notif.body}
-                  </div>
+              notifications.slice(0, 4).map((notif) => (
+                <li 
+                  key={notif.id} 
+                  onClick={() => handleNotificationClick(notif)}
+                  className="p-4 border-b border-border/50 hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  <div className="font-medium text-sm text-white">{notif.title}</div>
+                  <div className="text-xs text-gray-400 mt-1 line-clamp-2">{notif.body}</div>
                 </li>
               ))
             )}
           </ul>
           
-          {/* Footer Link to full page */}
           <div className="p-2 border-t border-border bg-background/50 text-center">
-             <a href="/notifications" className="text-xs text-primary hover:text-primary/80 transition-colors">
+             {/* Uses Link instead of <a> to prevent full page reload */}
+             <Link 
+               to="/notifications" 
+               onClick={() => setIsOpen(false)}
+               className="text-xs text-primary hover:text-primary/80 transition-colors block w-full py-1"
+             >
                View all history
-             </a>
+             </Link>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { createHash, randomInt } from 'node:crypto';
 import { generateAccessToken, generateRefreshToken } from '../controllers/auth.controller.js';
 import nodemailer from 'nodemailer';
+import * as crypto from 'node:crypto';
 
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
@@ -369,4 +370,50 @@ export async function functionimplemetation(req, res) {
             error: 'Internal server error'
         });
     }
+}
+
+
+async function Setupverification(email) {
+  const reqToken = crypto.randomBytes(32).toString('hex');
+  const hashedToken = crypto.createHash('sha256').update(reqToken).digest('hex');
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+  try{
+      const user = await prisma.users.findUnique({
+        where: { email }
+      });
+
+      if (!user) {
+        throw new Error('User not found');
+      }
+
+      await prisma.email_verification_codes.create({
+        data: {
+          user_id: user.id,
+          code_hash: hashedToken,
+          expires_at: expiresAt
+        }
+      });
+      sendVerificationEmail(email, reqToken);
+
+  }
+  catch(err){
+    console.error('Error sending verification code:', err);
+    return res.status(400).json({ error: 'Failed to send verification code' });
+  }
+}
+export async function forgotPassword(data) {
+  try {
+    const email = String(data?.email ?? '').trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error('Invalid email address');
+    }
+
+    await Setupverification(email);
+
+    return { message: 'Verification code sent' };
+  } catch (error) {
+    console.error('Error in forgotPassword:', error);
+    throw error;
+  }
 }

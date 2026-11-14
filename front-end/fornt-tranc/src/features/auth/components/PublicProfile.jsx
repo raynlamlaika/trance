@@ -26,6 +26,9 @@ export function getPublicProfile(username) {
     });
 }
 
+
+
+
 export default function PublicProfile() {
   const { username } = useParams();
   const [profile, setProfile] = useState(null);
