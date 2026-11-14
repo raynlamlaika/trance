@@ -143,6 +143,7 @@ class WithdrawalOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     user_id: int
+    username: Optional[str] = None
     amount_minor: int
     status: str
     created_at: datetime
@@ -155,6 +156,8 @@ class WithdrawalOut(BaseModel):
 class PoolTransactionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
+    user_id: Optional[int] = None
+    username: Optional[str] = None
     type: str
     amount_minor: int
     reference_id: Optional[UUID] = None

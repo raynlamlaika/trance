@@ -6,6 +6,10 @@ from app.deps import get_current_admin_user, User
 from app.schemas import PoolTransactionOut, WithdrawalOut, WalletBalance
 from app.models import WalletStatus
 from app.services import pool_svc, queued_w, get_history_svc, money
+from app.services.internal_req_svc import notify_users
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
@@ -59,9 +63,19 @@ def freeze_wallet(
     wallets = money.ensure_wallets(db, id)
     if not wallets:
         raise HTTPException(404, "Wallet not found")
-    wallets[0].status = WalletStatus.FROZEN
+    wallets[user_id].status = WalletStatus.FROZEN
     db.commit()
-    return WalletBalance.model_validate(wallets[0])
+    username = wallets[user_id].username or f"user_{user_id}"
+    try:
+        notify_users([{
+            "user_id": str(user_id),
+            "targetUsername": username,
+            "type": "WALLET_FROZEN",
+            "message": "Your wallet has been frozen.",
+        }])
+    except Exception:
+        logger.exception("Failed to send freeze notification")
+    return WalletBalance.model_validate(wallets[user_id])
 
 
 @router.post("/wallets/{user_id}/unfreeze", response_model=WalletBalance)
@@ -74,6 +88,16 @@ def unfreeze_wallet(
     wallets = money.ensure_wallets(db, id)
     if not wallets:
         raise HTTPException(404, "Wallet not found")
-    wallets[0].status = WalletStatus.ACTIVE
+    wallets[user_id].status = WalletStatus.ACTIVE
     db.commit()
-    return WalletBalance.model_validate(wallets[0])
+    username = wallets[user_id].username or f"user_{user_id}"
+    try:
+        notify_users([{
+            "user_id": str(user_id),
+            "targetUsername": username,
+            "type": "WALLET_UNFROZEN",
+            "message": "Your wallet has been unfrozen.",
+        }])
+    except Exception:
+        logger.exception("Failed to send unfreeze notification")
+    return WalletBalance.model_validate(wallets[user_id])

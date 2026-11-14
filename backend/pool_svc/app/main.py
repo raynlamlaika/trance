@@ -18,7 +18,8 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
-is_dev = settings.IS_DEV == "dev"
+# is_dev = settings.IS_DEV == "dev"
+is_dev = True
 
 app = FastAPI(
     title         = "Pool Service",
