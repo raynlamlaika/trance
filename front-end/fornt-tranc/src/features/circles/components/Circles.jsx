@@ -1,0 +1,71 @@
+import { Fragment } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Plus, LogIn, Inbox, Users, BookOpen } from "lucide-react";
+
+const tabs = [
+  {name: "About", path: "about", icon: BookOpen },
+  { name: "Create", path: "create", icon: Plus },
+  { name: "Join", path: "join", icon: LogIn },
+  { name: "Requests", path: "requests", icon: Inbox },
+  { name: "Circles", path: "circles", icon: Users },
+];
+
+export default function Circles() {
+  const { pathname } = useLocation();
+  const activeIndex = tabs.findIndex((t) => pathname.endsWith(`/${t.path}`));
+
+  return (
+    <div className="flex min-h-full flex-col p-4 md:p-8 md:pb-4">
+      {/* Tab strip */}
+      <div
+        role="tablist"
+        className="flex items-end rounded-t-xl bg-[#06080e] pt-2 px-2"
+      >
+        {tabs.map((tab, i) => {
+          const isActive = i === activeIndex;
+          const isLast = i === tabs.length - 1;
+          // no separator next to the active tab (Chrome behavior)
+          const hideSep = isActive || i + 1 === activeIndex;
+
+          return (
+            <Fragment key={tab.path}>
+              <NavLink
+                to={tab.path}
+                role="tab"
+                aria-selected={isActive}
+                className={`peer relative flex min-w-0 flex-1 basis-0 items-center gap-2 px-3 text-[13px] transition-colors ${                  isActive
+                    ? "z-10 h-9 rounded-t-xl bg-surface text-white"
+                    : "mb-1 h-7 rounded-lg text-gray-400 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {isActive && (
+                  <>
+                    {/* concave corners */}
+                    <span className="absolute bottom-0 -left-2 h-2 w-2 bg-surface [mask-image:radial-gradient(circle_at_0_0,transparent_8px,#000_8px)]" />
+                    <span className="absolute bottom-0 -right-2 h-2 w-2 bg-surface [mask-image:radial-gradient(circle_at_100%_0,transparent_8px,#000_8px)]" />
+                  </>
+                )}
+                <tab.icon size={14} className="shrink-0" />
+                <span className="truncate">{tab.name}</span>
+              </NavLink>
+
+              {!isLast && (
+                <span
+                  aria-hidden
+                  className={`h-4 w-px shrink-0 self-center bg-white/25 transition-opacity peer-hover:opacity-0 [&:has(+a:hover)]:opacity-0 ${
+                    hideSep ? "opacity-0" : ""
+                  }`}
+                />
+              )}
+            </Fragment>
+          );
+        })}
+      </div>
+
+      {/* Panel: same bg as the active tab */}
+      <div className="flex-1 rounded-b-xl bg-surface p-6">
+        <Outlet />
+      </div>
+    </div>
+  );
+}
