@@ -8,14 +8,21 @@ import httpx
 from app.config import settings
 from app.services.notify_svc import notify_users
 
-_NOTIFY_USERNAME = lambda user_id: f"user_{user_id}" # temporary
+_NOTIFY_USERNAME = lambda user_id: f"user_{user_id}"  # fallback
+
+
+def _get_username(user_id: int, id_to_username: dict[int, str] | None = None) -> str:
+    if id_to_username:
+        return id_to_username.get(user_id, _NOTIFY_USERNAME(user_id))
+    return _NOTIFY_USERNAME(user_id)
 
 
 def _payer_payload(user_id: int, circle_id: int, amount_major: int,
-                   turn: int, collector_id: int) -> dict:
+                   turn: int, collector_id: int,
+                   id_to_username: dict[int, str] | None = None) -> dict:
     return {
         "user_id": str(user_id),
-        "targetUsername": _NOTIFY_USERNAME(user_id),
+        "targetUsername": _get_username(user_id, id_to_username),
         "type": "CIRCLE_PAYMENT",
         "message": f"You paid ${amount_major} to circle {circle_id} "
                    f"(turn {turn}) to collector {collector_id}.",
@@ -23,31 +30,44 @@ def _payer_payload(user_id: int, circle_id: int, amount_major: int,
 
 
 def _collector_payload(user_id: int, circle_id: int, amount_major: int,
-                       turn: int, payer_count: int) -> dict:
+                       turn: int, payer_count: int,
+                       id_to_username: dict[int, str] | None = None) -> dict:
     return {
         "user_id": str(user_id),
-        "targetUsername": _NOTIFY_USERNAME(user_id),
+        "targetUsername": _get_username(user_id, id_to_username),
         "type": "CIRCLE_COLLECTION",
         "message": f"You collected ${amount_major} from circle {circle_id} "
                    f"(turn {turn}) from {payer_count} payers.",
     }
 
 
-def _pause_payload(user_id: int, circle_id: int, reason: str) -> dict:
+def _pause_payload(user_id: int, circle_id: int, reason: str,
+                   id_to_username: dict[int, str] | None = None) -> dict:
     return {
         "user_id": str(user_id),
-        "targetUsername": _NOTIFY_USERNAME(user_id),
+        "targetUsername": _get_username(user_id, id_to_username),
         "type": "CIRCLE_PAUSED",
         "message": f"Circle {circle_id} is paused: {reason}.",
     }
 
 
-def create_circle(db: Session, circle_id: int, member_ids: list[int], amount_minor: int,
+def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: int,
                   cycle_time_days: int, idempotency_key=None) -> CircleOut:
+
+    # Parse data: [{"3": "bob"}, {"4": "joe"}] -> member_ids + member_usernames
+    member_ids: list[int] = []
+    member_usernames: list[str] = []
+    for entry in data:
+        user_id_str, username = next(iter(entry.items()))
+        member_ids.append(int(user_id_str))
+        member_usernames.append(username)
+
+    id_to_username = dict(zip(member_ids, member_usernames))
 
     circle = Circle(
         id=circle_id,
         member_ids=member_ids,
+        member_usernames=member_usernames,
         amount_minor=amount_minor,
         cycle_time_days=cycle_time_days,
         current_turn=0,
@@ -59,14 +79,14 @@ def create_circle(db: Session, circle_id: int, member_ids: list[int], amount_min
     db.refresh(circle)
 
     # Run turn 0 immediately (day 0 per spec)
-    run_turn(db, circle)
+    run_turn(db, circle, id_to_username=id_to_username)
 
     db.commit()
     db.refresh(circle)
     return CircleOut.model_validate(circle)
 
 
-def run_turn(db: Session, circle: Circle) -> CircleRunResult:
+def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None = None) -> CircleRunResult:
     """Process the current turn: every member except the collector pays `amount` to the collector."""
     if circle.status != CircleStatus.ACTIVE:
         raise HTTPException(409, f"Circle is {circle.status}")
@@ -78,7 +98,7 @@ def run_turn(db: Session, circle: Circle) -> CircleRunResult:
     collector_id = members[circle.current_turn]
     payers = [m for m in members if m != collector_id]
     amount_major = circle.amount_minor
-    amount_minor = amount_major * 100 
+    amount_minor = amount_major * 100
     now = datetime.utcnow()
 
     try:
@@ -93,19 +113,20 @@ def run_turn(db: Session, circle: Circle) -> CircleRunResult:
         if exc.status_code < 500:
             # pool_svc returned a client error (insufficient balance, frozen wallet, ...)
             # Pause the circle and include pool_svc's message in the pause reason.
-            _pause_circle(db, circle, f"pool_svc transfer failed (turn {circle.current_turn}): {exc.detail}")
+            _pause_circle(db, circle, f"pool_svc transfer failed (turn {circle.current_turn}): {exc.detail}",
+                          id_to_username=id_to_username)
             db.commit()
         raise
     except Exception as exc:
-        _pause_circle(db, circle, f"unexpected error: {exc}")
+        _pause_circle(db, circle, f"unexpected error: {exc}", id_to_username=id_to_username)
         db.commit()
         raise HTTPException(500, f"Circle turn failed: {exc}")
 
     # Success: notify payers and collector
     payloads = [_payer_payload(p, circle.id, amount_major,
-                               circle.current_turn, collector_id) for p in payers]
+                               circle.current_turn, collector_id, id_to_username=id_to_username) for p in payers]
     payloads.append(_collector_payload(collector_id, circle.id, amount_major,
-                                       circle.current_turn, len(payers)))
+                                       circle.current_turn, len(payers), id_to_username=id_to_username))
     notify_users(payloads)
 
     circle.last_turn_at = now
@@ -126,7 +147,8 @@ def run_turn(db: Session, circle: Circle) -> CircleRunResult:
     )
 
 
-def _pause_circle(db: Session, circle: Circle, reason: str) -> None:
+def _pause_circle(db: Session, circle: Circle, reason: str,
+                  id_to_username: dict[int, str] | None = None) -> None:
     """Pause a circle and notify all members."""
     now = datetime.utcnow()
     circle.status = CircleStatus.PAUSED
@@ -134,7 +156,8 @@ def _pause_circle(db: Session, circle: Circle, reason: str) -> None:
     circle.paused_at = now
     db.flush()
 
-    payloads = [_pause_payload(mid, circle.id, reason) for mid in circle.member_ids]
+    payloads = [_pause_payload(mid, circle.id, reason, id_to_username=id_to_username)
+                for mid in circle.member_ids]
     notify_users(payloads)
 
 
@@ -152,10 +175,12 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     circle.resumed_at = now
     # circle.last_turn_at = now
 
+    id_to_username = dict(zip(circle.member_ids, circle.member_usernames or []))
+
     db.flush()
 
     # Run the due turn immediately
-    run_turn(db, circle)
+    run_turn(db, circle, id_to_username=id_to_username)
     db.commit()
     db.refresh(circle)
     return circle
@@ -190,12 +215,12 @@ def run_due_circles(db: Session):
     results = []
     for circle in circles:
         # Day calc based on last_turn_at if set, otherwise created_at
-        # base = circle.last_turn_at or circle.created_at
-        # due_at = base + timedelta(days=circle.cycle_time_days)
-        due_at = circle.last_turn_at + timedelta(days=circle.cycle_time_days)
+        base = circle.last_turn_at or circle.created_at
+        due_at = base + timedelta(days=circle.cycle_time_days)
         if now >= due_at:
+            id_to_username = dict(zip(circle.member_ids, circle.member_usernames or []))
             try:
-                result = run_turn(db, circle)
+                result = run_turn(db, circle, id_to_username=id_to_username)
                 results.append(result)
             except HTTPException as exc:
                 if exc.status_code < 500:

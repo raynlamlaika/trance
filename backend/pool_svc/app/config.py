@@ -8,7 +8,7 @@ class Settings:
     JWT_ALGO: str = os.environ.get("JWT_ALGO", "HS256")
     SERVICE_NAME: str = os.environ.get("SERVICE_NAME", "pool-svc")
     IS_DEV: str = os.environ.get("IS_DEV", "prod")
-    NOTIFY_BASE_URL: str = os.environ.get("NOTIFY_BASE_URL", "http://localhost:8001")
+    NOTIFY_BASE_URL: str = os.environ.get("NOTIFY_BASE_URL", "http://localhost:8002")
 
 
 settings = Settings()
