@@ -9,6 +9,7 @@ import LoginForm from "./pages/Login";
 import RegisterForm from "./pages/Register";
 import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
+import ForgetPass from "./pages/ForgetPass";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import Notification from "./features/notifications/components/Notifications";
 import PublicProfilePage from "./pages/PublicProfilePage";
@@ -22,6 +23,7 @@ export default function App() {
           <Routes>
             <Route element={<GlobalLayout />}>
               {/* Public Routes */}
+              <Route path="/forgot-password" element={<ForgetPass />} />  
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginForm />} />
               <Route path="/register" element={<RegisterForm />} />

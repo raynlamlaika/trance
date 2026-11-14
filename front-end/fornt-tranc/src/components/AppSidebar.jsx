@@ -68,7 +68,8 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
         }`}
       >
         <div className="flex flex-col shrink-0">
-          <div className="p-6 border-b border-border flex items-center justify-between">
+          {/* Changed padding and added h-16 to perfectly match the GlobalLayout header */}
+          <div className="px-6 h-16 border-b border-border flex items-center justify-between">
             <h1 className="text-xl font-bold text-white tracking-wider">
               <span className="text-primary">Micro</span>Lend
             </h1>

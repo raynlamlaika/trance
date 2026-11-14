@@ -39,20 +39,24 @@ export default function GlobalLayout() {
         </header>
 
         {/* Desktop Header (hidden on mobile) */}
-        <header className="hidden md:flex items-center justify-end p-4 border-b border-border bg-surface shrink-0 h-[73px]">
+                {/* Desktop Header (hidden on mobile) */}
+
+        {/* Desktop Header (hidden on mobile) */}
+        {/* Removed the fixed h-[73px] and changed p-6 to match the sidebar's border box */}
+       {/* Desktop Header (hidden on mobile) */}
+        {/* Set fixed height h-16 and adjusted padding to py-0 px-6 to center items vertically */}
+       {/* Desktop Header (hidden on mobile) */}
+        {/* Set fixed height h-16 and adjusted padding to py-0 px-6 to center items vertically */}
+        <header className="hidden md:flex items-center justify-end px-6 h-16 border-b border-border bg-surface shrink-0">
           
           <div className="flex items-center gap-4">
-            {/* Always render during testing */}
+            {/* Notification Bell */}
             <Notification />
             
-            {/* Dynamic User Avatar - uses "?" to prevent crashes if user is null */}
-            <div className="h-8 w-8 rounded-full bg-primary/20 border border-primary flex items-center justify-center text-primary font-bold text-xs uppercase">
-              {user?.username ? user.username.charAt(0) : "U"}
-            </div>
+            {/* Removed the user avatar completely */}
           </div>
           
         </header>
-
         {/* Scrollable Page Content */}
         <div className="flex-1 overflow-y-auto">
           <Outlet />

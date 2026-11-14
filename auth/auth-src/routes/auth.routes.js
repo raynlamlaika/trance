@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate } from '../middleware/validate.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate, middelewareFP  } from '../middleware/validate.js';
+import { authenticate} from '../middleware/authenticate.js';
 import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode } from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
-import { getPublicProfile } from '../services/auth.service.public.js';
+import { forgotPassword } from '../controllers/auth.controller.js';
+import { getPublicProfile} from '../services/auth.service.public.js';
 import passport from '../lib/passport.js';
 
 const authRoutes = Router();
@@ -37,8 +38,10 @@ authRoutes.delete('/users/me', authenticate, deleteMe);
 
 authRoutes.get('/users/:username', getPublicProfile); // Add this line to handle fetching public profile by username
 
-
-
+// forget password routes send link to email and reset password with token
+// POST /auth/password/forgot
+authRoutes.post('/password/forgot',middelewareFP, forgotPassword); // Implement middlewareFunction to handle the request
+// POST /auth/password/reset
 // requiest for handging rolem
 
 
@@ -61,6 +64,13 @@ authRoutes.get(
 );
 
 
+// 2FA routes to add
+// POST	/auth/2fa/setup	Generate secret and QR code
+// POST	/auth/2fa/verify-setup	Verify OTP and activate 2FA
+// POST	/auth/2fa/verify	Verify OTP during login
+// POST	/auth/2fa/disable	Disable 2FA
+// POST	/auth/2fa/backup-codes	Regenerate backup codes
+// POST	/auth/2fa/backup-verify	Authenticate using a backup code
 
 //email routes
 // authRoutes.post('/email/verify', verifyEmail);

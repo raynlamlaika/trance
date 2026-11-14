@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+// import { Switch } from "@/components/ui/switch"
 
 import {
   Card,
@@ -207,6 +208,10 @@ export function PutInformation({ info, setInfo }) {
               />
           </div>
         </div>
+      </div>
+      <div>
+        activate the tow factor authentication
+          {/* <Switch /> */}
       </div>
       </CardContent>
     </Card>

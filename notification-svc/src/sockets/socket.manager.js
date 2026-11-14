@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
 import prisma from '../db/client.js';
 
-export const activeSockets = new Map();
+// Now stores a Set of connections per user
+export const activeSockets = new Map(); 
 
 export default async function socketRoutes(fastify, options) {
   fastify.get('/ws', { websocket: true }, async (connection, req) => {
@@ -12,16 +13,18 @@ export default async function socketRoutes(fastify, options) {
       connection.close(1008, 'Token required');
       return;
     }
-    
+     
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const userId = String(decoded.id || decoded.username).trim();
       
-      // FIX 1: Use connection.socket instead of the undefined "socket" variable
-      activeSockets.set(userId, connection);
+      // --- FIX 1: Initialize a Set if it's their first tab, then add this connection ---
+      if (!activeSockets.has(userId)) {
+        activeSockets.set(userId, new Set());
+      }
+      activeSockets.get(userId).add(connection);
       
-      // FIX 2: Fixed the typo "szie" to "size"
-      fastify.log.info(`User ${userId} connected. Online: ${activeSockets.size}`);
+      fastify.log.info(`User ${userId} connected a tab. Total unique online users: ${activeSockets.size}`);
       
       const dbSession = await prisma.websocketSession.create({
         data: { userId }
@@ -34,24 +37,32 @@ export default async function socketRoutes(fastify, options) {
             connection.send(JSON.stringify({ type: 'PONG' }));
           }
         } catch (err) {
-          // just ignore invalid JSON
         }
       });
       
       connection.on('close', async () => {
-        activeSockets.delete(userId);
-        fastify.log.info(`User ${userId} disconnected. Online: ${activeSockets.size}`);
+        // --- FIX 2: Only remove this specific tab. ---
+        const userSockets = activeSockets.get(userId);
+        if (userSockets) {
+          userSockets.delete(connection);
+          
+          // --- FIX 3: If it's their very last tab, clean up the Map and update Prisma ---
+          if (userSockets.size === 0) {
+            activeSockets.delete(userId);
+            fastify.log.info(`User ${userId} fully disconnected. Online: ${activeSockets.size}`);
 
-        await prisma.websocketSession.update({
-          where: { id: dbSession.id },
-          data: { disconnectedAt: new Date() }
-        });
+            await prisma.websocketSession.update({
+              where: { id: dbSession.id },
+              data: { disconnectedAt: new Date() }
+            });
+          }
+        }
       });
       
     } catch (error) {
       fastify.log.warn(`Rejected: ${error.message}`);
       // Use connection.socket.close if connection.close throws an error
-      if(connection.close) {
+      if (connection.close) {
           connection.close(1008, 'Unauthorized');
       } else {
           connection.socket.close(1008, 'Unauthorized');
