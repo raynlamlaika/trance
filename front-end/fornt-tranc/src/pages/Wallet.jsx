@@ -24,19 +24,28 @@ export function TokenForm() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+
+
   const getToken = async (payload) => {
-    try {
-      const res = await request("/token", {
-        method: "POST",
-        body: payload,
-      });
-      setToken(res);
-      return res;
-    } catch (err) {
-      setError(err?.message || "Request failed");
-      throw err;
-    }
-  };
+  try {
+    const params = new URLSearchParams();
+    params.set("user_id", Number(payload.user_id));
+    params.set("role", payload.role);
+    params.set("username", payload.username);
+
+    const res = await request(`/token?${params.toString()}`, {
+      method: "POST",
+    });
+
+    setToken(res);
+    // setAuth({
+    //   // Add your auth state properties here
+    // });
+  } catch (error) {
+    console.error("Failed to fetch token:", error);
+  }
+};
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -142,12 +151,10 @@ export default function Wallet() {
     setLoading(true);
     setError(null);
     try {
-    // console.log("waiting...")
       const [balanceData, txData] = await Promise.all([
         getWalletBalance(),
         getWalletTransactions(page * PAGE_SIZE, PAGE_SIZE, typeFilter, sortDir),
       ]);
-    //   console.log("end waiting")
       setBalance(balanceData);
       setTransactions(txData);
     } catch (err) {
@@ -164,14 +171,11 @@ export default function Wallet() {
       setLoading(true);
       setError(null);
       try {
-        // console.log("inside useEffect waiting...")
         const [balanceData, txData] = await Promise.all([
           getWalletBalance(),
           getWalletTransactions(page * PAGE_SIZE, PAGE_SIZE, typeFilter, sortDir),
         ]);
-        // console.log("inside useEfect end waiting")
         if (!cancelled) {
-            // console.log(`inside useEfect end waiting (canceled : ${cancelled})`)
           setBalance(balanceData);
           setTransactions(txData);
         }
@@ -193,30 +197,9 @@ export default function Wallet() {
 
   const isFrozen = balance?.status === "FROZEN";
 
-//=================================================
-
-
-
-  // const getToken = async () => {
-  //   const res = await request("/token", {
-  //     method: "Post",
-  //     body: { user_id: "0", role: "user", username: "user0" },
-  //   });
-  //   res.catch(() => ({}));
-  // };
-//==================================
   return (
     <>
     <TokenForm />
-    {/* ==================================== */}
-      {/* <div className="flex justify-end p-4 sm:p-6 lg:p-10">
-        <button
-          className="text-lg text-white hover:text-yellow-300 sm:text-2xl"
-          onClick={getToken}>
-          Get Token
-        </button>
-      </div> */}
-      {/* ///////////////////////////////////////// */}
       <div className="flex flex-col gap-4 px-3 pb-6 sm:px-6 lg:px-10">
         {isFrozen && (
           <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 flex items-start gap-3">

@@ -159,18 +159,19 @@ export default function AdminPool() {
       )}
 
       {activeTab === "queued" && (
+        <>
         <SettleQueuedWithdrawals
           settling={settling}
           loading={loading}
           onSettle={handleSettle}
         />
-      ) && (
         <QueuedWithdrawals
           loading={loading}
           error={error}
           queued={queued}
           onReject={handleReject}
         />
+        </>
       )}
     </div>
   </>
