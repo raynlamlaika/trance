@@ -86,6 +86,9 @@ export function AuthBlock({ onCreateAccount, onSignIn }) {
           >
             Create an Account
           </Button>
+          <div className="font-sm text-slate-500 text-muted text-center">
+            <a href="/forgot-password">Forgot your password?</a>
+          </div>
         </div>
       </div>
     </div>
