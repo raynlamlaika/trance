@@ -117,24 +117,33 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
           })}
         </nav>
 
-        <div className="p-4 border-t border-border shrink-0">
-          <div className="flex items-center justify-between px-2">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-full bg-primary/20 flex items-center justify-center text-primary">
-                <User size={18} />
+              <div className="p-4 border-t border-border shrink-0">
+                  <div className="flex items-center justify-between px-2">
+                    <div className="flex items-center gap-3">
+                      <button
+                  onClick={() => {
+                    setIsOpen(false);
+                    navigate("/profile");
+                  }}
+                  
+                >
+                      <div className="h-9 w-9 rounded-full bg-primary/20 flex items-center justify-center text-primary">
+                        <User size={18} />
+                      </div>
+                </button>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium text-white capitalize">{userRole}</span>
+                  {!isVisitor && <span className="text-xs text-gray-500">Settings</span>}
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-white capitalize">{userRole}</span>
-                {!isVisitor && <span className="text-xs text-gray-500">Settings</span>}
-              </div>
+              
+              {!isVisitor && (
+                <button onClick={handleLogout} className="text-gray-500 hover:text-white transition-colors" title="Logout">
+                  <LogOut size={18} />
+                </button>
+              )}
             </div>
-            
-            {!isVisitor && (
-              <button onClick={handleLogout} className="text-gray-500 hover:text-white transition-colors" title="Logout">
-                <LogOut size={18} />
-              </button>
-            )}
-          </div>
+
         </div>
       </aside>
     </>
