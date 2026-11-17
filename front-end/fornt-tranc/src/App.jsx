@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider } from "./features/auth/hooks/useAuth";
 import { WebSocketProvider } from "./features/notifications/hooks/useWebSocket";
@@ -9,6 +9,8 @@ import LoginForm from "./pages/Login";
 import RegisterForm from "./pages/Register";
 import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
+import Wallet from "./pages/Wallet";
+import Pool from "./pages/Pool";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import NotificationDetails from "./features/notifications/components/NotificationDetails";
 import Circles from "./features/circles/components/Circles";
@@ -16,11 +18,9 @@ import CreateCircle from "./features/circles/components/CreateCircle";
 import JoinCircle from "./features/circles/components/JoinCircle";
 import CircleRequests from "./features/circles/components/CircleRequests";
 import MyCircles from "./features/circles/components/MyCircles";
-import { Navigate } from "react-router-dom";
 import About from "./features/circles/components/About";
 
-import Wallet from "./pages/Wallet"
-import Pool from "./pages/Pool"
+const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
 
 export default function App() {
   return (
@@ -29,83 +29,41 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route element={<GlobalLayout />}>
-              {/* Public Routes */}
+              {/* Public routes */}
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginForm />} />
               <Route path="/register" element={<RegisterForm />} />
-              {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */}
 
               <Route element={<ProtectedRoute />}>
+                {/* Shared routes */}
                 <Route path="/profile" element={<ProfilePage />} />
-
-                {/* Shared / Dynamic Routes */}
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/notifications" element={<NotificationDetails />} />
-                <Route
-                  path="/analytics"
-                  element={
-                    <div className="p-8 text-white">
-                      Analytics Component
-                    </div>
-                  }
-                />
+                <Route path="/analytics" element={placeholder("Analytics Component")} />
 
-                {/* Member Specific Routes */}
+                {/* Member routes */}
                 <Route path="/circles" element={<Circles />}>
                   <Route index element={<Navigate to="create" replace />} />
                   <Route path="create" element={<CreateCircle />} />
                   <Route path="join" element={<JoinCircle />} />
                   <Route path="requests" element={<CircleRequests />} />
                   <Route path="circles" element={<MyCircles />} />
-                  <Route path="about" element={ <About />} />
+                  <Route path="about" element={<About />} />
                 </Route>
-                <Route
-                  path="/wallet"
-                  element={
-                    <div className="p-8 text-white">
-                      Wallet Component
-                    </div>
-                  }
-                />
-                <Route
-                  path="/pool"
-                  element={
-                    <div className="p-8 text-white">
-                      Pool Component
-                    </div>
-                  }
-                />
-                <Route
-                  path="/loans"
-                  element={
-                    <div className="p-8 text-white">
-                      Loans Component
-                    </div>
-                  }
-                />
+                <Route path="/wallet" element={<Wallet />} />
+                <Route path="/pool" element={<Pool />} />
+                <Route path="/loans" element={placeholder("Loans Component")} />
 
-            {/* Public Routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<Login />} />
-            
-            {/* Shared / Dynamic Routes */}
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/notifications" element={<div className="p-8 text-white">Notifications Component</div>} />
-            <Route path="/analytics" element={<div className="p-8 text-white">Analytics Component</div>} />
-            
-            {/* Member Specific Routes */}
-            <Route path="/wallet" element={<Wallet />} />
-            <Route path="/pool" element={<Pool />} />
-            <Route path="/loans" element={<div className="p-8 text-white">Loans Component</div>} />
-            
-            {/* Admin Specific Routes */}
-            <Route path="/review" element={<div className="p-8 text-white">Review Queue Component</div>} />
-            <Route path="/admin/users" element={<div className="p-8 text-white">Manage Users Component</div>} />
-            <Route path="/admin/policies" element={<div className="p-8 text-white">Loan Policies Component</div>} />
-            <Route path="/admin/time" element={<div className="p-8 text-white">Demo Clock Component</div>} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+                {/* Admin routes */}
+                <Route path="/review" element={placeholder("Review Queue Component")} />
+                <Route path="/admin/users" element={placeholder("Manage Users Component")} />
+                <Route path="/admin/policies" element={placeholder("Loan Policies Component")} />
+                <Route path="/admin/time" element={placeholder("Demo Clock Component")} />
+              </Route>
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </WebSocketProvider>
     </AuthProvider>
   );
 }
