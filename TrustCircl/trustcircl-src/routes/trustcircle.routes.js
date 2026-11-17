@@ -1,22 +1,27 @@
 import { Router } from 'express';
-
+import {
+  createTrustCircle,
+  joinTrustCircle,
+  leaveTrustCircle,
+  inviteToTrustCircle,
+  getTrustCircleMembers,
+  getTrustCircleMemberDetails,
+  closeTrustCircle
+} from '../controllers/trustcircle.controlers.js';
+import {
+  authenticateToken,
+  isContributor,
+  validateTrustCircle
+} from '../middleware/trustcircle.middleware.js';
 
 const trustCircleRoutes = Router();
 
-
-// trust creation
-trustCircleRoutes.post('/create' , Midelware1, Midelware2, createTrustCircle);
-// trust join
-trustCircleRoutes.post('/:id/join', Midelware1, Midelware2, joinTrustCircle);
-// trust leave
-trustCircleRoutes.post('/:id/leave', Midelware1, Midelware2, leaveTrustCircle);
-// trust invite
-trustCircleRoutes.post('/:id/invite', Midelware1, Midelware2, inviteToTrustCircle);
-// trust members
-trustCircleRoutes.get('/:id/members', Midelware1, Midelware2, getTrustCircleMembers);
-// trust member details
-trustCircleRoutes.get('/:id/members/:memberId', Midelware1, Midelware2, getTrustCircleMemberDetails);
-//PATCH CLOSE trust
-trustCircleRoutes.patch('/:id/close', Midelware1, Midelware2, closeTrustCircle);
+trustCircleRoutes.post('/create', authenticateToken, isContributor, validateTrustCircle, createTrustCircle);
+trustCircleRoutes.post('/:id/join', authenticateToken, isContributor, joinTrustCircle);
+trustCircleRoutes.post('/:id/leave', authenticateToken, isContributor, leaveTrustCircle);
+trustCircleRoutes.post('/:id/invite', authenticateToken, isContributor, inviteToTrustCircle);
+trustCircleRoutes.get('/:id/members', authenticateToken, isContributor, getTrustCircleMembers);
+trustCircleRoutes.get('/:id/members/:memberId', authenticateToken, isContributor, getTrustCircleMemberDetails);
+trustCircleRoutes.patch('/:id/close', authenticateToken, isContributor, closeTrustCircle);
 
 export default trustCircleRoutes;

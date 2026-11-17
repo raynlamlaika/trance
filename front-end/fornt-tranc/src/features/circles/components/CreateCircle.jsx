@@ -5,6 +5,7 @@ import { Check, CircleAlert, CircleCheck, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import Dropdown from "./Dropdown";
 import NumberInput from "./NumberInput";
 import TermsView from "./TermsView";
@@ -97,6 +98,7 @@ function FormField({ id, label, hint, error, children }) {
 }
 
 export default function CreateCircle() {
+  const { accessToken } = useAuth();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -127,21 +129,51 @@ export default function CreateCircle() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     const result = circleSchema.safeParse(values);
     if (!result.success) {
       setErrors(firstMessages(result.error));
       return;
     }
 
+    const token = accessToken || "";
+    if (!token) {
+      toast.error("You are not logged in.");
+      return;
+    }
+
     setSubmitting(true);
     setStatus(null);
+
     try {
-      const { id } = await fakeCreateCircle(result.data); // TODO: real API call
-      setStatus({ type: "success", id });
+      const payload = {
+        name: result.data.name,
+        description: `Circle: ${result.data.name} | ${result.data.amount} MAD / ${result.data.period}`,
+      };
+
+      const res = await fetch("http://localhost:8080/trustcircle/create", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to create circle");
+      }
+
+      setStatus({ type: "success", id: data.id || "CREATED" });
       setValues(initial);
       setErrors({});
-    } catch {
-      setStatus({ type: "error", message: "Could not create the circle. Try again." });
+    } catch (error) {
+      console.error(error);
+      setStatus({ type: "error", message: error.message || "Could not create the circle." });
+      toast.error(error.message || "Failed to create circle.");
     } finally {
       setSubmitting(false);
     }
