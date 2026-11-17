@@ -41,3 +41,8 @@ def get_current_admin_user(user: User = Depends(get_current_user)) -> User:
         raise HTTPException(403, "Admin role required", headers={"WWW-Authenticate": "Bearer"})
     return user
 
+
+def get_current_normal_user(user: User = Depends(get_current_user)) -> User:
+    if user.role != "user":
+        raise HTTPException(403, "User role required", headers={"WWW-Authenticate": "Bearer"})
+    return user
