@@ -50,4 +50,4 @@ def reject_duplicate_key(db: Session, model, user_id: int, idem_key) -> str | No
 
 def require_active_wallet(wallet: Wallet) -> None:
     if wallet.status != WalletStatus.ACTIVE:
-        raise HTTPException(409, "Wallet is frozen")
+        raise HTTPException(409, f"{wallet.username}: Wallet is frozen")

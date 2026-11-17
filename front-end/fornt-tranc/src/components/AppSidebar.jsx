@@ -14,7 +14,7 @@ const memberNavItems = [
   { name: "Loans", path: "/loans", icon: CreditCard },
   { name: "Analytics", path: "/analytics", icon: BarChart },
   { name: "Notifications", path: "/notifications", icon: Bell },
-
+  { name: "Trust Circles", path: "/circles", icon: Users},
 ];
 
 const adminNavItems = [

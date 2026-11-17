@@ -1,4 +1,3 @@
-import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
@@ -10,12 +9,15 @@ from .config import settings
 
 SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.JWT_ALGO
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "150"))
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
+REFRESH_TOKEN_EXPIRE_MINUTES = settings.REFRESH_TOKEN_EXPIRE_MINUTES
 
-COOKIE_NAME = os.environ.get("AUTH_COOKIE_NAME", "access_token")
+COOKIE_NAME = settings.AUTH_COOKIE_NAME
+REFRESH_COOKIE_NAME = settings.AUTH_REFRESH_COOKIE_NAME
 COOKIE_MAX_AGE = ACCESS_TOKEN_EXPIRE_MINUTES * 60
-COOKIE_SECURE = os.environ.get("AUTH_COOKIE_SECURE", "false").lower() == "true"
-COOKIE_SAMESITE = os.environ.get("AUTH_COOKIE_SAMESITE", "lax")
+REFRESH_COOKIE_MAX_AGE = REFRESH_TOKEN_EXPIRE_MINUTES * 60
+COOKIE_SECURE = settings.AUTH_COOKIE_SECURE.lower() == "true"
+COOKIE_SAMESITE = settings.AUTH_COOKIE_SAMESITE
 
 router = APIRouter(tags=["auth"])
 
@@ -43,31 +45,53 @@ class TokenRequest(BaseModel):
 
 
 class Token(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    access_token: str
+    accessToken: str
+    refreshToken: str
     token_type: str = "bearer"
 
 
-USERS: list[int] = []
+class AccessToken(BaseModel):
+    accessToken: str
+    token_type: str = "bearer"
 
 
-def add_user(user_id: int) -> int:
-    if user_id not in USERS:
-        USERS.append(user_id)
-    return user_id
+class RefreshRequest(BaseModel):
+    refreshToken: str
+
+
+# USERS: list[int] = []
+
+
+# def add_user(user_id: int) -> int:
+#     if user_id not in USERS:
+#         USERS.append(user_id)
+#     return user_id
 
 
 def create_access_token(user_id: int, role: str = "user", username: str = "") -> str:
     now = datetime.now(timezone.utc)
     payload = {
-        "sub": str(user_id),
+        "user_id": str(user_id),
         "role": role,
         "username": username,
         "type": "access",
         "iat": now,
         "exp": now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     }
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return str(jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM))
+
+
+def create_refresh_token(user_id: int, role: str = "user", username: str = "") -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "user_id": str(user_id),
+        "role": role,
+        "username": username,
+        "type": "refresh",
+        "iat": now,
+        "exp": now + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES),
+    }
+    return str(jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM))
 
 
 def decode_token(token: str) -> dict:
@@ -76,7 +100,7 @@ def decode_token(token: str) -> dict:
             token,
             SECRET_KEY,
             algorithms=[ALGORITHM],
-            options={"require": ["exp", "sub"]},
+            options={"require": ["exp", "user_id"]},
         )
     except jwt.ExpiredSignatureError as exc:
         raise unauthorized("Token expired") from exc
@@ -95,29 +119,78 @@ def get_current_user(
     if payload.get("type") != "access":
         raise unauthorized("Invalid token type")
     try:
-        user_id = int(payload["sub"])
+        user_id = int(payload["user_id"])
     except (TypeError, ValueError) as exc:
         raise unauthorized("Invalid token subject") from exc
-    if user_id not in USERS:
-        raise unauthorized("Unknown user")
+    # if user_id not in USERS:
+    #     raise unauthorized("Unknown user")
     return UserPublic(id=user_id)
 
 
 CurrentUser = Annotated[UserPublic, Depends(get_current_user)]
 
 
-@router.post("/token", response_model=Token)  #  include_in_schema=False
-def issue_token(payload: TokenRequest, response: Response) -> Token:
-    if payload.user_id not in USERS:
-        raise unauthorized("Unknown user_id")
-    token = create_access_token(payload.user_id, role=payload.role, username=payload.username)
+@router.post("/token")  # , response_model=Token  include_in_schema=False
+# def issue_token(payload: TokenRequest, response: Response) : #-> Token:
+#     # print(payload.user_id, payload.role, payload.username)
+#     access_token = create_access_token(payload.user_id, role=payload.role, username=payload.username)
+#     refresh_token = create_refresh_token(payload.user_id, role=payload.role, username=payload.username)
+def issue_token(user_id: int, role : str, username: str, response: Response) : #-> Token:
+    # print(payload.user_id, payload.role, payload.username)
+    access_token = create_access_token(user_id, role=role, username=username)
+    refresh_token = create_refresh_token(user_id, role=role, username=username)
     response.set_cookie(
         key=COOKIE_NAME,
-        value=token,
+        value=access_token,
         max_age=COOKIE_MAX_AGE,
         httponly=True,
         secure=COOKIE_SECURE,
         samesite=COOKIE_SAMESITE,
         path="/",
     )
-    return Token(access_token=token)
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=refresh_token,
+        max_age=REFRESH_COOKIE_MAX_AGE,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE,
+        path="/token/refresh",
+    )
+    return Token(accessToken=access_token, refreshToken=refresh_token)
+    # return Token(                                                                                                                                                    
+    #    accessToken=str(access_token),                                                                                                                                 
+    #    refreshToken=str(refresh_token),                                                                                                                               
+    #  )
+    return "qqqq"
+
+
+@router.post("/token/refresh", response_model=AccessToken)  #  include_in_schema=False
+def refresh_token(
+    response: Response,
+    payload: RefreshRequest | None = None,
+    refresh_cookie: Annotated[str | None, Cookie(alias=REFRESH_COOKIE_NAME)] = None,
+) -> AccessToken:
+    token = refresh_cookie or (payload.refreshToken if payload else None)
+    if token is None:
+        raise unauthorized("Missing refresh token")
+    data = decode_token(token)
+    if data.get("type") != "refresh":
+        raise unauthorized("Invalid token type")
+    try:
+        user_id = int(data["user_id"])
+    except (TypeError, ValueError) as exc:
+        raise unauthorized("Invalid token subject") from exc
+    access_token = create_access_token(
+        user_id, role=data.get("role", "user"), username=data.get("username", "")
+    )
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=access_token,
+        max_age=COOKIE_MAX_AGE,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE,
+        path="/",
+    )
+    return AccessToken(accessToken=str(access_token))

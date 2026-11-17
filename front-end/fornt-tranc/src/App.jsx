@@ -10,8 +10,14 @@ import RegisterForm from "./pages/Register";
 import ProfilePage from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
-// import Notification from "./features/notifications/components/Notifications";
 import NotificationDetails from "./features/notifications/components/NotificationDetails";
+import Circles from "./features/circles/components/Circles";
+import CreateCircle from "./features/circles/components/CreateCircle";
+import JoinCircle from "./features/circles/components/JoinCircle";
+import CircleRequests from "./features/circles/components/CircleRequests";
+import MyCircles from "./features/circles/components/MyCircles";
+import { Navigate } from "react-router-dom";
+import About from "./features/circles/components/About";
 
 import Wallet from "./pages/Wallet"
 import Pool from "./pages/Pool"
@@ -46,7 +52,7 @@ export default function App() {
                 /> */}
 
                 {/* Member Specific Routes */}
-                {/* <Route
+                <Route
                   path="/wallet"
                   element={
                     <div className="p-8 text-white">

@@ -4,7 +4,7 @@ from sqlalchemy.orm import sessionmaker, Session
 from contextlib import contextmanager
 
 
-db_url = settings.DB_URL
+db_url = settings.POOL_DB_URL
 engine = create_engine(db_url,
                 pool_pre_ping=True,
                 future=True,

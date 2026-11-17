@@ -44,7 +44,8 @@ async def lifespan(app: FastAPI):
     finally:
         scheduler.shutdown()
 
-is_dev = settings.IS_DEV == "dev"
+# is_dev = settings.IS_DEV == "dev"
+is_dev = True
 
 app = FastAPI(
     title         = "Trust Circle Service",
