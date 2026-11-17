@@ -33,7 +33,3 @@ CREATE TABLE exports (
 );
 
 
-
-
-
-/auth/user

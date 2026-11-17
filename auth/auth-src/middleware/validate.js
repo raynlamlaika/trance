@@ -1,5 +1,6 @@
-
 import { body ,validationResult} from 'express-validator';
+import { prisma } from '../lib/prisma.js';
+import express from 'express';
 
 export const loginValidation = [
     body('email')
@@ -102,7 +103,46 @@ export function validate(validations) {
                 errors: errors.array()
             });
         }
-
         next();
     };
+}
+
+
+
+export function validationDic(req, res, next) {
+    const data = req.body;
+
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return res.status(400).json({ error: "Expected a JSON object (dictionary)" });
+    }
+    if (data.id === undefined || typeof data.id !== 'number') {
+        return res.status(400).json({ error: "Missing or invalid 'id' field. It should be a number." });
+    }
+
+    return next();
+}
+
+
+export async function middelewareFP(req, res, next) {
+    try {
+        const email = String(req.body?.email ?? '').trim().toLowerCase();
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({ error: "Invalid email address" });
+        }
+
+        const user = await prisma.users.findUnique({
+            where: { email }
+        });
+
+        if (!user) {
+            return res.status(404).json({ error: "User Email not found" });
+        }
+
+        req.body.email = email;
+        return next();
+    } catch (error) {
+        console.error("middelewareFP error:", error);
+        return res.status(500).json({ error: "Forgot password middleware error" });
+    }
 }

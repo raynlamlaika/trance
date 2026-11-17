@@ -173,3 +173,12 @@ export async function googleCallback(req, res, next) {
         next(err);
     }
 }
+
+export async function forgotPassword(req, res) {
+    try {
+        const result = await authService.forgotPassword(req.body);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}

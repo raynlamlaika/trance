@@ -18,8 +18,7 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
-# is_dev = settings.IS_DEV == "dev"
-is_dev = True
+is_dev = settings.IS_DEV == "dev"
 
 app = FastAPI(
     title         = "Pool Service",
@@ -36,6 +35,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# @app.middleware("http")
+# async def log_body(request: Request, call_next):
+#     body = await request.body()
+#     print(f"REQUEST {request.method} {request.url.path} BODY:", body)
+#     # re-create request with body so downstream can read it
+#     async def receive():
+#         return {"type": "http.request", "body": body}
+#     request._receive = receive
+#     response = await call_next(request)
+#     return response
+
 app.include_router(auth.router) # , include_in_schema=False
 
 app.include_router(health.router)
@@ -50,17 +60,32 @@ def read_me(user: CurrentUser) -> UserPublic:
     return user
 
 
-@app.get("/users", response_model=list[UserPublic], include_in_schema=False)
-def list_users(user: CurrentUser) -> list[UserPublic]:
-    return [UserPublic(id=user_id) for user_id in auth.USERS]
+# @app.get("/users", response_model=list[UserPublic], include_in_schema=False)
+# def list_users(user: CurrentUser) -> list[UserPublic]:
+#     return [UserPublic(id=user_id) for user_id in auth.USERS]
 
-auth.add_user(0)
-auth.add_user(1)
-auth.add_user(2)
-auth.add_user(3)
-auth.add_user(4)
-auth.add_user(5)
+# auth.add_user(0)
+# auth.add_user(1)
+# auth.add_user(2)
+# auth.add_user(3)
+# auth.add_user(4)
+# auth.add_user(5)
 
+
+
+
+
+# @app.post("/items")
+# async def log_single_request(request: Request):
+#     body = await request.body()
+    
+#     print("Method:", request.method)
+#     print("URL:", request.url)
+#     print("Headers:", dict(request.headers))
+#     print("Query Params:", dict(request.query_params))
+#     print("Body:", body.decode("utf-8"))
+    
+#     return {"status": "received"}
 
 
 
