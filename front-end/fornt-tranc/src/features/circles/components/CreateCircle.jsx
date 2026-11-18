@@ -10,6 +10,9 @@ import Dropdown from "./Dropdown";
 import NumberInput from "./NumberInput";
 import TermsView from "./TermsView";
 
+const TRUSTCIRCLE_API_BASE_URL =
+  import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
+  `http://${window.location.hostname}:8080`;
 const PERIODS = [
   { value: "weekly", label: "Every week" },
   { value: "every10", label: "Every 10 days" },
@@ -151,7 +154,7 @@ export default function CreateCircle() {
         description: `Circle: ${result.data.name} | ${result.data.amount} MAD / ${result.data.period}`,
       };
 
-      const res = await fetch("http://localhost:8080/trustcircle/create", {
+      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -161,15 +164,15 @@ export default function CreateCircle() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      // const data = await res.json();
 
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to create circle");
-      }
+      // if (!res.ok) {
+      //   throw new Error(data.message || "Failed to create circle");
+      // }
 
-      setStatus({ type: "success", id: data.id || "CREATED" });
-      setValues(initial);
-      setErrors({});
+      // setStatus({ type: "success", id: data.id || "CREATED" });
+      // setValues(initial);
+      // setErrors({});
     } catch (error) {
       console.error(error);
       setStatus({ type: "error", message: error.message || "Could not create the circle." });

@@ -13,15 +13,16 @@ export function authenticateToken(req, res, next) {
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
         req.user = {
             id: decoded.id,
             username: decoded.username,
-            email: decoded.email,
-            role: decoded.role || 'contributor'
+            email: decoded.email
         };
         return next();
     } catch (error) {
+        console.log("this is the token that getto be not accepted", token);
+        console.log("this is secret", process.env.JWT_SECRET);
         return res.status(401).json({
             message: 'Invalid or expired token'
         });
@@ -29,17 +30,19 @@ export function authenticateToken(req, res, next) {
 }
 
 export function isContributor(req, res, next) {
+    console.log('pass to the next meddleware t chekck on role');
     if (!req.user) {
         return res.status(401).json({
-            message: 'Unauthorized'
+            message: 'Unauthorized role not contrubutor'
         });
     }
-
     if (req.user.role !== 'contributor') {
         return res.status(403).json({
             message: 'Forbidden: Contributors only'
         });
     }
+    console.log('User is a contributor:', req.user);
+    console.log('User is a contributor:', ans);
 
     return next();
 }

@@ -14,6 +14,7 @@ WORKDIR /usr/src/app
 
 ENV NODE_ENV=production
 
+
 COPY --from=buildstage /usr/src/app ./
 
 CMD ["node", "index.js"]
