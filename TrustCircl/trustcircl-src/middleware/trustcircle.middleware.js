@@ -17,7 +17,8 @@ export function authenticateToken(req, res, next) {
         req.user = {
             id: decoded.id,
             username: decoded.username,
-            email: decoded.email
+            email: decoded.email,
+            role: decoded.role
         };
         return next();
     } catch (error) {
@@ -31,6 +32,7 @@ export function authenticateToken(req, res, next) {
 
 export function isContributor(req, res, next) {
     console.log('pass to the next meddleware t chekck on role');
+    console.log('User role:', req.user?.role);
     if (!req.user) {
         return res.status(401).json({
             message: 'Unauthorized role not contrubutor'
@@ -42,7 +44,6 @@ export function isContributor(req, res, next) {
         });
     }
     console.log('User is a contributor:', req.user);
-    console.log('User is a contributor:', ans);
 
     return next();
 }

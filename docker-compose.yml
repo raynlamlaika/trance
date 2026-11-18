@@ -74,6 +74,25 @@ services:
       - "5433:5432"
     volumes:
       - notif_db_data:/var/lib/postgresql/data
+  trustcircle-backend:
+    build:
+      context: ./TrustCircl/trustcircl-src
+      target: buildstage
+    container_name: trustcircle_backend
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./TrustCircl/trustcircl-src:/usr/src/app
+      - /usr/src/app/node_modules
+    working_dir: /usr/src/app
+    command: sh -c "npm install && npm start"
+    networks:
+      - auth-network
+    env_file:
+      - ./TrustCircl/.env
+    depends_on:
+      auth-database:
+        condition: service_healthy
 
 volumes:
   pgdata:

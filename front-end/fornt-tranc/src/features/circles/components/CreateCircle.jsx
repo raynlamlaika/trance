@@ -163,16 +163,17 @@ export default function CreateCircle() {
         },
         body: JSON.stringify(payload),
       });
+      
+      const data = await res.json();
 
-      // const data = await res.json();
-
-      // if (!res.ok) {
-      //   throw new Error(data.message || "Failed to create circle");
-      // }
-
-      // setStatus({ type: "success", id: data.id || "CREATED" });
-      // setValues(initial);
-      // setErrors({});
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to create circle");
+      }
+      console.log("Circle created:", data);
+      const code = data.code || "https://facebook.com/NOOOOOOOOOO"; // Use the link from the response or a default
+      setStatus({ type: "success", id: code || "CREATED" });
+      setValues(initial);
+      setErrors({});
     } catch (error) {
       console.error(error);
       setStatus({ type: "error", message: error.message || "Could not create the circle." });
