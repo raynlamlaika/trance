@@ -41,12 +41,13 @@ export default function WithdrawForm({ onSuccess, frozen = false, setShowWithdra
     >
     <form
       onSubmit={handleSubmit}
+      onClick={(e) => e.stopPropagation()}
       className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-4"
     >
       <div className="flex items-center justify-between">
       <h3 className="text-lg font-semibold text-white">Request withdrawal</h3>
       <button
-         onClick={() => setShowContributeDialog(false)}
+         onClick={() => setShowWithdrawDialog(false)}
          className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-700 hover:text-white"
          aria-label="Close"
        >
