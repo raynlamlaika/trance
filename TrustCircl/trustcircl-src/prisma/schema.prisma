@@ -1,23 +1,59 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
+enum CircleStatus {
+  OPEN    // people can join, rules can change
+  ACTIVE  // started, everything is frozen
+  CLOSED  // finished
+}
 
-model TrustCircles {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  members   String[]
-  joincode  String   @unique
-  isClosed  Boolean  @default(false)
-  StartDay  DateTime
+enum PaymentStatus {
+  PAID
+  MISSED
+}
+
+model TrustCircle {
+  id            Int          @id @default(autoincrement())
+  name          String
+  joinCode      String       @unique
+  creatorId     Int          // user id from the Auth service
+  monthlyAmount Decimal      @db.Decimal(12, 2)
+  maxMembers    Int          // 5 to 10
+  status        CircleStatus @default(OPEN)
+  startDate     DateTime
+
+  members CircleMember[]
+
+  @@unique([creatorId, name])
+}
+
+model CircleMember {
+  id             Int      @id @default(autoincrement())
+  circleId       Int
+  userId         Int      // user id from the Auth service
+  payoutPosition Int?     // turn number, set when the circle starts
+  joinedAt       DateTime @default(now())
+
+  circle   TrustCircle    @relation(fields: [circleId], references: [id])
+  payments Contribution[]
+
+  @@unique([circleId, userId])         // join only once
+  @@unique([circleId, payoutPosition]) // one member per turn
+}
+
+model Contribution {
+  id          Int           @id @default(autoincrement())
+  memberId    Int
+  cycleNumber Int           // month 1, 2, 3...
+  status      PaymentStatus
+  paidAt      DateTime?
+
+  member CircleMember @relation(fields: [memberId], references: [id])
+
+  @@unique([memberId, cycleNumber]) // one payment per member per month
 }

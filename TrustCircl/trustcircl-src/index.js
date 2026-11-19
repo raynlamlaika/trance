@@ -2,6 +2,7 @@ import express from 'express';
 import trustCircleRoutes from './routes/trustcircle.routes.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
+import prisma from './lib/prisma.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -22,6 +23,6 @@ app.use(cors({
 
 app.use('/trustcircle', trustCircleRoutes);
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
     console.log(`Server is running on port ${PORT}`);
 });

@@ -85,7 +85,7 @@ services:
       - ./TrustCircl/trustcircl-src:/usr/src/app
       - /usr/src/app/node_modules
     working_dir: /usr/src/app
-    command: sh -c "npm install && npm start"
+    command: sh -c "npm install && npx prisma generate && npx prisma migrate deploy && npm run dev"
     networks:
       - auth-network
     env_file:
@@ -93,10 +93,37 @@ services:
     depends_on:
       auth-database:
         condition: service_healthy
+      trustcircle-database:
+        condition: service_healthy
+  trustcircle-database:
+    build: ./TrustCircl/trustcircl-database
+    image: trustcircle-database:latest
+    ports:
+      - "5434:5432"
+      # postgres@trustcircle-database
+    container_name: trustcircle-database
+    environment:
+      POSTGRES_DB: trustcircle
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    env_file:
+      - ./TrustCircl/.env
+    networks:
+      - auth-network
+    volumes:
+      - trustcircle_pgdata:/var/lib/postgresql
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trustcircle"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 volumes:
   pgdata:
   notif_db_data:
+  trustcircle_pgdata:
 
 networks:
   auth-network:
