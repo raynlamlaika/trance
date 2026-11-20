@@ -9,6 +9,8 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import Dropdown from "./Dropdown";
 import NumberInput from "./NumberInput";
 import TermsView from "./TermsView";
+// import { start } from "node:repl";
+
 
 const TRUSTCIRCLE_API_BASE_URL =
   import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
@@ -73,6 +75,7 @@ const initial = {
   rounds: "",
   maxParticipants: "",
   agreed: false,
+  startDate: "", // today in YYYY-MM-DD
 };
 
 // TEMP fake backend: delete this when the real API exists.
@@ -148,10 +151,14 @@ export default function CreateCircle() {
     setSubmitting(true);
     setStatus(null);
 
+
     try {
       const payload = {
-        name: result.data.name,
-        description: `Circle: ${result.data.name} | ${result.data.amount} MAD / ${result.data.period}`,
+        name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,
+        description: "Circle created via front-end form",
+        monthlyAmount: Number(result.data.amount) || Math.floor(Math.random() * 900) + 100,
+        maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
+        startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
       };
 
       const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
@@ -170,7 +177,7 @@ export default function CreateCircle() {
         throw new Error(data.message || "Failed to create circle");
       }
       console.log("Circle created:", data);
-      const code = data.code || "https://facebook.com/NOOOOOOOOOO"; // Use the link from the response or a default
+      const code = data.joinCode || "https://facebook.com/NOOOOOOOOOO"; // Use the link from the response or a default
       setStatus({ type: "success", id: code || "CREATED" });
       setValues(initial);
       setErrors({});

@@ -39,6 +39,7 @@ model CircleMember {
   payoutPosition Int?     // turn number, set when the circle starts
   joinedAt       DateTime @default(now())
 
+
   circle   TrustCircle    @relation(fields: [circleId], references: [id])
   payments Contribution[]
 
