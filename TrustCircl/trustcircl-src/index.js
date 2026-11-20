@@ -21,6 +21,11 @@ app.use(cors({
     credentials: true
 }));
 
+app.use((err, req, res, next) => {
+    console.error(err.stack);
+    res.status(err.status || 500).json({ message: 'Internal Server Error' });
+});
+
 app.use('/trustcircle', trustCircleRoutes);
 
 app.listen(PORT, async () => {

@@ -64,3 +64,65 @@ export async function closeTrustCircle(req, res, next) {
         res.status(400).json({ message: err.message });
     }
 }
+
+export async function startTrustCircle(req, res, next) {
+    try {
+        const result = await trustCircleService.startTrustCircle(req.user, req.params.id);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+export async function getTrustCircle(req, res, next) {
+    try {
+        const result = await trustCircleService.getTrustCircle(req.user, req.params.id);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function updateTrustCircle(req, res, next) {
+    try {
+        const result = await trustCircleService.updateTrustCircle(req.user, req.params.id, req.body);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function listMyTrustCircles(req, res, next) {
+    try {
+        const result = await trustCircleService.listMyTrustCircles(req.user);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getCurrentCycle(req, res, next) {
+    try {
+        const result = await trustCircleService.getCurrentCycle(req.user, req.params.id);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function createContribution(req, res, next) {
+    try {
+        const result = await trustCircleService.createContribution(req.user, req.params.id, req.body);
+        res.status(201).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function listContributions(req, res, next) {
+    try {
+        const result = await trustCircleService.listContributions(req.user, req.params.id);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
