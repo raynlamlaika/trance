@@ -28,8 +28,20 @@ model TrustCircle {
   startDate     DateTime
 
   members CircleMember[]
+  requests requestJoinCircle[]
 
   @@unique([creatorId, name])
+}
+
+model requestJoinCircle {
+  id        Int      @id @default(autoincrement())
+  circleId  Int
+  userId    Int      // user id from the Auth service
+  requestedAt DateTime @default(now())
+
+  circle TrustCircle @relation(fields: [circleId], references: [id])
+
+  @@unique([circleId, userId]) // one request per user per circle
 }
 
 model CircleMember {

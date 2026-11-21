@@ -45,6 +45,9 @@ const trustCircleService = {
   },
 
   async joinTrustCircle(user, trustCircleId) {
+    // const JoinCircle =
+    console.log('Joining trust circle', trustCircleId, 'for user', user);
+
     return {
       success: true,
       message: 'Joined trust circle',
@@ -53,6 +56,7 @@ const trustCircleService = {
         trustCircleId
       }
     };
+
   },
 
   async leaveTrustCircle(user, trustCircleId) {

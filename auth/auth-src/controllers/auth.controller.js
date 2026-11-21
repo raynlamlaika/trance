@@ -11,6 +11,22 @@ const cookieOptions = {
     maxAge: 7 * 24 * 60 * 60 * 1000
 };
 
+// const cookieOptions = {
+    // httpOnly: true,
+    // secure: process.env.NODE_ENV === 'production',
+    // sameSite: 'strict',
+    // maxAge: 7 * 24 * 60 * 60 * 1000,
+    // path: '/auth/refresh'
+// };
+
+// const cookieOptionsA = {
+//     httpOnly: true,
+//     secure: process.env.NODE_ENV === 'production',
+//     sameSite: 'strict',
+//     maxAge: 7 * 24 * 60 * 60 * 1000,
+//     path: '/'
+// };
+
 export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
