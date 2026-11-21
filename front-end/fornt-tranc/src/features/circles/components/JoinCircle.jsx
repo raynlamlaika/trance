@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+
 const TRUSTCIRCLE_API_BASE_URL =
   import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
   `http://${window.location.hostname}:8080`;
@@ -18,6 +20,12 @@ const CODE_LENGTH = 8;
 const INVALID_CHARS = /[^A-HJ-KM-NP-Z2-9]/g;
 
 export default function JoinCircle({ token }) {
+  const { accessToken } = useAuth();
+  const tokenA = accessToken || "";
+  if (!tokenA) {
+    toast.error("You are not logged in.");
+    return;
+  }
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null); // { type: "success" | "error", message }
@@ -45,7 +53,7 @@ export default function JoinCircle({ token }) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${tokenA}`,
         },
         body: JSON.stringify({ joinCode: code }),
       });
