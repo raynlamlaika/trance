@@ -126,3 +126,32 @@ export async function listContributions(req, res, next) {
         res.status(400).json({ message: err.message });
     }
 }
+
+
+export async function rejectRequest(req, res, next) {
+    try {
+        const result = await trustCircleService.rejectRequest(req.user, req.body);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function joinRequest(req, res, next) {
+    try {
+        console.log("joinRequest called with user:", req.user, "and body:", req.body);
+        const result = await trustCircleService.joinRequest(req.user, req.body);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function listRequests(req, res, next) {
+    try {
+        const result = await trustCircleService.listRequests(req.user, req.params.id);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}

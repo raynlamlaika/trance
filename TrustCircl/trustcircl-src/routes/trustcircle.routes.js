@@ -13,7 +13,10 @@ import {
   listMyTrustCircles,
   getCurrentCycle,
   createContribution,
-  listContributions
+  listContributions,
+  rejectRequest,
+  joinRequest,
+  listRequests
 } from '../controllers/trustcircle.controlers.js';
 import {
   authenticateToken,
@@ -36,10 +39,13 @@ const creator = [authenticateToken, isCircleCreator];
 trustCircleRoutes.post('/create',        ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
 trustCircleRoutes.get('/circles',        ...auth, listMyTrustCircles);                     // NEW
 trustCircleRoutes.post('/join',          ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
+trustCircleRoutes.post('/request',       ...auth, joinRequest);                      // NEW
+trustCircleRoutes.post('/reject',        ...auth, rejectRequest);                      // NEW
 
 // --- Circle details and rules ---
 trustCircleRoutes.get('/:id',     ...member,  getTrustCircle);                      // NEW
 trustCircleRoutes.patch('/:id',   ...creator, validateTrustCircleUpdate, updateTrustCircle); // NEW (only while OPEN)
+trustCircleRoutes.get('/requests/:id',   ...auth, listRequests); // NEW (only while OPEN)
 
 // --- Lifecycle ---
 trustCircleRoutes.post('/:id/start', ...creator, startTrustCircle);                 // changed: replaces PATCH /:id/confirm

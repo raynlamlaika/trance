@@ -49,7 +49,7 @@ export default function JoinCircle({ token }) {
     setLoading(true);
     setStatus(null);
     try {
-      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/join`, {
+      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
