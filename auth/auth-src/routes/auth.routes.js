@@ -36,6 +36,7 @@ authRoutes.get('/users/me', authenticate, getMe);
 authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe);
 authRoutes.delete('/users/me', authenticate, deleteMe);
 
+
 authRoutes.get('/users/:username', getPublicProfile); // Add this line to handle fetching public profile by username
 
 // forget password routes send link to email and reset password with token

@@ -271,7 +271,7 @@ export async function deleteMe(user) {
     if (!deletedUser) {
         throw new Error('User not found');
     }
-
+    // send request to check other servives to make the delete chaine
     return deletedUser;
 }
 
