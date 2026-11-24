@@ -1,18 +1,23 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import Select, desc
-from app.models import (Pool, Wallet, WalletTransaction, PoolTransaction, Contribution, Withdrawal,
-                        PoolTransactionType, WithdrawalStatus, ContributionStatus, WalletTransactionType )
-from app.schemas import (ContributionOut, DisbursementOut, PoolSummary, RepaymentOut, WithdrawalOut )
-from app.db import transaction
+from app.models.pool import Pool, PoolTransaction
+from app.models.wallet import Wallet, WalletTransaction
+from app.models.contribution import Contribution
+from app.models.withdrawal import Withdrawal
+from app.models import PoolTransactionType, WithdrawalStatus, ContributionStatus, WalletTransactionType
+from app.schemas.pool import ContributionOut, PoolSummary, WithdrawalOut
+from app.schemas.transactions import DisbursementOut, RepaymentOut
+from app.db.session import transaction
+from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key, require_active_wallet
+from app.services.notifications.client import notify_users
+
 from fastapi import HTTPException
 import logging
-from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key, require_active_wallet
-from app.services.internal_req_svc import notify_users
 
 logger = logging.getLogger(__name__)
 
 
-def check_pool_start(db : Session):
+def check_pool_start(db: Session):
 
     if db.get(Pool, 1) is None:
         db.add(Pool())
@@ -20,14 +25,15 @@ def check_pool_start(db : Session):
     db.close()
 
 
-def get_pool_summary(db : Session) -> PoolSummary:
+def get_pool_summary(db: Session) -> PoolSummary:
     pool = db.get(Pool, 1)
     if pool is None:
         raise HTTPException(503, "Pool is not initialized")
 
     return PoolSummary.model_validate(pool)
 
-def contribute(db : Session, user_id : int, amount : int, idempotency_key : str, username: str = "") -> ContributionOut:
+
+def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, username: str = "") -> ContributionOut:
 
     with transaction(db):
         key = reject_duplicate_key(db, Contribution, user_id=user_id,
@@ -42,15 +48,15 @@ def contribute(db : Session, user_id : int, amount : int, idempotency_key : str,
         pool = lock_pool(db)
         pool.available_cash_minor += amount
         wallet.balance_minor -= amount
-        wallet.contribution_active +=amount
+        wallet.contribution_active += amount
 
-        c= Contribution(
+        c = Contribution(
             user_id=user_id,
             username=username,
             amount_minor=amount,
             status=ContributionStatus.ACTIVE,
             idem_key=key,
-            )
+        )
         db.add(c)
         db.flush()
 
@@ -84,13 +90,14 @@ def contribute(db : Session, user_id : int, amount : int, idempotency_key : str,
 
     return result
 
-def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_key : str, username: str = "") -> WithdrawalOut:
+
+def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: str, username: str = "") -> WithdrawalOut:
 
     wallet = db.execute(
-            Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
-        ).scalar_one_or_none()
+        Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
+    ).scalar_one_or_none()
 
-    if wallet is None :
+    if wallet is None:
         raise HTTPException(404, "Wallet not found")
 
     with transaction(db):
@@ -100,7 +107,7 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
         require_active_wallet(wallet)
 
         pool = lock_pool(db)
-        
+
         if wallet.contribution_active - wallet.total_withdrawal_queued < amount:
             raise HTTPException(409, "Withdrawal exceeds contribution balance")
 
@@ -157,9 +164,9 @@ def request_withdrawal(db : Session, user_id : int, amount : int, idempotency_ke
     return result
 
 
-def disburse(db : Session, user_id: int,
+def disburse(db: Session, user_id: int,
               amount: int, loan_id=None,
-                idempotency_key= None) -> DisbursementOut:
+              idempotency_key=None) -> DisbursementOut:
 
     with transaction(db):
         key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
@@ -179,14 +186,14 @@ def disburse(db : Session, user_id: int,
         db.add(PoolTransaction(
             type=PoolTransactionType.DISBURSEMENT,
             amount_minor=-amount,
-            reference_id=loan_id,
+            reference_id=str(loan_id) if loan_id else None,
         ))
 
         db.add(WalletTransaction(
             user_id=user_id,
             type=WalletTransactionType.DISBURSEMENT,
             amount_minor=amount,
-            reference_id=loan_id,
+            reference_id=str(loan_id) if loan_id else None,
             idem_key=key,
         ))
 
@@ -201,10 +208,11 @@ def disburse(db : Session, user_id: int,
             loan_id=loan_id,
         )
 
-def repayment(db : Session, user_id: int,
-               amount: int, principal = None, 
-               loan_id=None, 
-               idempotency_key= None) -> RepaymentOut:
+
+def repayment(db: Session, user_id: int,
+               amount: int, principal=None,
+               loan_id=None,
+               idempotency_key=None) -> RepaymentOut:
 
     if principal is None:
         principal = amount
@@ -235,14 +243,14 @@ def repayment(db : Session, user_id: int,
         db.add(PoolTransaction(
             type=PoolTransactionType.REPAYMENT,
             amount_minor=amount,
-            reference_id=loan_id,
+            reference_id=str(loan_id) if loan_id else None,
         ))
 
         db.add(WalletTransaction(
             user_id=user_id,
             type=WalletTransactionType.REPAYMENT,
             amount_minor=-amount,
-            reference_id=loan_id,
+            reference_id=str(loan_id) if loan_id else None,
             idem_key=key,
         ))
 
@@ -277,8 +285,6 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
         to_wallet = wallets[to_user_id]
         require_active_wallet(to_wallet)
 
-        # Idempotency is scoped per user, so one batch key can safely cover
-        # every payer in the list.
         keys = {
             user_id: reject_duplicate_key(
                 db, WalletTransaction, user_id=user_id, idem_key=idempotency_key)

@@ -7,6 +7,7 @@ class Settings:
     SERVICE_NAME: str = os.environ.get("SERVICE_NAME", "trust-circle-svc")
     CORS_ORIGIN: str = os.environ.get("CORS_ORIGIN", "http://localhost:5173")
     IS_DEV: str = os.environ.get("IS_DEV", "prod")
-    NOTIFY_BASE_URL: str = os.environ.get("NOTIFY_BASE_URL", "http://localhost:8001")
+    NOTIFY_BASE_URL: str = os.environ.get("NOTIFY_BASE_URL", "http://localhost:8002")
+    IS_TEST: str = os.environ.get("IS_TEST", "false")
 
 settings = Settings()

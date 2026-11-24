@@ -1,11 +1,12 @@
-from app.db import transaction
+from fastapi import HTTPException
+from app.db.session import transaction
 from app.deps import User
 from sqlalchemy.orm import Session
-from app.models import Wallet, WalletTransaction, WalletTransactionType
-from app.schemas import TopUpResponse, WalletBalance
-from app.services import money
-from app.services.money import reject_duplicate_key, require_active_wallet
-from app.services.internal_req_svc import notify_users
+from app.models.wallet import Wallet, WalletTransaction
+from app.models import WalletTransactionType
+from app.schemas.wallet import TopUpResponse, WalletBalance
+from app.services.money import reject_duplicate_key, require_active_wallet, ensure_wallets
+from app.services.notifications.client import notify_users
 import logging
 
 logger = logging.getLogger(__name__)
@@ -21,12 +22,13 @@ def getWallet(db: Session, user: User) -> WalletBalance:
 
     return WalletBalance.model_validate(wallet)
 
+
 def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpResponse:
     with transaction(db):
         key = reject_duplicate_key(db, WalletTransaction, user_id=user.user_id,
                                    idem_key=idempotency_key)
 
-        wallet = money.ensure_wallets(db, [user.user_id])[user.user_id]
+        wallet = ensure_wallets(db, [user.user_id])[user.user_id]
         require_active_wallet(wallet)
         wallet.balance_minor += amount
         tx = WalletTransaction(user_id=user.user_id,
@@ -54,4 +56,3 @@ def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpRe
         logger.exception("Failed to send topup notification")
 
     return result
-

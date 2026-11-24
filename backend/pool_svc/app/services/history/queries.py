@@ -2,22 +2,23 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, desc
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
-from ..schemas import PoolTransactionOut, WithdrawalOut
+from app.schemas.pool import WithdrawalOut
+from app.schemas.transactions import PoolTransactionOut
 from collections import defaultdict
 
 
 def get_withdrawal(
-    db: Session, 
-    user_id: int, 
-    skip: int, 
-    limit: int, 
-    type: str = "ALL", 
+    db: Session,
+    user_id: int,
+    skip: int,
+    limit: int,
+    type: str = "ALL",
     order: str = "DESC"
-    ):
+):
 
     tx_type = _normalize_withdrawal_status(type)
     tx_order = _normalize_order(order)
-    stmt = select(Withdrawal).where(Withdrawal.user_id==user_id).offset(skip).limit(limit)
+    stmt = select(Withdrawal).where(Withdrawal.user_id == user_id).offset(skip).limit(limit)
 
     if tx_type is not None:
         stmt = stmt.where(Withdrawal.status == tx_type)
@@ -30,18 +31,19 @@ def get_withdrawal(
     items = db.scalars(stmt).all()
     return items
 
+
 def get_contribute(
-    db: Session, 
-    user_id: int, 
-    skip: int, 
-    limit: int, 
-    type: str = "ALL", 
+    db: Session,
+    user_id: int,
+    skip: int,
+    limit: int,
+    type: str = "ALL",
     order: str = "DESC"
-    ):
+):
 
     tx_type = _normalize_contribution_status(type)
     tx_order = _normalize_order(order)
-    stmt = select(Contribution).where(Contribution.user_id==user_id).offset(skip).limit(limit)
+    stmt = select(Contribution).where(Contribution.user_id == user_id).offset(skip).limit(limit)
 
     if tx_type is not None:
         stmt = stmt.where(Contribution.status == tx_type)
@@ -61,8 +63,8 @@ def get_transactions(
     skip: int = 0,
     limit: int = 50,
     type: str = "ALL",
-    order : str = "DESC"
-    ):
+    order: str = "DESC"
+):
 
     tx_type = _normalize_type(type)
     tx_order = _normalize_order(order)
@@ -77,9 +79,9 @@ def get_transactions(
         stmt = stmt.where(WalletTransaction.type == tx_type)
 
     if tx_order == "ASC":
-        stmt = stmt.order_by(WalletTransaction.created_at.asc(),  WalletTransaction.id.asc())
+        stmt = stmt.order_by(WalletTransaction.created_at.asc(), WalletTransaction.id.asc())
     else:
-        stmt = stmt.order_by(WalletTransaction.created_at.desc(),  WalletTransaction.id.desc())
+        stmt = stmt.order_by(WalletTransaction.created_at.desc(), WalletTransaction.id.desc())
     return db.scalars(stmt).all()
 
 
@@ -95,6 +97,7 @@ def _normalize_type(value: str) -> WalletTransactionType | None:
     except ValueError:
         raise HTTPException(400, "Invalid type")
 
+
 def _normalize_order(order: str) -> str:
     if order is None:
         return None
@@ -103,6 +106,7 @@ def _normalize_order(order: str) -> str:
     if order not in Order:
         raise HTTPException(400, "Invalid order")
     return order
+
 
 def _normalize_contribution_status(value: str) -> ContributionStatus | None:
     if value is None:
@@ -115,6 +119,7 @@ def _normalize_contribution_status(value: str) -> ContributionStatus | None:
     except ValueError:
         raise HTTPException(400, "Invalid type")
 
+
 def _normalize_withdrawal_status(value: str) -> WithdrawalStatus | None:
     if value is None:
         return None
@@ -125,6 +130,7 @@ def _normalize_withdrawal_status(value: str) -> WithdrawalStatus | None:
         return WithdrawalStatus(value)
     except ValueError:
         raise HTTPException(400, "Invalid type")
+
 
 def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50) -> list[PoolTransactionOut]:
     stmt = (
@@ -144,9 +150,4 @@ def get_all_queued_withdrawals(db: Session, skip: int = 0, limit: int = 50):
         .offset(skip)
         .limit(limit)
     )
-    # withdrawls = db.scalars(stmt).all()
-    # result: dict[int, list[WithdrawalOut]] = defaultdict(list)
-    # for w in withdrawls:
-    #     result[w.user_id].append(WithdrawalOut.model_validate(w))
-    # return result
     return db.scalars(stmt).all()

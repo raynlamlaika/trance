@@ -7,11 +7,11 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from .config import settings
-from .models import base
-from .db import get_db, session, engine
-from .services import circle as circle_svc
-from .routers import circles, health
+from app.config import settings
+from app.models.base import base
+from app.db.database import engine, session, get_db
+from app.services.circle.operations import run_due_circles
+from app.routers import circles, health
 
 CORS_ORIGINS = [
     origin.strip()
@@ -23,18 +23,23 @@ scheduler = BackgroundScheduler()
 
 
 def _run_due_job():
+    # print("sch")
     db = session()
     try:
-        circle_svc.run_due_circles(db)
+        run_due_circles(db)
     finally:
         db.close()
 
 
+is_test = settings.IS_TEST.lower() == "true"
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
-    scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
-    # scheduler.add_job(_run_due_job, CronTrigger(minute="*/2", timezone="UTC"))
+    # print(is_test)
+    if is_test:
+        scheduler.add_job(_run_due_job, CronTrigger(second="*/1", timezone="UTC"))
+    else:
+        scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
     scheduler.start()
 
     base.metadata.create_all(bind=engine)

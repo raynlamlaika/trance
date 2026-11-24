@@ -1,15 +1,16 @@
-# from app.db import transaction
-from app.models import Circle, CircleStatus
-from app.schemas import CircleOut, CircleRunResult
+from app.models.circle import Circle, CircleStatus
+from app.schemas.circle import CircleOut, CircleRunResult
 from fastapi import HTTPException
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 import httpx
 from app.config import settings
-from app.services.notify_svc import notify_users
+from app.services.notifications.client import notify_users
 
 _NOTIFY_USERNAME = lambda user_id: f"user_{user_id}"  # fallback
 
+def gen_idempotency_key(id, turn):
+    return f"circle:{id}:turn:{turn}:{datetime.now()}"
 
 def _get_username(user_id: int, id_to_username: dict[int, str] | None = None) -> str:
     if id_to_username:
@@ -97,8 +98,8 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
 
     collector_id = members[circle.current_turn]
     payers = [m for m in members if m != collector_id]
-    amount_major = circle.amount_minor
-    amount_minor = amount_major * 100
+    # amount_major = circle.amount_minor
+    # amount_minor = amount_major * 100
     now = datetime.utcnow()
 
     try:
@@ -106,9 +107,11 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
         _transfer_to_pool_svc(
             from_user_id=payers,
             to_user_id=collector_id,
-            amount_minor=amount_minor,
-            idempotency_key=f"circle:{circle.id}:turn:{circle.current_turn}",
+            amount_minor=circle.amount_minor,
+            idempotency_key=gen_idempotency_key(id=circle.id, turn=circle.current_turn)
+            
         )
+        # idempotency_key=f"circle:{circle.id}:turn:{circle.current_turn}"
     except HTTPException as exc:
         if exc.status_code < 500:
             # pool_svc returned a client error (insufficient balance, frozen wallet, ...)
@@ -123,9 +126,9 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
         raise HTTPException(500, f"Circle turn failed: {exc}")
 
     # Success: notify payers and collector
-    payloads = [_payer_payload(p, circle.id, amount_major,
+    payloads = [_payer_payload(p, circle.id, circle.amount_minor,
                                circle.current_turn, collector_id, id_to_username=id_to_username) for p in payers]
-    payloads.append(_collector_payload(collector_id, circle.id, amount_major,
+    payloads.append(_collector_payload(collector_id, circle.id, circle.amount_minor,
                                        circle.current_turn, len(payers), id_to_username=id_to_username))
     notify_users(payloads)
 
@@ -142,7 +145,7 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
         turn=circle.current_turn - 1,
         collector_id=collector_id,
         payers=payers,
-        amount=amount_major,
+        amount=circle.amount_minor,
         completed=(circle.status == CircleStatus.COMPLETED),
     )
 
@@ -165,15 +168,15 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     """Resume a paused circle: set status to active, clear pause info,
     set last_turn_at/resumed_at to now, then run the due turn immediately."""
     circle = db.get(Circle, circle_id)
-    if circle is None:
+    if circle is None :
         return None
-
+    if circle.current_turn == len(circle.member_ids):
+        raise HTTPException(409, "Circle is already completed")
     now = datetime.utcnow()
     circle.status = CircleStatus.ACTIVE
     circle.pause_reason = None
     circle.paused_at = None
     circle.resumed_at = now
-    # circle.last_turn_at = now
 
     id_to_username = dict(zip(circle.member_ids, circle.member_usernames or []))
 
@@ -206,7 +209,7 @@ def _transfer_to_pool_svc(from_user_id: list[int], to_user_id: int, amount_minor
 
 
 def run_due_circles(db: Session):
-    """Run all active circles whose next turn is due (daily cron entrypoint)."""
+    """Run all active circles whose next turn is due."""
     now = datetime.utcnow()
     circles = db.query(Circle).filter(
         Circle.status == CircleStatus.ACTIVE,
@@ -216,7 +219,11 @@ def run_due_circles(db: Session):
     for circle in circles:
         # Day calc based on last_turn_at if set, otherwise created_at
         base = circle.last_turn_at or circle.created_at
-        due_at = base + timedelta(days=circle.cycle_time_days)
+        is_test = settings.IS_TEST.lower() == "true"
+        if is_test:
+            due_at = base + timedelta(seconds=circle.cycle_time_days)
+        else:
+            due_at = base + timedelta(days=circle.cycle_time_days)
         if now >= due_at:
             id_to_username = dict(zip(circle.member_ids, circle.member_usernames or []))
             try:

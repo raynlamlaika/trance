@@ -1,11 +1,9 @@
 from datetime import datetime
-from sqlalchemy import (
-    Column, Integer, String, DateTime, JSON, Index
-)
+from sqlalchemy import Column, Integer, String, DateTime, JSON, Index
 from sqlalchemy.orm import declarative_base
 
+from app.models.base import base
 
-base = declarative_base()
 
 class CircleStatus:
     ACTIVE = "active"

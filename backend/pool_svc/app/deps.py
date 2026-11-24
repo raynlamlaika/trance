@@ -12,27 +12,30 @@ class User:
         self.username = username
 
 
-def get_current_user(cookie : str = Cookie(default=None, alias="access_token"),
+def get_current_user(cookie : str = Cookie(default=None, alias="accessToken"),
                      creds: HTTPAuthorizationCredentials = Depends(bearer)):
 
+    print(cookie)
 
     cred = cookie or (creds.credentials if creds else None)
 
     if cred is None:
+        print("no cred")
         raise HTTPException(401, "Missing token", headers={"WWW-Authenticate": "Bearer"})
     try:
-
+        print("in try")
         data = jwt.decode(
                 cred,
                 settings.SECRET_KEY,
                 algorithms=[settings.JWT_ALGO],
-                options={"require": ["exp", "user_id", "role"]},
+                options={"require": ["exp", "id", "username"]},
         )
-        
+        print("out try")
     except jwt.PyJWTError:
+        print("in except")
         raise HTTPException(401, "Invalid token", headers={"WWW-Authenticate": "Bearer"})
 
-    return  User(user_id = int(data["user_id"]), role = data["role"], username = data.get("username", ""))
+    return  User(user_id = int(data["id"]), role = data.get("role", "user"), username = data.get("username", ""))
 
 
 

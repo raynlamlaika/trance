@@ -6,7 +6,7 @@ from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import session, transaction
+from app.db.session import session, transaction
 from app.models import (
     PoolTransactionType,
     WalletTransactionType,
@@ -17,9 +17,9 @@ from app.models import (
     WalletStatus,
 )
 
-from app.schemas import SettlementResult, SettlementStatus
+from app.schemas.transactions import SettlementResult, SettlementStatus
 from app.services.money import lock_pool, ensure_wallets
-from app.services.internal_req_svc import notify_users
+from app.services.notifications.client import notify_users
 
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,7 @@ SETTLEMENT_MIN_INTERVAL_SECONDS = 10 * 60
 _last_settlement_ts: float | None = None
 _settlement_lock = threading.Lock()
 
+
 def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str | None = None) -> SettlementResult:
 
     settled_count = 0
@@ -43,7 +44,7 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
 
         for _ in range(MAX_PAGES):
             queueds = db.execute(select(Withdrawal)
-                             .where(Withdrawal.status==WithdrawalStatus.QUEUED)
+                             .where(Withdrawal.status == WithdrawalStatus.QUEUED)
                              .order_by(Withdrawal.created_at.asc(), Withdrawal.user_id)
                              .limit(batch_size)
                              .with_for_update()
