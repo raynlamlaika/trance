@@ -16,7 +16,8 @@ import {
   listContributions,
   rejectRequest,
   joinRequest,
-  listRequests
+  listRequests,
+  acceptRequest
 } from '../controllers/trustcircle.controlers.js';
 import {
   authenticateToken,
@@ -40,7 +41,8 @@ trustCircleRoutes.post('/create',        ...auth, validateTrustCircle, createTru
 trustCircleRoutes.get('/circles',        ...auth, listMyTrustCircles);                     // NEW
 trustCircleRoutes.post('/join',          ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
 trustCircleRoutes.post('/request',       ...auth, joinRequest);                      // NEW
-trustCircleRoutes.post('/reject',        ...auth, rejectRequest);                      // NEW
+trustCircleRoutes.post('/:trustcircleId/reject',        ...auth, rejectRequest);                      // NEW
+trustCircleRoutes.post('/:trustcircleId/accept',        ...auth, acceptRequest);                      // NEW
 
 // --- Circle details and rules ---
 trustCircleRoutes.get('/:id',     ...member,  getTrustCircle);                      // NEW
@@ -53,7 +55,7 @@ trustCircleRoutes.post('/:id/close', ...creator, closeTrustCircle);             
 trustCircleRoutes.post('/:id/leave', ...member,  leaveTrustCircle);                 // changed: member check (only while OPEN)
 
 // --- Members ---
-trustCircleRoutes.get('/:id/members',           ...member, getTrustCircleMembers);        // changed: member check
+trustCircleRoutes.get('/:id/members', ...auth, getTrustCircleMembers);        // changed: member check
 trustCircleRoutes.get('/:id/members/:memberId', ...member, getTrustCircleMemberDetails);  // changed: member check, memberId must belong to :id
 
 // --- Payments ---

@@ -1,59 +1,235 @@
-import React from "react";
+
+import React, { useEffect, useState } from "react";
 import { useAuth } from "../../auth/hooks/useAuth";
-import { LetterText } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
+const TRUSTCIRCLE_API_BASE_URL =
+  import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
+  `http://${window.location.hostname}:8080`;
 
+function MyCircle({ circle, accessToken }) {
+  const [members, setMembers] = useState([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [membersError, setMembersError] = useState(null);
+  const [showMembers, setShowMembers] = useState(false);
 
+  async function handleViewMembers() {
+    // If already displayed, just hide the list
+    if (showMembers) {
+      setShowMembers(false);
+      return;
+    }
 
-function MyCircle({ name, description, id }) {
+    try {
+      setLoadingMembers(true);
+      setMembersError(null);
+
+      const response = await fetch(
+        `${TRUSTCIRCLE_API_BASE_URL}/trustcircle/${circle.id}/members`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+
+      const result = await response.json();
+
+      // if (!response.ok || !result.success) {
+      //   throw new Error(result.message || "Failed to fetch members");
+      // }
+
+      console.log(`Members of circle ${circle.id}:`, result.data);
+
+      setMembers(result.data || []);
+      setShowMembers(true);
+
+    } catch (err) {
+      console.error("Error fetching members:", err);
+      setMembersError(err.message);
+    } finally {
+      setLoadingMembers(false);
+    }
+  }
+
   return (
-    <>
-      <div className="flex flex-col items-center justify-center space-y-4">
-        <Card className="w-96 p-4 m-8">
-          <CardHeader>
-            <CardTitle>{name}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-4 flex-col space-2 p-4 m-4">
-              <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+    <div className="flex flex-col items-center justify-center">
+      <Card className="w-96 p-4 m-4">
+        <CardHeader>
+          <CardTitle>{circle.name}</CardTitle>
+
+          <CardDescription>
+            {circle.description || "No description available"}
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <div className="space-y-3">
+
+            <p className="text-sm text-gray-500">
+              Circle ID: {circle.id}
+            </p>
+
+            <p className="text-sm text-gray-500">
+              Members: {members.length}
+            </p>
+
+            <button
+              onClick={handleViewMembers}
+              disabled={loadingMembers}
+              className="w-full bg-gray-700 hover:bg-gray-900 disabled:opacity-50 text-white font-bold py-2 px-4 rounded"
+            >
+              {loadingMembers
+                ? "Loading members..."
+                : showMembers
+                  ? "Hide Members"
+                  : "View Members"}
+            </button>
+
+            {membersError && (
+              <p className="text-sm text-red-500">
+                {membersError}
+              </p>
+            )}
+
+            {showMembers && (
+              <div className="border rounded-lg p-3 space-y-3">
+                <h3 className="font-semibold">
+                  Circle Members
+                </h3>
+
+                {members.length === 0 ? (
+                  <p className="text-sm text-gray-500">
+                    No members found.
+                  </p>
+                ) : (
+                  members.map((member) => (
+                    <div
+                      key={member.id}
+                      className="flex justify-between items-center border-b pb-2 last:border-0"
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {member.user?.username || `User ${member.userId}`}
+                        </p>
+
+                        <p className="text-xs text-gray-500">
+                          ID: {member.userId}
+                        </p>
+                      </div>
+
+                      <span className="text-xs text-green-600 font-semibold">
+                        {member.status || "ACTIVE"}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <button
+                className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+              >
                 Go to Circle
               </button>
-              <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+
+              <button
+                className="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
+              >
                 DELETE Circle
               </button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </>
-  )
+
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 export default function MyCircles() {
-  
-  // const { user } = useAuth();
-  // console.log(`user name is ${user.username} and email is ${user.email}`);
-  // const MapOfTables = fetch(`http://localhost:3000/api/circles/user/${user.username}`)
-  //   .then((response) => response.json())
-  //   .then((data) => {
-  //     console.log("Fetched data:", data);
-  //     return data;
-  //   })
-  //   .catch((error) => {
-  //     console.error("Error fetching data:", error);
-  //     return [];
-  //   });
-  // take user and fetch from backend for there active circles and display them in a list with a link to the circle page
-  
+  const { accessToken } = useAuth();
+
+  const [circles, setCircles] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    async function fetchMyCircles() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const response = await fetch(
+          `${TRUSTCIRCLE_API_BASE_URL}/trustcircle/circles`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to fetch circles");
+        }
+
+        console.log("My circles:", result);
+
+        setCircles(result.data || []);
+
+      } catch (err) {
+        console.error("Error fetching circles:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (accessToken) {
+      fetchMyCircles();
+    }
+  }, [accessToken]);
+
   return (
-    <>
-      <MyCircle
-            name="hello first circle"
-            description="This is the first circle"
-            id={1}
-          />
-    </>
+    <div className="p-4">
+      <h2 className="text-2xl font-bold mb-6">
+        My Circles
+      </h2>
+
+      {loading && <p>Loading circles...</p>}
+
+      {error && (
+        <p className="text-red-500">{error}</p>
+      )}
+
+      {!loading && !error && circles.length === 0 && (
+        <p className="text-gray-500">
+          You haven't joined any circles yet.
+        </p>
+      )}
+
+      {!loading && !error && circles.length > 0 && (
+        <div className="flex flex-wrap">
+          {circles.map((circle) => (
+            <MyCircle
+              key={circle.id}
+              circle={circle}
+              accessToken={accessToken}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
