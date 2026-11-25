@@ -1,0 +1,95 @@
+import os
+
+os.environ.setdefault("IS_TEST", "true")
+os.environ.setdefault("DB_URL_POOL", "sqlite:///./test_pool_app.db")
+
+import pytest
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.main import app
+from app.db.database import base
+from app.db.session import get_db
+from app.config import settings
+from app.models.pool import Pool
+
+
+SQLALCHEMY_DATABASE_URL = "sqlite:///./test_pool.db"
+test_engine = create_engine(
+    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+)
+TestingSessionLocal = sessionmaker(
+    autocommit=False, autoflush=False, bind=test_engine
+)
+
+
+def override_get_db():
+    try:
+        db = TestingSessionLocal()
+        yield db
+    finally:
+        db.close()
+
+
+app.dependency_overrides[get_db] = override_get_db
+
+
+@pytest.fixture(autouse=True)
+def _fresh_db():
+    base.metadata.drop_all(bind=test_engine)
+    base.metadata.create_all(bind=test_engine)
+    db = TestingSessionLocal()
+    try:
+        db.add(Pool(id=1))
+        db.commit()
+    finally:
+        db.close()
+    yield
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def _make_token(role: str, user_id: int = 1, username: str = "testuser") -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "id": str(user_id),
+        "role": role,
+        "username": username,
+        "tokenType": "access",
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    }
+    return str(jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGO))
+
+
+@pytest.fixture
+def auth_headers():
+    """Mock JWT token for a normal user."""
+    return {"Authorization": f"Bearer {_make_token('user')}"}
+
+
+@pytest.fixture
+def user2_headers():
+    """Mock JWT token for a second normal user."""
+    return {"Authorization": f"Bearer {_make_token('user', user_id=2, username='otheruser')}"}
+
+
+@pytest.fixture
+def admin_headers():
+    """Mock JWT token for an admin user."""
+    return {"Authorization": f"Bearer {_make_token('admin')}"}
+
+
+@pytest.fixture
+def db_session():
+    db = TestingSessionLocal()
+    yield db
+    db.close()

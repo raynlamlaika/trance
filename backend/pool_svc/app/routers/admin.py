@@ -1,12 +1,16 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, HTTPException
 from sqlalchemy.orm import Session
-# from sqlalchemy import Select
-from app.db import get_db
+from app.db.session import get_db
 from app.deps import get_current_admin_user, User
-from app.schemas import PoolTransactionOut, WithdrawalOut, WalletBalance
+from app.schemas.transactions import PoolTransactionOut, SettlementResult
+from app.schemas.pool import WithdrawalOut
+from app.schemas.wallet import WalletBalance
 from app.models import WalletStatus
-from app.services import pool_svc, queued_w, get_history_svc, money
-from app.services.internal_req_svc import notify_users
+from app.services.pool.operations import admin_reject_withdrawal
+from app.services.queue.settlement import _mark_settlement_ran, _process_queued_withdrawals
+from app.services.history.queries import get_pool_transactions, get_all_queued_withdrawals
+from app.services.money import ensure_wallets
+from app.services.notifications.client import notify_users
 import logging
 
 logger = logging.getLogger(__name__)
@@ -21,7 +25,7 @@ def pool_history(
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> list[PoolTransactionOut]:
-    return get_history_svc.get_pool_transactions(db, skip=skip, limit=limit)
+    return get_pool_transactions(db, skip=skip, limit=limit)
 
 
 @router.get("/withdrawals/queued", response_model=list[WithdrawalOut])
@@ -31,7 +35,7 @@ def queued_withdrawals(
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> list[WithdrawalOut]:
-    return get_history_svc.get_all_queued_withdrawals(db, skip=skip, limit=limit)
+    return get_all_queued_withdrawals(db, skip=skip, limit=limit)
 
 
 @router.post("/withdrawals/{withdrawal_id}/reject", response_model=WithdrawalOut)
@@ -40,17 +44,17 @@ def reject_withdrawal(
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> WithdrawalOut:
-    return pool_svc.admin_reject_withdrawal(db, withdrawal_id)
+    return admin_reject_withdrawal(db, withdrawal_id)
 
 
-@router.post("/settle", response_model=queued_w.SettlementResult)
+@router.post("/settle", response_model=SettlementResult)
 def settle(
     bg: BackgroundTasks,
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
-) -> queued_w.SettlementResult:
-    queued_w._mark_settlement_ran()
-    return queued_w._process_queued_withdrawals(db=db)
+) -> SettlementResult:
+    _mark_settlement_ran()
+    return _process_queued_withdrawals(db=db)
 
 
 @router.post("/wallets/{user_id}/freeze", response_model=WalletBalance)
@@ -59,8 +63,8 @@ def freeze_wallet(
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> WalletBalance:
-    id = [user_id]
-    wallets = money.ensure_wallets(db, id)
+    ids = [user_id]
+    wallets = ensure_wallets(db, ids)
     if not wallets:
         raise HTTPException(404, "Wallet not found")
     wallets[user_id].status = WalletStatus.FROZEN
@@ -84,8 +88,8 @@ def unfreeze_wallet(
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> WalletBalance:
-    id = [user_id]
-    wallets = money.ensure_wallets(db, id)
+    ids = [user_id]
+    wallets = ensure_wallets(db, ids)
     if not wallets:
         raise HTTPException(404, "Wallet not found")
     wallets[user_id].status = WalletStatus.ACTIVE
