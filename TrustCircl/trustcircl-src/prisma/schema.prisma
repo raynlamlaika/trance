@@ -45,12 +45,12 @@ model requestJoinCircle {
   userId      Int
   status      JoinRequestStatus @default(PENDING)
   requestedAt DateTime          @default(now())
+  respondedAt DateTime?
 
   circle TrustCircle @relation(fields: [circleId], references: [id])
 
   @@unique([circleId, userId])
 }
-
 model CircleMember {
   id             Int      @id @default(autoincrement())
   circleId       Int
