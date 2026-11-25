@@ -4,12 +4,12 @@ import jwt from 'jsonwebtoken';
 
 dotenv.config();
 
-const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 7 * 24 * 60 * 60 * 1000
-};
+// const cookieOptions = {
+//     httpOnly: true,
+//     secure: process.env.NODE_ENV === 'production',
+//     sameSite: 'strict',
+//     maxAge: 7 * 24 * 60 * 60 * 1000
+// };
 
 // const cookieOptions = {
     // httpOnly: true,
@@ -27,11 +27,31 @@ const cookieOptions = {
 //     path: '/'
 // };
 
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 24 * 60 * 60 * 1000,
+    path : '/'
+};
+
+const cookieOptionsRef = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path : '/auth/refresh'
+};
+
 export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        res.cookie('refreshToken', result.refreshToken, cookieOptions);
+        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
+        res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
+        res.cookie('accessToken', result.accessToken, cookieOptions);
+
         res.status(200).json({
             user: result.user,
             accessToken: result.accessToken
@@ -45,7 +65,9 @@ export async function login(req, res, next) {
     try {
         const result = await authService.login(req.body);
 
-        res.cookie('refreshToken', result.refreshToken, cookieOptions);
+        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
+        res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
+        res.cookie('accessToken', result.accessToken, cookieOptions);
 
         res.status(200).json({
             user: result.user,
@@ -59,7 +81,8 @@ export async function login(req, res, next) {
 export async function logout(req, res, next) {
     try {
         await authService.logout(req.cookies.refreshToken);
-        res.clearCookie('refreshToken', cookieOptions);
+        res.clearCookie('refreshToken', cookieOptionsRef);
+        res.clearCookie('accessToken', cookieOptions);
         res.status(204).send();
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -71,6 +94,8 @@ export async function refresh(req, res, next) {
         const result = await authService.refresh(req);
         const accessToken = generateAccessToken(result);
 
+        res.cookie('accessToken', accessToken, cookieOptions);
+        
         res.status(200).json({
             accessToken
         });
