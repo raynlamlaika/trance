@@ -37,16 +37,16 @@ const member = [authenticateToken, isCircleMember];
 const creator = [authenticateToken, isCircleCreator];
 
 // --- Static routes first (must come before '/:id') ---
-trustCircleRoutes.post('/create',        ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
-trustCircleRoutes.get('/circles',        ...auth, listMyTrustCircles);                     // NEW
-trustCircleRoutes.post('/join',          ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
-trustCircleRoutes.post('/request',       ...auth, joinRequest);                      // NEW
+trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
+trustCircleRoutes.get('/circles',                       ...auth, listMyTrustCircles);                     // NEW
+trustCircleRoutes.post('/join',                         ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
+trustCircleRoutes.post('/request',                      ...auth, joinRequest);                      // NEW
 trustCircleRoutes.post('/:trustcircleId/reject',        ...auth, rejectRequest);                      // NEW
 trustCircleRoutes.post('/:trustcircleId/accept',        ...auth, acceptRequest);                      // NEW
 
 // --- Circle details and rules ---
-trustCircleRoutes.get('/:id',     ...member,  getTrustCircle);                      // NEW
-trustCircleRoutes.patch('/:id',   ...creator, validateTrustCircleUpdate, updateTrustCircle); // NEW (only while OPEN)
+trustCircleRoutes.get('/:id',            ...member,  getTrustCircle);                      // NEW
+trustCircleRoutes.patch('/:id',          ...creator, validateTrustCircleUpdate, updateTrustCircle); // NEW (only while OPEN)
 trustCircleRoutes.get('/requests/:id',   ...auth, listRequests); // NEW (only while OPEN)
 
 // --- Lifecycle ---
@@ -55,8 +55,8 @@ trustCircleRoutes.post('/:id/close', ...creator, closeTrustCircle);             
 trustCircleRoutes.post('/:id/leave', ...member,  leaveTrustCircle);                 // changed: member check (only while OPEN)
 
 // --- Members ---
-trustCircleRoutes.get('/:id/members', ...auth, getTrustCircleMembers);        // changed: member check
-trustCircleRoutes.get('/:id/members/:memberId', ...member, getTrustCircleMemberDetails);  // changed: member check, memberId must belong to :id
+trustCircleRoutes.get('/:id/members',             ...auth, getTrustCircleMembers);        // changed: member check
+trustCircleRoutes.get('/:id/members/:memberId',   ...member, getTrustCircleMemberDetails);  // changed: member check, memberId must belong to :id
 
 // --- Payments ---
 trustCircleRoutes.get('/:id/cycles/current',  ...member, getCurrentCycle);          // NEW

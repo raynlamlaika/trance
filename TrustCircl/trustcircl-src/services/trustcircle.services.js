@@ -413,18 +413,133 @@ const trustCircleService = {
     };
   },
   async rejectRequest(user, trustCircleId, payload) {
-    try {
-      console.log(
-        'Accepting request:',
-        payload.requestId,
-        'for trust circle:',
-        trustCircleId
-      );
+    const requestId = Number(payload.requestId);
 
-      const request = await prisma.requestJoinCircle.findUnique({
+    console.log(
+      'Rejecting request with ID:', requestId,
+      'for trust circle:', trustCircleId,
+      'by user:', user
+    );
+
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+
+        // Check if the circle exists
+        const circle = await tx.trustCircle.findUnique({
+          where: {
+            id: Number(trustCircleId),
+          },
+        });
+
+        if (!circle) {
+          throw new Error('Trust circle not found');
+        }
+
+        // Check if the user is the creator
+        if (circle.creatorId !== Number(user.id)) {
+          throw new Error('You are not authorized to reject requests');
+        }
+
+        // Check if the circle is open
+        if (circle.status !== 'OPEN') {
+          throw new Error('Trust circle is not open');
+        }
+
+        // Find the join request
+        const request = await tx.requestJoinCircle.findUnique({
+          where: {
+            id: requestId,
+          },
+        });
+
+        if (!request) {
+          throw new Error('Join request not found');
+        }
+
+        if (request.circleId !== Number(trustCircleId)) {
+          throw new Error('Request does not belong to this trust circle');
+        }
+
+        if (request.status !== 'PENDING') {
+          throw new Error('Request is not pending');
+        }
+
+        // Reject request
+        const updatedRequest = await tx.requestJoinCircle.update({
+          where: {
+            id: requestId,
+          },
+          data: {
+            status: 'REJECTED',
+            respondedAt: new Date(),
+          },
+        });
+
+        return updatedRequest;
+      });
+
+      console.log('Rejected request:', result);
+
+      return {
+        success: true,
+        message: 'Request rejected',
+        data: result,
+      };
+
+    } catch (err) {
+      console.error('Failed to reject request:', err);
+
+      return {
+        success: false,
+        message: 'Failed to reject request',
+        error: err.message,
+      };
+    }
+  },  
+  
+  async acceptRequest(user, trustCircleId, payload) {
+  const requestId = Number(payload.requestId);
+
+  console.log(
+    'Accepting request with ID:', requestId,
+    'for trust circle:', trustCircleId,
+    'by user:', user
+  );
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+
+      // Check if the circle exists and belongs to the creator
+      const circle = await tx.trustCircle.findUnique({
         where: {
-          id: Number(payload.requestId),
+          id: Number(trustCircleId),
         },
+        include: {
+          members: true,
+        },
+      });
+
+      if (!circle) {
+        throw new Error('Trust circle not found');
+      }
+
+      if (circle.creatorId !== Number(user.id)) {
+        throw new Error('You are not authorized to accept requests');
+      }
+
+      if (circle.status !== 'OPEN') {
+        throw new Error('Trust circle is not open');
+      }
+
+      if (circle.members.length >= circle.maxMembers) {
+        throw new Error('Trust circle has reached its maximum capacity');
+      }
+
+      // Find the join request
+      const request = await tx.requestJoinCircle.findUnique({
+        where: {
+          id: requestId,
+        }
       });
 
       if (!request) {
@@ -439,79 +554,64 @@ const trustCircleService = {
         throw new Error('Request is not pending');
       }
 
-      const result = await prisma.requestJoinCircle.update({
+      // Check if user is already a member
+      const existingMember = await tx.circleMember.findUnique({
         where: {
-          id: request.id,
-        },
-        data: {
-          status: 'REJECTED',
-          respondedAt: new Date(),
+          circleId_userId: {
+            circleId: Number(trustCircleId),
+            userId: request.userId,
+          },
         },
       });
 
-      console.log('Rejected request:', result);
-      return {
-        success: true,
-        message: 'Request rejected',
-        data: {
-          user,
-          trustCircleId,
-          payload,
-        },
-      };
+      if (existingMember) {
+        throw new Error('User is already a member of this trust circle');
+      }
 
-    } catch (err) {
-      throw err;
-    }
-  },
-  async acceptRequest(user, trustCircleId, payload) {
-    try
-    {
-      // console.log('Accepting request with ID:', payload.requestId);
-      console.log('Accepting request with ID:', requestId, 'for trust circle with ID:', trustCircleId, 'by user:', user);
-      const result = await prisma.requestJoinCircle.update({
+      // Accept request
+      const updatedRequest = await tx.requestJoinCircle.update({
         where: {
-          id: payload.requestId,
+          id: requestId,
         },
         data: {
           status: 'ACCEPTED',
           respondedAt: new Date(),
         },
       });
-      console.log('A PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP ccepted request:', result);
-      
-      const newMember = await prisma.trustCircleMember.create({
+
+      // Add new member
+      const newMember = await tx.circleMember.create({
         data: {
-          trustCircleId: trustCircleId,
-          userId: payload.userId,
-          status: 'ACTIVE',
+          circleId: Number(trustCircleId),
+          userId: request.userId,
         },
       });
-      console.log('New member added:', newMember);
-      return {
-        success: true,
-        message: 'Request accepted',
-        data: {
-          user,
-          trustCircleId,
-          payload
-        }
-      };
-    }
-    catch(err){
-      return {
-        success: false,
-        message: 'Failed to accept request',
-        error: err.message,
-        data: {
-          user,
-          trustCircleId,
-          payload
-        }
-      };
-    }
-  }
 
+      return {
+        updatedRequest,
+        newMember,
+      };
+    });
+
+    console.log('Accepted request:', result.updatedRequest);
+    console.log('New member added:', result.newMember);
+
+    return {
+      success: true,
+      message: 'Request accepted',
+      data: result,
+    };
+
+  } catch (err) {
+    console.error('Failed to accept request:', err);
+
+    return {
+      success: false,
+      message: 'Failed to accept request',
+      error: err.message,
+    };
+  }
+}
 };
 
 export default trustCircleService;

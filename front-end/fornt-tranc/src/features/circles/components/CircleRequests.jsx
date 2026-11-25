@@ -42,6 +42,24 @@ export default function CircleRequests() {
   }
   async function handleReject(requestId, trustCircleId) {
     console.log('Rejecting request with ID:', requestId, 'for trust circle with ID:', trustCircleId);
+    try {
+      const response = await fetch(
+        `${TRUSTCIRCLE_API_BASE_URL}/trustcircle/${trustCircleId}/reject`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ requestId })
+        }
+      );
+      const result = await response.json();
+      console.log('Request rejected:', result);
+    }catch(err){
+      console.error('Error rejecting request:', err);
+      setError(err.message);
+    }
     // Implement the logic to reject the request here
   }
   useEffect(() => {
@@ -124,12 +142,12 @@ export default function CircleRequests() {
                 {request.status}
               </span>
               <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-                onClick={() => handleAccept(request.userId, request.circleId)}
+                onClick={() => handleAccept(request.id, request.circleId)}
               >
                 Accept
               </button>
               <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-                onClick={() => handleReject(request.userId, request.circleId)}
+                onClick={() => handleReject(request.id, request.circleId)}
               >
                 reject
               </button>
