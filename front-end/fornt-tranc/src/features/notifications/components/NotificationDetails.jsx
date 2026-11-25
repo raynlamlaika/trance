@@ -4,6 +4,9 @@ import { Link } from "react-router-dom";
 import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
+export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhost:3001";
+
+
 export default function NotificationDetails() {
   const { notifications, setNotifications } = useWebSocketContext();
   const { auth } = useAuth();
@@ -34,7 +37,7 @@ export default function NotificationDetails() {
     // Send the request to the database
     if (auth?.accessToken) {
       try {
-        await fetch("http://localhost:3001/api/notification/read-all", {
+        await fetch(`${NOTIF_API_URL}/api/notification/read-all`, {
           method: "PATCH", 
           headers: {
             "Content-Type": "application/json",

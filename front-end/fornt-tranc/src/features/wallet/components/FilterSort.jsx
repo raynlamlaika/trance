@@ -14,6 +14,8 @@ const TYPE_OPTIONS = [
   "WITHDRAWAL",
   "DISBURSEMENT",
   "REPAYMENT",
+  "TRANSFER_OUT",
+  "TRANSFER_IN",
 ];
 
 export default function FilterSort({
@@ -49,8 +51,8 @@ export default function FilterSort({
           </SelectTrigger>
           <SelectContent>
             <SelectGroup className=" bg-background">
-              <SelectItem value="ASC">Newest first</SelectItem>
-              <SelectItem value="DESC">Oldest first</SelectItem>
+              <SelectItem value="ASC">Oldest first</SelectItem>
+              <SelectItem value="DESC">Newest first</SelectItem>
             </SelectGroup>
           </SelectContent>
         </Select>
