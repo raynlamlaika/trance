@@ -8,8 +8,24 @@ const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
-    maxAge: 24 * 60 * 60 * 1000
+    maxAge: 7 * 24 * 60 * 60 * 1000
 };
+
+// const cookieOptions = {
+    // httpOnly: true,
+    // secure: process.env.NODE_ENV === 'production',
+    // sameSite: 'strict',
+    // maxAge: 7 * 24 * 60 * 60 * 1000,
+    // path: '/auth/refresh'
+// };
+
+// const cookieOptionsA = {
+//     httpOnly: true,
+//     secure: process.env.NODE_ENV === 'production',
+//     sameSite: 'strict',
+//     maxAge: 7 * 24 * 60 * 60 * 1000,
+//     path: '/'
+// };
 
 export async function register(req, res, next) {
     try {
@@ -33,8 +49,7 @@ export async function login(req, res, next) {
 
         res.status(200).json({
             user: result.user,
-            accessToken: result.accessToken,
-            refreshToken: result.refreshToken
+            accessToken: result.accessToken
         });
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -54,7 +69,7 @@ export async function logout(req, res, next) {
 export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
-        const accessToken = generateJWT(result, 15 * 60);
+        const accessToken = generateAccessToken(result);
 
         res.status(200).json({
             accessToken
@@ -127,7 +142,8 @@ export function generateJWT(user, expiresIn) {
         id: user.id,
         email: user.email,
         username: user.username,
-        tokenType: user.tokenType
+        tokenType: user.tokenType,
+        role: user.role
     };
 
     const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
@@ -160,7 +176,7 @@ export async function googleCallback(req, res, next) {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'strict',
-            maxAge: 24 * 60 * 60 * 1000
+            maxAge: 7 * 24 * 60 * 60 * 1000
         });
         res.cookie('accessToken', accessToken, {
             httpOnly: true,

@@ -4,6 +4,7 @@ import { createHash, randomInt } from 'node:crypto';
 import { generateAccessToken, generateRefreshToken } from '../controllers/auth.controller.js';
 import nodemailer from 'nodemailer';
 import * as crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
 
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
@@ -59,7 +60,7 @@ export async function register(data) {
     data: {
       username: data.username,
       email: data.email,
-      role: data.role || 'user',
+      role: 'user',
       password_hash: passwordHash
     }
   });
@@ -67,13 +68,15 @@ export async function register(data) {
   const refreshToken = generateRefreshToken({
     email: user.email,
     id: user.id,
-    username: user.username
+    username: user.username,
+    role: user.role
   });
 
   const accessToken = generateAccessToken({
     email: user.email,
     id: user.id,
-    username: user.username
+    username: user.username,
+    role: user.role
   });
 
   try {
@@ -125,8 +128,10 @@ export async function login(data) {
     if (!isPasswordValid) {
         throw new Error('Invalid password');
     }
+
     const accessToken = generateAccessToken({ email: user.email, id: user.id, username: user.username });
     const refreshToken = generateRefreshToken({ email: user.email, id: user.id, username: user.username });
+
     const updatedUser = await prisma.users.update({
         where: {
             id: user.id
@@ -140,7 +145,8 @@ export async function login(data) {
             }
         }
     });
-    return {updatedUser, accessToken, refreshToken};
+
+    return { user: updatedUser, accessToken, refreshToken };
 }
 
 export async function logout(refreshToken) {
@@ -172,7 +178,17 @@ export async function refresh(req) {
         throw new Error('Refresh token not found');
     }
 
-    
+    let decoded;
+    try {
+        decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
+    } catch {
+        throw new Error('Invalid refresh token');
+    }
+
+    if (decoded.tokenType !== 'refresh') {
+        throw new Error('Invalid refresh token type');
+    }
+
     const session = await prisma.user_sessions.findUnique({
         where: {
             session_token: refreshToken
@@ -188,6 +204,10 @@ export async function refresh(req) {
 
     if (session.expires_at < new Date()) {
         throw new Error('Refresh token expired');
+    }
+
+    if (session.user_id !== decoded.id) {
+        throw new Error('Invalid refresh token');
     }
 
     return session.users;

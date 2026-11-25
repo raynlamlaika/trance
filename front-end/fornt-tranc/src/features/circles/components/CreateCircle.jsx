@@ -5,10 +5,16 @@ import { Check, CircleAlert, CircleCheck, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import Dropdown from "./Dropdown";
 import NumberInput from "./NumberInput";
 import TermsView from "./TermsView";
+// import { start } from "node:repl";
 
+
+const TRUSTCIRCLE_API_BASE_URL =
+  import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
+  `http://${window.location.hostname}:8080`;
 const PERIODS = [
   { value: "weekly", label: "Every week" },
   { value: "every10", label: "Every 10 days" },
@@ -69,6 +75,7 @@ const initial = {
   rounds: "",
   maxParticipants: "",
   agreed: false,
+  startDate: "", // today in YYYY-MM-DD
 };
 
 // TEMP fake backend: delete this when the real API exists.
@@ -97,6 +104,7 @@ function FormField({ id, label, hint, error, children }) {
 }
 
 export default function CreateCircle() {
+  const { accessToken } = useAuth();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -127,21 +135,56 @@ export default function CreateCircle() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     const result = circleSchema.safeParse(values);
     if (!result.success) {
       setErrors(firstMessages(result.error));
       return;
     }
 
+    const token = accessToken || "";
+    if (!token) {
+      toast.error("You are not logged in.");
+      return;
+    }
+
     setSubmitting(true);
     setStatus(null);
+
+
     try {
-      const { id } = await fakeCreateCircle(result.data); // TODO: real API call
-      setStatus({ type: "success", id });
+      const payload = {
+        name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,
+        description: "Circle created via front-end form",
+        monthlyAmount: Number(result.data.amount) || Math.floor(Math.random() * 900) + 100,
+        maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
+        startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
+      };
+
+      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to create circle");
+      }
+      console.log("Circle created:", data);
+      const code = data.joinCode || "https://facebook.com/NOOOOOOOOOO"; // Use the link from the response or a default
+      setStatus({ type: "success", id: code || "CREATED" });
       setValues(initial);
       setErrors({});
-    } catch {
-      setStatus({ type: "error", message: "Could not create the circle. Try again." });
+    } catch (error) {
+      console.error(error);
+      setStatus({ type: "error", message: error.message || "Could not create the circle." });
+      toast.error(error.message || "Failed to create circle.");
     } finally {
       setSubmitting(false);
     }

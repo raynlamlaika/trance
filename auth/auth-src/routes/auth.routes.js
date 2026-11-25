@@ -44,6 +44,7 @@ authRoutes.post('/password/forgot',middelewareFP, forgotPassword); // Implement 
 // POST /auth/password/reset
 // requiest for handging rolem
 
+// authRoutes.post('/save-logs', saveLoges); // Implement middlewareFunction to handle the request
 
 //oauth routes
 authRoutes.get(
