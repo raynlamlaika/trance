@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { HttpError } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 
@@ -26,6 +27,21 @@ export function errorHandler(err, req, res, next) {
         return;
     }
 
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        res.status(409).json({ detail: "Resource conflict" });
+        return;
+    }
+    if (
+        err instanceof Prisma.PrismaClientKnownRequestError ||
+        err instanceof Prisma.PrismaClientInitializationError ||
+        err instanceof Prisma.PrismaClientRustPanicError ||
+        err instanceof Prisma.PrismaClientUnknownRequestError
+    ) {
+        logger.error({ err, path: req.path }, "database error");
+        res.status(503).json({ detail: "Database unavailable" });
+        return;
+    }
+    
     logger.error({ err, path: req.path }, "unhandled error");
     res.status(500).json({ detail: "Internal server error." });
 }

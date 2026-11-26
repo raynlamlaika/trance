@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { logger } from "./lib/logger.js";
+import { prisma } from "./lib/prisma.js";
 
 process.on("unhandledRejection", (reason) => {
     logger.fatal({ err: reason }, "unhandled promise rejection");
@@ -23,7 +24,7 @@ function shutdown(signal) {
     logger.info({ signal }, "shutting down");
 
     server.close(() => {
-        process.exit(0);
+        prisma.$disconnect().finally(() => process.exit(0));
     });
     setTimeout(() => process.exit(1), 10_000).unref();
 }
