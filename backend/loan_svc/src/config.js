@@ -7,6 +7,10 @@ const envSchema = z.object({
         .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
         .default("info"),
       DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+      JWT_SECRET: z
+        .string()
+        .min(1, "JWT_SECRET is required (the same secret auth signs tokens with)"),
+      JWT_ALGO: z.enum(["HS256", "HS384", "HS512"]).default("HS256"),
 });
 
 function loadConfig() {
