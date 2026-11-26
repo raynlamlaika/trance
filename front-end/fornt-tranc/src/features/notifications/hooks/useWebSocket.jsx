@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, useRef } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
+export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhost:3001";
+
 const WebSocketContext = createContext(null);
 
 export function WebSocketProvider({ children }) {
@@ -32,7 +34,7 @@ export function WebSocketProvider({ children }) {
 
     const fetchHistory = async () => {
       try {
-        const notifApiUrl = "http://localhost:3001/api/notification";
+        const notifApiUrl = `${NOTIF_API_URL}/api/notification`;
         const response = await fetch(notifApiUrl, {
           method: "GET",
           headers: {

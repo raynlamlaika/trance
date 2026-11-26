@@ -1,8 +1,13 @@
+import { useState } from "react";
 import { Wallet as WalletIcon, PiggyBank, Hourglass } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import TopupForm from "@/features/wallet/components/TopupForm";
+import TransferForm from "@/features/wallet/components/TransferForm";
 
-export default function WalletBalance({ balance, loading, error }) {
+
+export default function WalletBalance({ balance, loading, error, onTopupSuccess, onTransferSuccess }) {
+
   if (loading) {
     return <Skeleton className="h-48 w-full lg:w-1/2" />;
   }
@@ -53,13 +58,14 @@ export default function WalletBalance({ balance, loading, error }) {
         <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">
           <WalletIcon size={22} />
         </div>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <span className="text-sm text-gray-400">Available amount</span>
-        <span className="text-3xl font-bold text-white sm:text-4xl">
-          {available.toFixed(2)} <span className="text-lg font-medium text-gray-400">{currency}</span>
-        </span>
+        <div className="flex items-center gap-2">
+          <TransferForm
+            onSuccess={onTransferSuccess}
+            frozen={isFrozen}
+            available={available}
+          />
+          <TopupForm onSuccess={onTopupSuccess} frozen={isFrozen} />
+        </div>
       </div>
 
       <div className="grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border border-t sm:border-t-0 border-border">
