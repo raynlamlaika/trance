@@ -1,13 +1,14 @@
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import settings
-from . import auth
-from .auth import CurrentUser, UserPublic
-from .models import base
-from .db import get_db, session, engine
-from .services import pool_svc
-from .routers import pool, internal, wallet, health, admin
+from app.config import settings
+from app import auth
+from app.auth import CurrentUser, UserPublic
+from app.models.base import base
+from app.db.session import get_db, session
+from app.db.database import engine
+from app.services.pool.operations import check_pool_start
+from app.routers import pool, internal, wallet, health, admin
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from fastapi.responses import JSONResponse
@@ -37,6 +38,8 @@ app.add_middleware(
 
 # @app.middleware("http")
 # async def log_body(request: Request, call_next):
+#     for name, value in request.headers.items():
+#         print(f"{name}: {value}")
 #     body = await request.body()
 #     print(f"REQUEST {request.method} {request.url.path} BODY:", body)
 #     # re-create request with body so downstream can read it
@@ -75,6 +78,7 @@ def read_me(user: CurrentUser) -> UserPublic:
 
 
 
+
 # @app.post("/items")
 # async def log_single_request(request: Request):
 #     body = await request.body()
@@ -90,12 +94,15 @@ def read_me(user: CurrentUser) -> UserPublic:
 
 
 
+
+
 #---------------------the project's code ------------------------
 
 
 
+
 base.metadata.create_all(bind=engine)
-pool_svc.check_pool_start(session())
+check_pool_start(session())
 
 
 

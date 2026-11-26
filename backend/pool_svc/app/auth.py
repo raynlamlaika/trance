@@ -71,7 +71,7 @@ class RefreshRequest(BaseModel):
 def create_access_token(user_id: int, role: str = "user", username: str = "") -> str:
     now = datetime.now(timezone.utc)
     payload = {
-        "user_id": str(user_id),
+        "id": str(user_id),
         "role": role,
         "username": username,
         "type": "access",
@@ -84,7 +84,7 @@ def create_access_token(user_id: int, role: str = "user", username: str = "") ->
 def create_refresh_token(user_id: int, role: str = "user", username: str = "") -> str:
     now = datetime.now(timezone.utc)
     payload = {
-        "user_id": str(user_id),
+        "id": str(user_id),
         "role": role,
         "username": username,
         "type": "refresh",
@@ -100,7 +100,7 @@ def decode_token(token: str) -> dict:
             token,
             SECRET_KEY,
             algorithms=[ALGORITHM],
-            options={"require": ["exp", "user_id"]},
+            options={"require": ["exp", "id"]},
         )
     except jwt.ExpiredSignatureError as exc:
         raise unauthorized("Token expired") from exc

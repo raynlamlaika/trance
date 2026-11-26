@@ -1,46 +1,30 @@
 import { Link } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import PoolSummary from "@/features/pool/components/PoolSummary";
-import ContributeForm from "@/features/pool/components/ContributeForm";
-import WithdrawForm from "@/features/pool/components/WithdrawForm";
-import PoolHistory from "@/features/pool/components/PoolHistory";
-import { getPoolSummary, getContributions, getWithdrawals } from "../features/pool/pool";
+import ContributionHistory from "@/features/pool/components/ContributionHistory";
+import WithdrawalsHistory from "@/features/pool/components/WithdrawalsHistory";
+import { getPoolSummary } from "../features/pool/pool";
 import { getWalletBalance } from "../features/wallet/wallet";
 
-const PAGE_SIZE = 10;
-
 export default function Pool() {
-
   const { userRole } = useAuth();
-
-  // if (userRole === "admin"){
-  //   return <AdminPool />;
-  // }
 
   const [summary, setSummary] = useState(null);
   const [walletStatus, setWalletStatus] = useState(null);
-  const [contributions, setContributions] = useState([]);
-  const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [contribPage, setContribPage] = useState(0);
-  const [withdrawPage, setWithdrawPage] = useState(0);
 
   const loadPool = async () => {
     setLoading(true);
     setError(null);
     try {
-      const [summaryData, contribData, withdrawData, walletData] = await Promise.all([
+      const [summaryData, walletData] = await Promise.all([
         getPoolSummary(),
-        getContributions(contribPage * PAGE_SIZE, PAGE_SIZE),
-        getWithdrawals(withdrawPage * PAGE_SIZE, PAGE_SIZE),
         getWalletBalance().catch(() => null),
       ]);
       setSummary(summaryData);
-      setContributions(contribData);
-      setWithdrawals(withdrawData);
       setWalletStatus(walletData?.status ?? null);
     } catch (err) {
       setError(err.message);
@@ -50,39 +34,21 @@ export default function Pool() {
   };
 
   useEffect(() => {
-    let cancelled = false;
-    const loadData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const [summaryData, contribData, withdrawData, walletData] = await Promise.all([
-          getPoolSummary(),
-          getContributions(contribPage * PAGE_SIZE, PAGE_SIZE),
-          getWithdrawals(withdrawPage * PAGE_SIZE, PAGE_SIZE),
-          getWalletBalance().catch(() => null),
-        ]);
-        if (!cancelled) {
-          setSummary(summaryData);
-          setContributions(contribData);
-          setWithdrawals(withdrawData);
-          setWalletStatus(walletData?.status ?? null);
-        }
-      } catch (err) {
-        if (!cancelled) setError(err.message);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    loadData();
-    return () => { cancelled = true; };
-  }, [contribPage, withdrawPage]);
+    loadPool();
+  }, []);
 
-  const handleMutationSuccess = (data) => {
+  const handleContributionSuccess = (data) => {
     setSummary((prev) => (prev ? { ...prev, ...data } : data));
     loadPool();
   };
 
-  const isVisitor = userRole === "visitor";
+  const handleWithdrawalSuccess = (data) => {
+    setSummary((prev) => (prev ? { ...prev, ...data } : data));
+    loadPool();
+  };
+
+  // const isVisitor = userRole === "visitor";
+    const isVisitor = false;
   const isFrozen = walletStatus === "FROZEN";
 
   return (
@@ -112,20 +78,16 @@ export default function Pool() {
               </p>
             </div>
           )}
-          <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
-            <ContributeForm onSuccess={handleMutationSuccess} frozen={isFrozen} />
-            <WithdrawForm onSuccess={handleMutationSuccess} frozen={isFrozen} />
+          <div className="flex flex-col lg:flex-row gap-3">
+            <ContributionHistory
+              isFrozen={isFrozen}
+              onContributionSuccess={handleContributionSuccess}
+            />
+            <WithdrawalsHistory
+              isFrozen={isFrozen}
+              onWithdrawalSuccess={handleWithdrawalSuccess}
+            />
           </div>
-          <PoolHistory
-            contributions={contributions}
-            withdrawals={withdrawals}
-            loading={loading}
-            error={error}
-            contribPage={contribPage}
-            setContribPage={setContribPage}
-            withdrawPage={withdrawPage}
-            setWithdrawPage={setWithdrawPage}
-          />
         </>
       )}
     </div>
