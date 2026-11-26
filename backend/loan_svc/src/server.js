@@ -3,6 +3,12 @@ import { config } from "./config.js";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 
+if (config.JWT_SECRET.length < 32) {
+    logger.warn(
+        "JWT_SECRET is shorter than 32 characters; use a long random secret (shared with auth)",
+    );
+}
+
 process.on("unhandledRejection", (reason) => {
     logger.fatal({ err: reason }, "unhandled promise rejection");
     process.exit(1);
