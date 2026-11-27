@@ -25,3 +25,4 @@ function loadConfig() {
 }
 
 export const config = loadConfig();
+export const ALLOWED_INSTALLMENTS = [3, 6, 12];
