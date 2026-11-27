@@ -11,6 +11,7 @@ const envSchema = z.object({
         .string()
         .min(1, "JWT_SECRET is required (the same secret auth signs tokens with)"),
       JWT_ALGO: z.enum(["HS256", "HS384", "HS512"]).default("HS256"),
+      POOL_SVC_URL: z.url().default("http://pool-svc:8000"),
 });
 
 function loadConfig() {
