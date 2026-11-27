@@ -38,3 +38,13 @@ export function toMajor(minor) {
     if (minor === null || minor === undefined) return null;
     return Number(minor) / MINOR_PER_MAJOR;
 }
+
+export function majorToMinor(value) {
+    const amount = typeof value === "string" && value.trim() !== "" ? Number(value)
+    : value;
+
+    if (typeof amount !== "number" || !Number.isFinite(amount))
+        throw new Error(`Invalid money amount: ${String(value)}`);
+
+    return Math.round(amount * MINOR_PER_MAJOR);
+}
