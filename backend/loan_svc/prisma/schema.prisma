@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-    
+
 enum LoanStatus {
   APPROVED // rules passed, disbursement not yet confirmed by pool_svc
   REPAYING
@@ -17,30 +17,49 @@ enum LoanStatus {
 }
 
 model Loan {
-    id                String     @id @default(uuid()) @db.Uuid
-    userId            Int        @map("user_id")
-    username          String?
-    amountMinor       Int        @map("amount_minor")
-    installmentsCount Int        @map("installments_count")
-    status            LoanStatus
-    purpose           String?    @db.VarChar(255)
-    rejectionReason   String?    @map("rejection_reason") @db.VarChar(1000)
-    idemKey           String     @map("idem_key") @db.VarChar(128)
+  id                String     @id @default(uuid()) @db.Uuid
+  userId            Int        @map("user_id")
+  username          String?
+  amountMinor       Int        @map("amount_minor")
+  installmentsCount Int        @map("installments_count")
+  installmentsPaid  Int        @default(0) @map("installments_paid")
+  totalPaidMinor    Int        @default(0) @map("total_paid_minor")
+  status            LoanStatus
+  purpose           String?    @db.VarChar(255)
+  rejectionReason   String?    @map("rejection_reason") @db.VarChar(1000)
+  idemKey           String     @map("idem_key") @db.VarChar(128)
 
+  memberSince             DateTime? @map("member_since")
+  totalContributionsMinor BigInt?   @map("total_contributions_minor")
+  poolBalanceMinor        BigInt?   @map("pool_balance_minor")
+  maxAmountMinor          BigInt?   @map("max_amount_minor")
 
-    memberSince             DateTime? @map("member_since")
-    totalContributionsMinor BigInt?   @map("total_contributions_minor")
-    poolBalanceMinor        BigInt?   @map("pool_balance_minor")
-    maxAmountMinor          BigInt?   @map("max_amount_minor")
+  nextDueAt    DateTime? @map("next_due_at")
+  approvedAt   DateTime? @map("approved_at")
+  disbursedAt  DateTime? @map("disbursed_at")
+  rejectedAt   DateTime? @map("rejected_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
 
-    approvedAt  DateTime? @map("approved_at")
-    disbursedAt DateTime? @map("disbursed_at")
-    rejectedAt  DateTime? @map("rejected_at")
-    createdAt   DateTime  @default(now()) @map("created_at")
-    updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+  repayments LoanRepayment[]
 
-    @@unique([userId, idemKey], map: "uq_loans_user_idem_key")
-    @@unique([userId], map: "uq_loans_one_open_per_user", where: raw("status = ANY (ARRAY['APPROVED'::\"LoanStatus\", 'REPAYING'::\"LoanStatus\", 'OVERDUE'::\"LoanStatus\",'DEFAULTED'::\"LoanStatus\"])"))
-    @@index([userId, createdAt], map: "ix_loans_user_created")
-    @@map("loans")
+  @@unique([userId, idemKey], map: "uq_loans_user_idem_key")
+  @@unique([userId], map: "uq_loans_one_open_per_user", where: raw("status = ANY (ARRAY['APPROVED'::\"LoanStatus\", 'REPAYING'::\"LoanStatus\", 'OVERDUE'::\"LoanStatus\",'DEFAULTED'::\"LoanStatus\"])"))
+  @@index([userId, createdAt], map: "ix_loans_user_created")
+  @@map("loans")
+}
+
+model LoanRepayment {
+  id            String   @id @default(uuid()) @db.Uuid
+  loanId        String   @map("loan_id") @db.Uuid
+  installmentNo Int      @map("installment_no")
+  amountMinor   Int      @map("amount_minor")
+  idemKey       String   @map("idem_key") @db.VarChar(128)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  loan Loan @relation(fields: [loanId], references: [id], onDelete: Cascade)
+
+  @@unique([loanId, idemKey], map: "uq_loan_repayments_loan_idem_key")
+  @@unique([loanId, installmentNo], map: "uq_loan_repayments_loan_installment")
+  @@map("loan_repayments")
 }
