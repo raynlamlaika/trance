@@ -129,8 +129,14 @@ export async function login(data) {
         throw new Error('Invalid password');
     }
 
-    const accessToken = generateAccessToken({ email: user.email, id: user.id, username: user.username });
-    const refreshToken = generateRefreshToken({ email: user.email, id: user.id, username: user.username });
+    const tokenUser = {
+        email: user.email,
+        id: user.id,
+        username: user.username,
+        role: user.role
+    };
+    const accessToken = generateAccessToken(tokenUser);
+    const refreshToken = generateRefreshToken(tokenUser);
 
     const updatedUser = await prisma.users.update({
         where: {
