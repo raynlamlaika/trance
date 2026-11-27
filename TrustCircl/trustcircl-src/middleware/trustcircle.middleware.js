@@ -52,7 +52,7 @@ export function isContributor(req, res, next) {
     }
     if (req.user.role !== 'contributor') {
         return res.status(403).json({
-            message: 'Forbidden: Contributors only'
+            message: 'Forbidden: Contributors only the user role is ' + req.user.role
         });
     }
     console.log('User is a contributor:', req.user);
