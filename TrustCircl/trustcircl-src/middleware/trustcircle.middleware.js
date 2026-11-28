@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import prisma from "../lib/prisma.js";
 
 export async function authenticateToken(req, res, next) {
     const data = req.body || {};
@@ -93,22 +94,75 @@ export async function isCircleMember(req, res, next) {
     }
 }
 
-export async function isCircleCreator(req, res, next) {
-    if (req.circle.creatorId !== req.user.id) {
-        return res.status(403).json({ error: 'Only the creator can do this' });
+// export async function isCircleCreator(req, res, next) {
+//     if (req.circle.creatorId !== req.user.id) {
+//         return res.status(403).json({ error: 'Only the creator can do this' });
+//     }
+//     next();
+// }
+
+
+export async function getCircleById(req, res, next) {
+  try {
+    const circleId = Number(req.params.id);
+
+    const circle = await prisma.trustCircle.findUnique({
+      where: {
+        id: circleId,
+      },
+    });
+
+    if (!circle) {
+      return res.status(404).json({
+        error: "Trust circle not found",
+      });
     }
-    next();
+
+    req.circle = circle;
+
+    return next();
+
+  } catch (error) {
+    console.error("getCircleById ERROR:", error);
+
+    return res.status(500).json({
+      error: "Internal server error",
+    });
+  }
 }
 
-export async function validateTrustCircleUpdate(req, res, next) {
-    try {
-        console.log('Validating trust circle update:', req.body);
+export async function isCircleCreator(req, res, next) {
+  try {
+    console.log("Checking circle creator...");
+    console.log("User:", req.user);
+    console.log("Circle:", req.circle);
+
+    if (!req.circle) {
+      return res.status(404).json({
+        error: "Trust circle not found",
+      });
     }
-    catch (err) {
-        return res.status(400).json({ error: 'Invalid update data' });
+
+    if (Number(req.circle.creatorId) !== Number(req.user.id)) {
+      return res.status(403).json({
+        error: "Only the creator can do this",
+      });
     }
+
+    console.log("Creator verified successfully");
+
     return next();
+
+  } catch (error) {
+    console.error("isCircleCreator ERROR:", error);
+
+    return res.status(500).json({
+      error: "Internal server error",
+    });
+  }
 }
+
+
 
 export async function validateJoin(req, res, next) {
     console.log('Validating join request:', req.body);
@@ -118,5 +172,14 @@ export async function validateJoin(req, res, next) {
 
 export async function joinLimiter(req, res, next) {
     console.log('Validating join request LIMITER:', req.body);
+    return next();
+}
+
+export async function validateStarting(req, res, next) {
+    console.log('Validating starting request:', req.body);
+}
+
+export async function validateTrustCircleUpdate(req, res, next) {
+    console.log('Validating trust circle update request:', req.body);
     return next();
 }
