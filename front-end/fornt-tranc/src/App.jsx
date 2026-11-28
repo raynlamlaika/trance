@@ -20,8 +20,7 @@ import CircleRequests from "./features/circles/components/CircleRequests";
 import MyCircles from "./features/circles/components/MyCircles";
 import About from "./features/circles/components/About";
 import PublicProfilePage from "./pages/PublicProfilePage";
-
-
+import AdminPool from "./pages/AdminPool";
 const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
 
 export default function App() {
@@ -57,7 +56,7 @@ export default function App() {
                 <Route path="/loans" element={placeholder("Loans Component")} />
 
                 {/* Admin routes */}
-                <Route path="/review" element={placeholder("Review Queue Component")} />
+                <Route path="/adminpool" element={<AdminPool />} />
                 <Route path="/admin/users" element={placeholder("Manage Users Component")} />
                 <Route path="/admin/policies" element={placeholder("Loan Policies Component")} />
                 <Route path="/admin/time" element={placeholder("Demo Clock Component")} />

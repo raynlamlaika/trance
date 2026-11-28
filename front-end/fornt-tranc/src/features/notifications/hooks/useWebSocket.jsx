@@ -8,8 +8,8 @@ const WebSocketContext = createContext(null);
 export function WebSocketProvider({ children }) {
   const { auth, user } = useAuth();
   const accessToken = auth?.accessToken;
-  console.log(`the token is ${accessToken}`);
-  console.log("the connected user id is: ", user?.id);
+  // console.log(`the token is ${accessToken}`);
+  // console.log("the connected user id is: ", user?.id);
 
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);

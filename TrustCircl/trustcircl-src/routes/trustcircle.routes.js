@@ -27,14 +27,15 @@ import {
   isCircleMember,
   validateTrustCircleUpdate,
   validateJoin,
-  joinLimiter
+  joinLimiter,
+  getCircleById
 } from '../middleware/trustcircle.middleware.js';
 
 
 const trustCircleRoutes = Router();
 const auth = [authenticateToken, isContributor];
 const member = [authenticateToken, isCircleMember];
-const creator = [authenticateToken, isCircleCreator];
+const creator = [authenticateToken, getCircleById, isCircleCreator];
 
 // --- Static routes first (must come before '/:id') ---
 trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
