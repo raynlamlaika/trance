@@ -56,3 +56,12 @@ export function opensAt(loan, n) {
 export function isLate(deadline, now) {
     return deadline !== null && now.getTime() > deadline.getTime();
 }
+
+const DAY_MS = 86_400_000;
+
+export function daysBetween(from, to) {
+    return Math.max(
+        0,
+        Math.floor((to.getTime() - from.getTime()) / DAY_MS),
+    );
+}

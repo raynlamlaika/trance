@@ -1,0 +1,79 @@
+import { LoanStatus } from "@prisma/client";
+
+import { ALLOWED_INSTALLMENTS, config } from "../config.js";
+import { fmt } from "../lib/money.js";
+import { prisma } from "../lib/prisma.js";
+import { daysBetween, isLate } from "../lib/schedule.js";
+import * as pool from "./pool.client.js";
+
+export const MIN_LOAN_MINOR = Math.min(...ALLOWED_INSTALLMENTS) * 100;
+
+const OPEN_STATUSES = [
+    LoanStatus.APPROVED,
+    LoanStatus.REPAYING,
+    LoanStatus.OVERDUE,
+    LoanStatus.DEFAULTED,
+];
+
+const ACTIVE_LOAN = "You already have an active loan (one open loan at a time)";
+
+export function maxLoanAmount(totalContributionsMinor, poolBalanceMinor) {
+    const byContributions = totalContributionsMinor * config.MAX_CONTRIBUTION_MULTIPLIER;
+    const byPool = Math.floor((poolBalanceMinor * config.MAX_POOL_SHARE_PERCENT) / 100,);
+
+    return Math.max(0, Math.min(byContributions, byPool));
+}
+
+async function openLoanReason(userId, now) {
+    const loan = await prisma.loan.findFirst({
+        where: { userId, status: { in: OPEN_STATUSES } },
+    });
+
+    if (!loan) return null;
+    if (loan.status === LoanStatus.DEFAULTED) {
+        return "You have a defaulted loan that must be repaid first";
+    }
+    if (loan.status === LoanStatus.OVERDUE || isLate(loan.nextDueAt, now)) {
+        return "You have an overdue installment; pay it before requesting a new loan";
+    }
+    return ACTIVE_LOAN;
+}
+
+export async function evaluate(userId, now = new Date()) {
+    const [loanReason, member, poolBalanceMinor] = await Promise.all([
+        openLoanReason(userId, now),
+        pool.getMember(userId),
+        pool.getPoolBalance(),
+    ]);
+
+    const reasons = [];
+    if (loanReason) reasons.push(loanReason);
+
+    const membershipDays = member ? daysBetween(member.memberSince, now) : null;
+    const totalContributionsMinor = member?.totalContributionsMinor ?? 0;
+    const maxAmountMinor = maxLoanAmount(totalContributionsMinor, poolBalanceMinor);
+
+    if (!member) {
+        reasons.push("You are not a pool member yet; make a first contribution to the pool");
+    } else {
+        if (membershipDays < config.MIN_MEMBERSHIP_DAYS) {
+            reasons.push(
+                `You must be a pool member for at least ${config.MIN_MEMBERSHIP_DAYS} days (currently ${membershipDays})`,
+            );
+        }
+        if (maxAmountMinor < MIN_LOAN_MINOR) {
+            reasons.push(
+                `Your maximum loan amount (${fmt(maxAmountMinor)}) is below the minimum of ${fmt(MIN_LOAN_MINOR)}`,
+            );
+        }
+    }
+
+    return {
+        reasons,
+        maxAmountMinor,
+        memberSince: member?.memberSince ?? null,
+        membershipDays,
+        totalContributionsMinor,
+        poolBalanceMinor,
+    };
+}
