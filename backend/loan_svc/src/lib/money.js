@@ -48,3 +48,7 @@ export function majorToMinor(value) {
 
     return Math.round(amount * MINOR_PER_MAJOR);
 }
+
+export function fmt(minor) {
+    return `${(minor / MINOR_PER_MAJOR).toFixed(2)} MLC`;
+}
