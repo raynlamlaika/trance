@@ -52,3 +52,15 @@ export function majorToMinor(value) {
 export function fmt(minor) {
     return `${(minor / MINOR_PER_MAJOR).toFixed(2)} MLC`;
 }
+
+export function majorString(minor) {
+    if (!Number.isSafeInteger(minor) || minor < 0) {
+        throw new Error(`Invalid minor amount: ${minor}`);
+    }
+
+    const whole = Math.floor(minor / MINOR_PER_MAJOR);
+    const fraction = String(minor % MINOR_PER_MAJOR).padStart(2, "0");
+
+    return `${whole}.${fraction}`;
+}
+

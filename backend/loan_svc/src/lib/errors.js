@@ -6,3 +6,12 @@ export class HttpError extends Error {
         this.detail = detail;
     }
 }
+
+export class PoolRefused extends HttpError {
+    constructor(reason) {
+        super(409, `pool_svc refused: ${reason}`);
+        this.name = "PoolRefused";
+        this.reason = reason;
+    }
+}
+
