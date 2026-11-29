@@ -1,6 +1,9 @@
 
+
+
+
 import React, { useEffect, useState } from "react";
-import { useAuth } from "../../auth/hooks/useAuth";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import {
   Card,
   CardContent,
@@ -12,6 +15,10 @@ import {
 const TRUSTCIRCLE_API_BASE_URL =
   import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
   `http://${window.location.hostname}:8080`;
+
+
+
+
 
 function MyCircle({ circle, accessToken }) {
   const [members, setMembers] = useState([]);
@@ -42,9 +49,9 @@ function MyCircle({ circle, accessToken }) {
 
       const result = await response.json();
 
-      // if (!response.ok || !result.success) {
-      //   throw new Error(result.message || "Failed to fetch members");
-      // }
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to fetch members");
+      }
 
       console.log(`Members of circle ${circle.id}:`, result.data);
 
@@ -58,6 +65,52 @@ function MyCircle({ circle, accessToken }) {
       setLoadingMembers(false);
     }
   }
+  async function handleStartCycle(circleId, membersOrderd, members) {
+    try {
+      console.log("Starting cycle for circle:", circleId, membersOrderd, members);
+      const response = await fetch(
+        `${TRUSTCIRCLE_API_BASE_URL}/trustcircle/${circleId}/start`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            membersOrderd,   // e.g. [12, 7, 9] -> member ids in turn order
+            members,         // e.g. [{ id: 12, userId: 3 }, ...]
+            // cycle_time: cycleTime,
+          }),
+        }
+      );
+
+    // ...rest stays the same
+
+      const responseText = await response.text();
+
+      let data;
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        console.error("Server returned non-JSON response:", responseText);
+        throw new Error(`Server error: HTTP ${response.status}`);
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to start cycle");
+      }
+
+      console.log("Cycle started successfully:", data);
+
+    } catch (error) {
+      console.error("Error starting cycle:", error.message);
+    }
+  }
+
+  const membersOrderd = members.map(member => member.id); // Example order, you might want to customize this
+  //  handleStartCycle(circleId, membersOrderd, members, cycleTime)
+  // membersOrderd = members.map(member => member.id); // Example order, you might want to customize this
+
 
   return (
     <div className="flex flex-col items-center justify-center">
@@ -143,8 +196,16 @@ function MyCircle({ circle, accessToken }) {
 
               <button
                 className="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
+                //  handleStartCycle(circleId, membersOrderd, members, cycleTime
+                onClick= {() => handleStartCycle(circle.id, membersOrderd, members)}
               >
-                DELETE Circle
+                start Circle
+              </button>
+              <button
+                className="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded"
+                onClick= {() => handleStartCycle(circle.id)}
+              >
+                start cycle
               </button>
             </div>
 

@@ -2,6 +2,7 @@ import { PiggyBank } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PoolSummary({ summary, loading, error }) {
+  
   if (loading) {
     return <Skeleton className="h-28 w-full" />;
   }

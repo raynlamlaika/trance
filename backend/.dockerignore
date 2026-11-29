@@ -1,0 +1,26 @@
+# Dependencies are installed from pyproject.toml/uv.lock, never copied in.
+.venv
+venv
+
+# Not shipped in the image.
+docs
+test.py
+scripts/
+openapi.json
+openapi.yaml
+.dockerignore
+Dockerfile
+.git
+.gitignore
+
+# Never bake secrets into the image; compose passes env_file instead.
+.env
+*.env
+
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.md
