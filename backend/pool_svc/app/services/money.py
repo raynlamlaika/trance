@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.models import Wallet, Pool, WalletStatus
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from fastapi import HTTPException
 
 def lock_pool(db: Session) -> Pool:
@@ -19,10 +18,17 @@ def ensure_wallets(db: Session, user_ids) -> dict:
     sorted_ids = sorted({int(user_id) for user_id in user_ids})
     if not sorted_ids:
         return {}
-    db.execute(pg_insert(Wallet)
-                .values([{"user_id": user_id} for user_id in sorted_ids])
-                .on_conflict_do_nothing(index_elements=[Wallet.user_id]))
-    
+
+    existing = set(
+        db.execute(
+            select(Wallet.user_id).where(Wallet.user_id.in_(sorted_ids))
+        ).scalars().all()
+    )
+    for user_id in sorted_ids:
+        if user_id not in existing:
+            db.add(Wallet(user_id=user_id))
+    db.flush()
+
     rows = db.execute(select(Wallet)
                          .where(Wallet.user_id
                          .in_(sorted_ids))

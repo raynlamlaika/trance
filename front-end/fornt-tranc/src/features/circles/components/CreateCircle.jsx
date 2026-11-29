@@ -151,7 +151,7 @@ export default function CreateCircle() {
     setSubmitting(true);
     setStatus(null);
 
-
+// add    NumberOfRounds Int         
     try {
       const payload = {
         name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,
@@ -159,8 +159,9 @@ export default function CreateCircle() {
         monthlyAmount: Number(result.data.amount) || Math.floor(Math.random() * 900) + 100,
         maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
         startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
+        NumberOfRounds: Number(result.data.rounds) || Math.floor(Math.random() * 5) + 3,
       };
-
+      console.log("Submitting payload:", payload);
       const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
         method: "POST",
         credentials: "include",
