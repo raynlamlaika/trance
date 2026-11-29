@@ -223,3 +223,40 @@ export async function forgotPassword(req, res) {
         return res.status(400).json({ message: err.message });
     }
 }
+
+
+// export async function sendFriendRequest(req, res) {
+//     try {
+//         const result = await authService.sendFriendRequest(req.user.id, req.body.friendId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }
+
+
+// export async function acceptFriendRequest(req, res) {
+//     try {
+//         const result = await authService.acceptFriendRequest(req.user.id, req.body.requestId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }
+// export async function rejectFriendRequest(req, res) {
+//     try {
+//         const result = await authService.rejectFriendRequest(req.user.id, req.body.requestId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }
+// export async function removeFriend(req, res) {
+//     try {
+//         const result = await authService.removeFriend(req.user.id, req.body.friendId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }
+
