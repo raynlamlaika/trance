@@ -1,9 +1,10 @@
 import { LoanStatus } from "@prisma/client";
 
 import { ALLOWED_INSTALLMENTS, config } from "../config.js";
+import { HttpError, PoolRefused } from "../lib/errors.js";
 import { fmt } from "../lib/money.js";
 import { prisma } from "../lib/prisma.js";
-import { daysBetween, isLate } from "../lib/schedule.js";
+import { daysBetween, dueAt, isLate } from "../lib/schedule.js";
 import * as pool from "./pool.client.js";
 
 export const MIN_LOAN_MINOR = Math.min(...ALLOWED_INSTALLMENTS) * 100;
@@ -76,4 +77,105 @@ export async function evaluate(userId, now = new Date()) {
         totalContributionsMinor,
         poolBalanceMinor,
     };
+}
+
+const DUPLICATE_KEY = "Duplicate idempotency key: this request was already processed";
+
+async function finishDisbursement(loan) {
+    try {
+        await pool.disburse(loan.userId, loan.amountMinor, loan.id);
+    } catch (error) {
+        if (!(error instanceof PoolRefused)) {
+            throw error;
+        }
+
+        return prisma.loan.update({
+            where: { id: loan.id },
+            data: {
+                status: LoanStatus.REJECTED,
+                rejectedAt: new Date(),
+                rejectionReason:
+                    `Disbursement refused by the pool: ${error.reason}`.slice(0, 1000),
+            },
+        });
+    }
+
+    const disbursedAt = new Date();
+
+    return prisma.loan.update({
+        where: { id: loan.id },
+        data: {
+            status: LoanStatus.REPAYING,
+            disbursedAt,
+            nextDueAt: dueAt({ ...loan, disbursedAt }, 0),
+        },
+    });
+}
+
+export async function apply(userId, username, input) {
+    const uniqueKey = {
+        userId_idemKey: {
+            userId,
+            idemKey: input.idempotency_key,
+        },
+    };
+
+    const existingLoan = await prisma.loan.findUnique({
+        where: uniqueKey,
+    });
+
+    if (existingLoan) {
+        if (existingLoan.status === LoanStatus.APPROVED) {
+            return finishDisbursement(existingLoan);
+        }
+
+        throw new HttpError(409, DUPLICATE_KEY);
+    }
+
+    const eligibility = await evaluate(userId);
+    const reasons = [...eligibility.reasons];
+
+    if (
+        eligibility.memberSince &&
+        eligibility.maxAmountMinor >= MIN_LOAN_MINOR &&
+        input.amount > eligibility.maxAmountMinor
+    ) {
+        reasons.push(
+            `Requested ${fmt(input.amount)} exceeds your maximum of ${fmt(eligibility.maxAmountMinor)} ` +
+            `(${config.MAX_CONTRIBUTION_MULTIPLIER}x your contributions of ${fmt(eligibility.totalContributionsMinor)}, ` +
+            `capped at ${config.MAX_POOL_SHARE_PERCENT}% of the pool balance of ${fmt(eligibility.poolBalanceMinor)})`,
+        );
+    }
+
+    const now = new Date();
+    const rejected = reasons.length > 0;
+
+    const loan = await prisma.loan.create({
+        data: {
+            userId,
+            username: username || null,
+            amountMinor: input.amount,
+            installmentsCount: input.installments,
+            purpose: input.purpose,
+            idemKey: input.idempotency_key,
+            memberSince: eligibility.memberSince,
+            totalContributionsMinor: BigInt(eligibility.totalContributionsMinor),
+            poolBalanceMinor: BigInt(eligibility.poolBalanceMinor),
+            maxAmountMinor: BigInt(eligibility.maxAmountMinor),
+            ...(rejected
+                ? {
+                    status: LoanStatus.REJECTED,
+                    rejectedAt: now,
+                    rejectionReason: reasons.join("; ").slice(0, 1000),
+                }
+                : {
+                    status: LoanStatus.APPROVED,
+                    approvedAt: now,
+                }),
+        },
+    });
+
+    if (rejected) return loan;
+
+    return finishDisbursement(loan);
 }
