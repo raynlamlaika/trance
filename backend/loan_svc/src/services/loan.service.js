@@ -7,6 +7,7 @@ import { prisma } from "../lib/prisma.js";
 import * as pool from "./pool.client.js";
 import { daysBetween, dueAt, installmentAmount, isLate, opensAt } from "../lib/schedule.js";
 import { loanDetailOut } from "../schemas/loan.schemas.js";
+import { notify } from "./notify.client.js";
 
 export const MIN_LOAN_MINOR = Math.min(...ALLOWED_INSTALLMENTS) * 100;
 
@@ -90,7 +91,7 @@ async function finishDisbursement(loan) {
             throw error;
         }
 
-        return prisma.loan.update({
+        const rejectedLoan = await prisma.loan.update({
             where: { id: loan.id },
             data: {
                 status: LoanStatus.REJECTED,
@@ -99,11 +100,21 @@ async function finishDisbursement(loan) {
                     `Disbursement refused by the pool: ${error.reason}`.slice(0, 1000),
             },
         });
+
+        await notify(
+            loan.userId,
+            "LOAN_REJECTED",
+            "Loan request rejected",
+            `Your request was rejected: ${rejectedLoan.rejectionReason}`,
+            `/loans/${loan.id}`,
+        );
+
+        return rejectedLoan;
     }
 
     const disbursedAt = new Date();
 
-    return prisma.loan.update({
+    const disbursedLoan = await prisma.loan.update({
         where: { id: loan.id },
         data: {
             status: LoanStatus.REPAYING,
@@ -111,6 +122,16 @@ async function finishDisbursement(loan) {
             nextDueAt: dueAt({ ...loan, disbursedAt }, 0),
         },
     });
+
+    await notify(
+        loan.userId,
+        "LOAN_APPROVED",
+        "Loan approved",
+        `Your interest-free loan of ${fmt(loan.amountMinor)} was approved and disbursed.`,
+        `/loans/${loan.id}`,
+    );
+
+    return disbursedLoan;
 }
 
 export async function apply(userId, username, input) {
@@ -176,7 +197,17 @@ export async function apply(userId, username, input) {
         },
     });
 
-    if (rejected) return loan;
+    if (rejected) {
+        await notify(
+            userId,
+            "LOAN_REJECTED",
+            "Loan request rejected",
+            `Your request was rejected: ${loan.rejectionReason}`,
+            `/loans/${loan.id}`,
+        );
+
+        return loan;
+    }
 
     return finishDisbursement(loan);
 }
@@ -224,7 +255,7 @@ export async function repay(loanId, userId, idempotencyKey) {
 
     await pool.repay(loan.userId, amountMinor, loan.id, installmentNo);
 
-    return prisma.$transaction(async (tx) => {
+    const updatedLoan = await prisma.$transaction(async (tx) => {
         const currentLoan = await tx.loan.findUnique({
             where: { id: loan.id },
         });
@@ -270,6 +301,26 @@ export async function repay(loanId, userId, idempotencyKey) {
             },
         });
     });
+
+    if (updatedLoan.status === LoanStatus.COMPLETED) {
+        await notify(
+            updatedLoan.userId,
+            "LOAN_COMPLETED",
+            "Loan fully repaid",
+            `You repaid your loan of ${fmt(updatedLoan.amountMinor)} in full.`,
+            `/loans/${updatedLoan.id}`,
+        );
+    } else {
+        await notify(
+            updatedLoan.userId,
+            "LOAN_REPAYMENT",
+            "Installment paid",
+            `Installment ${installmentNo + 1}/${updatedLoan.installmentsCount} of ${fmt(amountMinor)} was received.`,
+            `/loans/${updatedLoan.id}`,
+        );
+    }
+
+    return updatedLoan;
 }
 
 export async function getLoanDetail(loanId, userId) {
