@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ALLOWED_INSTALLMENTS } from "../config.js";
-import { MAX_AMOUNT_MINOR, toMinor } from "../lib/money.js";
+import { MAX_AMOUNT_MINOR, toMinor, toMajor } from "../lib/money.js";
+import { dueAt, installmentAmount } from "../lib/schedule.js";
 
 const idempotencyKey = z.string().trim().min(1).max(128);
 
@@ -42,3 +43,37 @@ const amount = z
             return `amount must be at least ${count} for ${count} installments`;
         },
     });
+
+export function loanDetailOut(loan, repayments) {
+    const paidAt = new Map(
+        repayments.map((repayment) => [
+            repayment.installmentNo,
+            repayment.createdAt,
+        ]),
+    );
+
+    const schedule = loan.disbursedAt
+        ? Array.from({ length: loan.installmentsCount }, (_, installmentNo) => ({
+              installment_no: installmentNo,
+              amount: toMajor(installmentAmount(loan, installmentNo)),
+              due_at: dueAt(loan, installmentNo),
+              paid: installmentNo < loan.installmentsPaid,
+              paid_at: paidAt.get(installmentNo) ?? null,
+          }))
+        : [];
+
+    return {
+        id: loan.id,
+        amount: toMajor(loan.amountMinor),
+        installments_count: loan.installmentsCount,
+        installments_paid: loan.installmentsPaid,
+        total_paid: toMajor(loan.totalPaidMinor),
+        status: loan.status,
+        schedule,
+        repayments: repayments.map((repayment) => ({
+            installment_no: repayment.installmentNo,
+            amount: toMajor(repayment.amountMinor),
+            created_at: repayment.createdAt,
+        })),
+    };
+}

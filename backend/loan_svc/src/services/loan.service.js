@@ -4,8 +4,9 @@ import { ALLOWED_INSTALLMENTS, config } from "../config.js";
 import { HttpError, PoolRefused } from "../lib/errors.js";
 import { fmt } from "../lib/money.js";
 import { prisma } from "../lib/prisma.js";
-import { daysBetween, dueAt, isLate } from "../lib/schedule.js";
 import * as pool from "./pool.client.js";
+import { daysBetween, dueAt, installmentAmount, isLate, opensAt } from "../lib/schedule.js";
+import { loanDetailOut } from "../schemas/loan.schemas.js";
 
 export const MIN_LOAN_MINOR = Math.min(...ALLOWED_INSTALLMENTS) * 100;
 
@@ -179,3 +180,112 @@ export async function apply(userId, username, input) {
 
     return finishDisbursement(loan);
 }
+
+const REPAYABLE_STATUSES = [
+    LoanStatus.REPAYING,
+    LoanStatus.OVERDUE,
+    LoanStatus.DEFAULTED,
+];
+
+export async function repay(loanId, userId, idempotencyKey) {
+    const loan = await prisma.loan.findFirst({
+        where: { id: loanId, userId },
+    });
+
+    if (!loan) {
+        throw new HttpError(404, "Loan not found");
+    }
+
+    if (!REPAYABLE_STATUSES.includes(loan.status)) {
+        throw new HttpError(409, `Loan is ${loan.status}; nothing to repay`);
+    }
+
+    const duplicate = await prisma.loanRepayment.findUnique({
+        where: {
+            loanId_idemKey: {
+                loanId,
+                idemKey: idempotencyKey,
+            },
+        },
+    });
+
+    if (duplicate) {
+        throw new HttpError(409, DUPLICATE_KEY);
+    }
+
+    const installmentNo = loan.installmentsPaid;
+    const now = new Date();
+
+    if (now < opensAt(loan, installmentNo)) {
+        throw new HttpError(409, "This installment cannot be paid yet");
+    }
+
+    const amountMinor = installmentAmount(loan, installmentNo);
+
+    await pool.repay(loan.userId, amountMinor, loan.id, installmentNo);
+
+    return prisma.$transaction(async (tx) => {
+        const currentLoan = await tx.loan.findUnique({
+            where: { id: loan.id },
+        });
+
+        if (!currentLoan || currentLoan.installmentsPaid !== installmentNo) {
+            throw new HttpError(409, "This installment has already been processed");
+        }
+
+        await tx.loanRepayment.create({
+            data: {
+                loanId: loan.id,
+                installmentNo,
+                amountMinor,
+                idemKey: idempotencyKey,
+            },
+        });
+
+        const installmentsPaid = installmentNo + 1;
+        const completed = installmentsPaid === currentLoan.installmentsCount;
+
+        let status = currentLoan.status;
+        let nextDueAt = null;
+
+        if (completed) {
+            status = LoanStatus.COMPLETED;
+        } else {
+            nextDueAt = dueAt(currentLoan, installmentsPaid);
+
+            if (currentLoan.status !== LoanStatus.DEFAULTED) {
+                status = isLate(nextDueAt, now)
+                    ? LoanStatus.OVERDUE
+                    : LoanStatus.REPAYING;
+            }
+        }
+
+        return tx.loan.update({
+            where: { id: currentLoan.id },
+            data: {
+                installmentsPaid,
+                totalPaidMinor: { increment: amountMinor },
+                status,
+                nextDueAt,
+            },
+        });
+    });
+}
+
+export async function getLoanDetail(loanId, userId) {
+    const loan = await prisma.loan.findFirst({
+        where: { id: loanId, userId },
+    });
+
+    if (!loan) {
+        throw new HttpError(404, "Loan not found");
+    }
+
+    const repayments = await prisma.loanRepayment.findMany({
+        where: { loanId: loan.id },
+        orderBy: { installmentNo: "asc" },
+    });
+
+    return loanDetailOut(loan, repayments);
+}
+
