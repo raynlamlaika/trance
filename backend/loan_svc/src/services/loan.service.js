@@ -289,3 +289,14 @@ export async function getLoanDetail(loanId, userId) {
     return loanDetailOut(loan, repayments);
 }
 
+export async function listLoans(userId, { status, skip, limit }) {
+    return prisma.loan.findMany({
+        where: {
+            userId,
+            ...(status ? { status } : {}),
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+    });
+}
