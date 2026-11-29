@@ -122,3 +122,13 @@ export async function disburse(userId, amountMinor, loanId) {
         idempotency_key: `loan:${loanId}:disburse`,
     });
 }
+
+export async function repay(userId, amountMinor, loanId, installmentNo) {
+    await postMoney("/internal/v1/repayment", {
+        user_id: userId,
+        amount_minor: majorString(amountMinor),
+        principal_minor: majorString(amountMinor),
+        loan_id: loanId,
+        idempotency_key: `loan:${loanId}:installment:${installmentNo}`,
+    });
+}
