@@ -278,16 +278,24 @@ export async function repay(loanId, userId, idempotencyKey) {
 
         let status = currentLoan.status;
         let nextDueAt = null;
+        let overdueSince = currentLoan.overdueSince;
+        let completedAt = null;
 
         if (completed) {
             status = LoanStatus.COMPLETED;
+            overdueSince = null;
+            completedAt = now;
         } else {
             nextDueAt = dueAt(currentLoan, installmentsPaid);
 
             if (currentLoan.status !== LoanStatus.DEFAULTED) {
-                status = isLate(nextDueAt, now)
-                    ? LoanStatus.OVERDUE
-                    : LoanStatus.REPAYING;
+                if (isLate(nextDueAt, now)) {
+                    status = LoanStatus.OVERDUE;
+                    overdueSince = nextDueAt;
+                } else {
+                    status = LoanStatus.REPAYING;
+                    overdueSince = null;
+                }
             }
         }
 
@@ -298,6 +306,8 @@ export async function repay(loanId, userId, idempotencyKey) {
                 totalPaidMinor: { increment: amountMinor },
                 status,
                 nextDueAt,
+                overdueSince,
+                completedAt,
             },
         });
     });
