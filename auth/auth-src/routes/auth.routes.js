@@ -66,6 +66,20 @@ authRoutes.get(
 );
 
 
+
+
+// // friend system routes
+// authRoutes.post('/friends/request', authenticate, sendFriendRequest);
+// authRoutes.post('/friends/accept', authenticate, acceptFriendRequest);
+// authRoutes.post('/friends/reject', authenticate, rejectFriendRequest);
+// authRoutes.post('/friends/remove', authenticate, removeFriend);
+// authRoutes.get('/friends/list', authenticate, getFriendsList);
+// authRoutes.get('/friends/listRequested', authenticate, getFriendsListRequested);
+
+// get
+
+
+
 // 2FA routes to add
 // POST	/auth/2fa/setup	Generate secret and QR code
 // POST	/auth/2fa/verify-setup	Verify OTP and activate 2FA

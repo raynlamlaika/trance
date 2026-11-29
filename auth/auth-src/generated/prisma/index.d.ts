@@ -28,6 +28,29 @@ export type email_verification_codes = $Result.DefaultSelection<Prisma.$email_ve
  * 
  */
 export type users = $Result.DefaultSelection<Prisma.$usersPayload>
+/**
+ * Model friendships
+ * 
+ */
+export type friendships = $Result.DefaultSelection<Prisma.$friendshipsPayload>
+
+/**
+ * Enums
+ */
+export namespace $Enums {
+  export const friendship_status: {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED'
+};
+
+export type friendship_status = (typeof friendship_status)[keyof typeof friendship_status]
+
+}
+
+export type friendship_status = $Enums.friendship_status
+
+export const friendship_status: typeof $Enums.friendship_status
 
 /**
  * ##  Prisma Client ʲˢ
@@ -179,6 +202,16 @@ export class PrismaClient<
     * ```
     */
   get users(): Prisma.usersDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.friendships`: Exposes CRUD operations for the **friendships** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Friendships
+    * const friendships = await prisma.friendships.findMany()
+    * ```
+    */
+  get friendships(): Prisma.friendshipsDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -628,7 +661,8 @@ export namespace Prisma {
   export const ModelName: {
     user_sessions: 'user_sessions',
     email_verification_codes: 'email_verification_codes',
-    users: 'users'
+    users: 'users',
+    friendships: 'friendships'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -644,7 +678,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user_sessions" | "email_verification_codes" | "users"
+      modelProps: "user_sessions" | "email_verification_codes" | "users" | "friendships"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -870,6 +904,80 @@ export namespace Prisma {
           }
         }
       }
+      friendships: {
+        payload: Prisma.$friendshipsPayload<ExtArgs>
+        fields: Prisma.friendshipsFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.friendshipsFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.friendshipsFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>
+          }
+          findFirst: {
+            args: Prisma.friendshipsFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.friendshipsFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>
+          }
+          findMany: {
+            args: Prisma.friendshipsFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>[]
+          }
+          create: {
+            args: Prisma.friendshipsCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>
+          }
+          createMany: {
+            args: Prisma.friendshipsCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.friendshipsCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>[]
+          }
+          delete: {
+            args: Prisma.friendshipsDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>
+          }
+          update: {
+            args: Prisma.friendshipsUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>
+          }
+          deleteMany: {
+            args: Prisma.friendshipsDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.friendshipsUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.friendshipsUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>[]
+          }
+          upsert: {
+            args: Prisma.friendshipsUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$friendshipsPayload>
+          }
+          aggregate: {
+            args: Prisma.FriendshipsAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateFriendships>
+          }
+          groupBy: {
+            args: Prisma.friendshipsGroupByArgs<ExtArgs>
+            result: $Utils.Optional<FriendshipsGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.friendshipsCountArgs<ExtArgs>
+            result: $Utils.Optional<FriendshipsCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -996,6 +1104,7 @@ export namespace Prisma {
     user_sessions?: user_sessionsOmit
     email_verification_codes?: email_verification_codesOmit
     users?: usersOmit
+    friendships?: friendshipsOmit
   }
 
   /* Types for Logging */
@@ -1078,11 +1187,15 @@ export namespace Prisma {
   export type UsersCountOutputType = {
     user_sessions: number
     email_verification_codes: number
+    sent_friend_requests: number
+    received_friend_requests: number
   }
 
   export type UsersCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user_sessions?: boolean | UsersCountOutputTypeCountUser_sessionsArgs
     email_verification_codes?: boolean | UsersCountOutputTypeCountEmail_verification_codesArgs
+    sent_friend_requests?: boolean | UsersCountOutputTypeCountSent_friend_requestsArgs
+    received_friend_requests?: boolean | UsersCountOutputTypeCountReceived_friend_requestsArgs
   }
 
   // Custom InputTypes
@@ -1108,6 +1221,20 @@ export namespace Prisma {
    */
   export type UsersCountOutputTypeCountEmail_verification_codesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: email_verification_codesWhereInput
+  }
+
+  /**
+   * UsersCountOutputType without action
+   */
+  export type UsersCountOutputTypeCountSent_friend_requestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: friendshipsWhereInput
+  }
+
+  /**
+   * UsersCountOutputType without action
+   */
+  export type UsersCountOutputTypeCountReceived_friend_requestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: friendshipsWhereInput
   }
 
 
@@ -3589,6 +3716,8 @@ export namespace Prisma {
     created_at?: boolean
     user_sessions?: boolean | users$user_sessionsArgs<ExtArgs>
     email_verification_codes?: boolean | users$email_verification_codesArgs<ExtArgs>
+    sent_friend_requests?: boolean | users$sent_friend_requestsArgs<ExtArgs>
+    received_friend_requests?: boolean | users$received_friend_requestsArgs<ExtArgs>
     _count?: boolean | UsersCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["users"]>
 
@@ -3635,6 +3764,8 @@ export namespace Prisma {
   export type usersInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user_sessions?: boolean | users$user_sessionsArgs<ExtArgs>
     email_verification_codes?: boolean | users$email_verification_codesArgs<ExtArgs>
+    sent_friend_requests?: boolean | users$sent_friend_requestsArgs<ExtArgs>
+    received_friend_requests?: boolean | users$received_friend_requestsArgs<ExtArgs>
     _count?: boolean | UsersCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type usersIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -3645,6 +3776,8 @@ export namespace Prisma {
     objects: {
       user_sessions: Prisma.$user_sessionsPayload<ExtArgs>[]
       email_verification_codes: Prisma.$email_verification_codesPayload<ExtArgs>[]
+      sent_friend_requests: Prisma.$friendshipsPayload<ExtArgs>[]
+      received_friend_requests: Prisma.$friendshipsPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
@@ -4053,6 +4186,8 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     user_sessions<T extends users$user_sessionsArgs<ExtArgs> = {}>(args?: Subset<T, users$user_sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$user_sessionsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     email_verification_codes<T extends users$email_verification_codesArgs<ExtArgs> = {}>(args?: Subset<T, users$email_verification_codesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$email_verification_codesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    sent_friend_requests<T extends users$sent_friend_requestsArgs<ExtArgs> = {}>(args?: Subset<T, users$sent_friend_requestsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    received_friend_requests<T extends users$received_friend_requestsArgs<ExtArgs> = {}>(args?: Subset<T, users$received_friend_requestsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4533,6 +4668,54 @@ export namespace Prisma {
   }
 
   /**
+   * users.sent_friend_requests
+   */
+  export type users$sent_friend_requestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    where?: friendshipsWhereInput
+    orderBy?: friendshipsOrderByWithRelationInput | friendshipsOrderByWithRelationInput[]
+    cursor?: friendshipsWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: FriendshipsScalarFieldEnum | FriendshipsScalarFieldEnum[]
+  }
+
+  /**
+   * users.received_friend_requests
+   */
+  export type users$received_friend_requestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    where?: friendshipsWhereInput
+    orderBy?: friendshipsOrderByWithRelationInput | friendshipsOrderByWithRelationInput[]
+    cursor?: friendshipsWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: FriendshipsScalarFieldEnum | FriendshipsScalarFieldEnum[]
+  }
+
+  /**
    * users without action
    */
   export type usersDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4548,6 +4731,1132 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: usersInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model friendships
+   */
+
+  export type AggregateFriendships = {
+    _count: FriendshipsCountAggregateOutputType | null
+    _avg: FriendshipsAvgAggregateOutputType | null
+    _sum: FriendshipsSumAggregateOutputType | null
+    _min: FriendshipsMinAggregateOutputType | null
+    _max: FriendshipsMaxAggregateOutputType | null
+  }
+
+  export type FriendshipsAvgAggregateOutputType = {
+    id: number | null
+    requester_id: number | null
+    addressee_id: number | null
+  }
+
+  export type FriendshipsSumAggregateOutputType = {
+    id: number | null
+    requester_id: number | null
+    addressee_id: number | null
+  }
+
+  export type FriendshipsMinAggregateOutputType = {
+    id: number | null
+    requester_id: number | null
+    addressee_id: number | null
+    status: $Enums.friendship_status | null
+    created_at: Date | null
+    updated_at: Date | null
+  }
+
+  export type FriendshipsMaxAggregateOutputType = {
+    id: number | null
+    requester_id: number | null
+    addressee_id: number | null
+    status: $Enums.friendship_status | null
+    created_at: Date | null
+    updated_at: Date | null
+  }
+
+  export type FriendshipsCountAggregateOutputType = {
+    id: number
+    requester_id: number
+    addressee_id: number
+    status: number
+    created_at: number
+    updated_at: number
+    _all: number
+  }
+
+
+  export type FriendshipsAvgAggregateInputType = {
+    id?: true
+    requester_id?: true
+    addressee_id?: true
+  }
+
+  export type FriendshipsSumAggregateInputType = {
+    id?: true
+    requester_id?: true
+    addressee_id?: true
+  }
+
+  export type FriendshipsMinAggregateInputType = {
+    id?: true
+    requester_id?: true
+    addressee_id?: true
+    status?: true
+    created_at?: true
+    updated_at?: true
+  }
+
+  export type FriendshipsMaxAggregateInputType = {
+    id?: true
+    requester_id?: true
+    addressee_id?: true
+    status?: true
+    created_at?: true
+    updated_at?: true
+  }
+
+  export type FriendshipsCountAggregateInputType = {
+    id?: true
+    requester_id?: true
+    addressee_id?: true
+    status?: true
+    created_at?: true
+    updated_at?: true
+    _all?: true
+  }
+
+  export type FriendshipsAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which friendships to aggregate.
+     */
+    where?: friendshipsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of friendships to fetch.
+     */
+    orderBy?: friendshipsOrderByWithRelationInput | friendshipsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: friendshipsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` friendships from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` friendships.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned friendships
+    **/
+    _count?: true | FriendshipsCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: FriendshipsAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: FriendshipsSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: FriendshipsMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: FriendshipsMaxAggregateInputType
+  }
+
+  export type GetFriendshipsAggregateType<T extends FriendshipsAggregateArgs> = {
+        [P in keyof T & keyof AggregateFriendships]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateFriendships[P]>
+      : GetScalarType<T[P], AggregateFriendships[P]>
+  }
+
+
+
+
+  export type friendshipsGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: friendshipsWhereInput
+    orderBy?: friendshipsOrderByWithAggregationInput | friendshipsOrderByWithAggregationInput[]
+    by: FriendshipsScalarFieldEnum[] | FriendshipsScalarFieldEnum
+    having?: friendshipsScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: FriendshipsCountAggregateInputType | true
+    _avg?: FriendshipsAvgAggregateInputType
+    _sum?: FriendshipsSumAggregateInputType
+    _min?: FriendshipsMinAggregateInputType
+    _max?: FriendshipsMaxAggregateInputType
+  }
+
+  export type FriendshipsGroupByOutputType = {
+    id: number
+    requester_id: number
+    addressee_id: number
+    status: $Enums.friendship_status
+    created_at: Date
+    updated_at: Date
+    _count: FriendshipsCountAggregateOutputType | null
+    _avg: FriendshipsAvgAggregateOutputType | null
+    _sum: FriendshipsSumAggregateOutputType | null
+    _min: FriendshipsMinAggregateOutputType | null
+    _max: FriendshipsMaxAggregateOutputType | null
+  }
+
+  type GetFriendshipsGroupByPayload<T extends friendshipsGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<FriendshipsGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof FriendshipsGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], FriendshipsGroupByOutputType[P]>
+            : GetScalarType<T[P], FriendshipsGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type friendshipsSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    requester_id?: boolean
+    addressee_id?: boolean
+    status?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+    requester?: boolean | usersDefaultArgs<ExtArgs>
+    addressee?: boolean | usersDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["friendships"]>
+
+  export type friendshipsSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    requester_id?: boolean
+    addressee_id?: boolean
+    status?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+    requester?: boolean | usersDefaultArgs<ExtArgs>
+    addressee?: boolean | usersDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["friendships"]>
+
+  export type friendshipsSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    requester_id?: boolean
+    addressee_id?: boolean
+    status?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+    requester?: boolean | usersDefaultArgs<ExtArgs>
+    addressee?: boolean | usersDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["friendships"]>
+
+  export type friendshipsSelectScalar = {
+    id?: boolean
+    requester_id?: boolean
+    addressee_id?: boolean
+    status?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+  }
+
+  export type friendshipsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "requester_id" | "addressee_id" | "status" | "created_at" | "updated_at", ExtArgs["result"]["friendships"]>
+  export type friendshipsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    requester?: boolean | usersDefaultArgs<ExtArgs>
+    addressee?: boolean | usersDefaultArgs<ExtArgs>
+  }
+  export type friendshipsIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    requester?: boolean | usersDefaultArgs<ExtArgs>
+    addressee?: boolean | usersDefaultArgs<ExtArgs>
+  }
+  export type friendshipsIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    requester?: boolean | usersDefaultArgs<ExtArgs>
+    addressee?: boolean | usersDefaultArgs<ExtArgs>
+  }
+
+  export type $friendshipsPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "friendships"
+    objects: {
+      requester: Prisma.$usersPayload<ExtArgs>
+      addressee: Prisma.$usersPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: number
+      requester_id: number
+      addressee_id: number
+      status: $Enums.friendship_status
+      created_at: Date
+      updated_at: Date
+    }, ExtArgs["result"]["friendships"]>
+    composites: {}
+  }
+
+  type friendshipsGetPayload<S extends boolean | null | undefined | friendshipsDefaultArgs> = $Result.GetResult<Prisma.$friendshipsPayload, S>
+
+  type friendshipsCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<friendshipsFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: FriendshipsCountAggregateInputType | true
+    }
+
+  export interface friendshipsDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['friendships'], meta: { name: 'friendships' } }
+    /**
+     * Find zero or one Friendships that matches the filter.
+     * @param {friendshipsFindUniqueArgs} args - Arguments to find a Friendships
+     * @example
+     * // Get one Friendships
+     * const friendships = await prisma.friendships.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends friendshipsFindUniqueArgs>(args: SelectSubset<T, friendshipsFindUniqueArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Friendships that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {friendshipsFindUniqueOrThrowArgs} args - Arguments to find a Friendships
+     * @example
+     * // Get one Friendships
+     * const friendships = await prisma.friendships.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends friendshipsFindUniqueOrThrowArgs>(args: SelectSubset<T, friendshipsFindUniqueOrThrowArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Friendships that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {friendshipsFindFirstArgs} args - Arguments to find a Friendships
+     * @example
+     * // Get one Friendships
+     * const friendships = await prisma.friendships.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends friendshipsFindFirstArgs>(args?: SelectSubset<T, friendshipsFindFirstArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Friendships that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {friendshipsFindFirstOrThrowArgs} args - Arguments to find a Friendships
+     * @example
+     * // Get one Friendships
+     * const friendships = await prisma.friendships.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends friendshipsFindFirstOrThrowArgs>(args?: SelectSubset<T, friendshipsFindFirstOrThrowArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Friendships that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {friendshipsFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Friendships
+     * const friendships = await prisma.friendships.findMany()
+     * 
+     * // Get first 10 Friendships
+     * const friendships = await prisma.friendships.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const friendshipsWithIdOnly = await prisma.friendships.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends friendshipsFindManyArgs>(args?: SelectSubset<T, friendshipsFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Friendships.
+     * @param {friendshipsCreateArgs} args - Arguments to create a Friendships.
+     * @example
+     * // Create one Friendships
+     * const Friendships = await prisma.friendships.create({
+     *   data: {
+     *     // ... data to create a Friendships
+     *   }
+     * })
+     * 
+     */
+    create<T extends friendshipsCreateArgs>(args: SelectSubset<T, friendshipsCreateArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Friendships.
+     * @param {friendshipsCreateManyArgs} args - Arguments to create many Friendships.
+     * @example
+     * // Create many Friendships
+     * const friendships = await prisma.friendships.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends friendshipsCreateManyArgs>(args?: SelectSubset<T, friendshipsCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Friendships and returns the data saved in the database.
+     * @param {friendshipsCreateManyAndReturnArgs} args - Arguments to create many Friendships.
+     * @example
+     * // Create many Friendships
+     * const friendships = await prisma.friendships.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Friendships and only return the `id`
+     * const friendshipsWithIdOnly = await prisma.friendships.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends friendshipsCreateManyAndReturnArgs>(args?: SelectSubset<T, friendshipsCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Friendships.
+     * @param {friendshipsDeleteArgs} args - Arguments to delete one Friendships.
+     * @example
+     * // Delete one Friendships
+     * const Friendships = await prisma.friendships.delete({
+     *   where: {
+     *     // ... filter to delete one Friendships
+     *   }
+     * })
+     * 
+     */
+    delete<T extends friendshipsDeleteArgs>(args: SelectSubset<T, friendshipsDeleteArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Friendships.
+     * @param {friendshipsUpdateArgs} args - Arguments to update one Friendships.
+     * @example
+     * // Update one Friendships
+     * const friendships = await prisma.friendships.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends friendshipsUpdateArgs>(args: SelectSubset<T, friendshipsUpdateArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Friendships.
+     * @param {friendshipsDeleteManyArgs} args - Arguments to filter Friendships to delete.
+     * @example
+     * // Delete a few Friendships
+     * const { count } = await prisma.friendships.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends friendshipsDeleteManyArgs>(args?: SelectSubset<T, friendshipsDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Friendships.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {friendshipsUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Friendships
+     * const friendships = await prisma.friendships.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends friendshipsUpdateManyArgs>(args: SelectSubset<T, friendshipsUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Friendships and returns the data updated in the database.
+     * @param {friendshipsUpdateManyAndReturnArgs} args - Arguments to update many Friendships.
+     * @example
+     * // Update many Friendships
+     * const friendships = await prisma.friendships.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Friendships and only return the `id`
+     * const friendshipsWithIdOnly = await prisma.friendships.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends friendshipsUpdateManyAndReturnArgs>(args: SelectSubset<T, friendshipsUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Friendships.
+     * @param {friendshipsUpsertArgs} args - Arguments to update or create a Friendships.
+     * @example
+     * // Update or create a Friendships
+     * const friendships = await prisma.friendships.upsert({
+     *   create: {
+     *     // ... data to create a Friendships
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Friendships we want to update
+     *   }
+     * })
+     */
+    upsert<T extends friendshipsUpsertArgs>(args: SelectSubset<T, friendshipsUpsertArgs<ExtArgs>>): Prisma__friendshipsClient<$Result.GetResult<Prisma.$friendshipsPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Friendships.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {friendshipsCountArgs} args - Arguments to filter Friendships to count.
+     * @example
+     * // Count the number of Friendships
+     * const count = await prisma.friendships.count({
+     *   where: {
+     *     // ... the filter for the Friendships we want to count
+     *   }
+     * })
+    **/
+    count<T extends friendshipsCountArgs>(
+      args?: Subset<T, friendshipsCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], FriendshipsCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Friendships.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FriendshipsAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends FriendshipsAggregateArgs>(args: Subset<T, FriendshipsAggregateArgs>): Prisma.PrismaPromise<GetFriendshipsAggregateType<T>>
+
+    /**
+     * Group by Friendships.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {friendshipsGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends friendshipsGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: friendshipsGroupByArgs['orderBy'] }
+        : { orderBy?: friendshipsGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, friendshipsGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetFriendshipsGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the friendships model
+   */
+  readonly fields: friendshipsFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for friendships.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__friendshipsClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    requester<T extends usersDefaultArgs<ExtArgs> = {}>(args?: Subset<T, usersDefaultArgs<ExtArgs>>): Prisma__usersClient<$Result.GetResult<Prisma.$usersPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    addressee<T extends usersDefaultArgs<ExtArgs> = {}>(args?: Subset<T, usersDefaultArgs<ExtArgs>>): Prisma__usersClient<$Result.GetResult<Prisma.$usersPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the friendships model
+   */
+  interface friendshipsFieldRefs {
+    readonly id: FieldRef<"friendships", 'Int'>
+    readonly requester_id: FieldRef<"friendships", 'Int'>
+    readonly addressee_id: FieldRef<"friendships", 'Int'>
+    readonly status: FieldRef<"friendships", 'friendship_status'>
+    readonly created_at: FieldRef<"friendships", 'DateTime'>
+    readonly updated_at: FieldRef<"friendships", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * friendships findUnique
+   */
+  export type friendshipsFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * Filter, which friendships to fetch.
+     */
+    where: friendshipsWhereUniqueInput
+  }
+
+  /**
+   * friendships findUniqueOrThrow
+   */
+  export type friendshipsFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * Filter, which friendships to fetch.
+     */
+    where: friendshipsWhereUniqueInput
+  }
+
+  /**
+   * friendships findFirst
+   */
+  export type friendshipsFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * Filter, which friendships to fetch.
+     */
+    where?: friendshipsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of friendships to fetch.
+     */
+    orderBy?: friendshipsOrderByWithRelationInput | friendshipsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for friendships.
+     */
+    cursor?: friendshipsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` friendships from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` friendships.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of friendships.
+     */
+    distinct?: FriendshipsScalarFieldEnum | FriendshipsScalarFieldEnum[]
+  }
+
+  /**
+   * friendships findFirstOrThrow
+   */
+  export type friendshipsFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * Filter, which friendships to fetch.
+     */
+    where?: friendshipsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of friendships to fetch.
+     */
+    orderBy?: friendshipsOrderByWithRelationInput | friendshipsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for friendships.
+     */
+    cursor?: friendshipsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` friendships from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` friendships.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of friendships.
+     */
+    distinct?: FriendshipsScalarFieldEnum | FriendshipsScalarFieldEnum[]
+  }
+
+  /**
+   * friendships findMany
+   */
+  export type friendshipsFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * Filter, which friendships to fetch.
+     */
+    where?: friendshipsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of friendships to fetch.
+     */
+    orderBy?: friendshipsOrderByWithRelationInput | friendshipsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing friendships.
+     */
+    cursor?: friendshipsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` friendships from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` friendships.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of friendships.
+     */
+    distinct?: FriendshipsScalarFieldEnum | FriendshipsScalarFieldEnum[]
+  }
+
+  /**
+   * friendships create
+   */
+  export type friendshipsCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * The data needed to create a friendships.
+     */
+    data: XOR<friendshipsCreateInput, friendshipsUncheckedCreateInput>
+  }
+
+  /**
+   * friendships createMany
+   */
+  export type friendshipsCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many friendships.
+     */
+    data: friendshipsCreateManyInput | friendshipsCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * friendships createManyAndReturn
+   */
+  export type friendshipsCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * The data used to create many friendships.
+     */
+    data: friendshipsCreateManyInput | friendshipsCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * friendships update
+   */
+  export type friendshipsUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * The data needed to update a friendships.
+     */
+    data: XOR<friendshipsUpdateInput, friendshipsUncheckedUpdateInput>
+    /**
+     * Choose, which friendships to update.
+     */
+    where: friendshipsWhereUniqueInput
+  }
+
+  /**
+   * friendships updateMany
+   */
+  export type friendshipsUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update friendships.
+     */
+    data: XOR<friendshipsUpdateManyMutationInput, friendshipsUncheckedUpdateManyInput>
+    /**
+     * Filter which friendships to update
+     */
+    where?: friendshipsWhereInput
+    /**
+     * Limit how many friendships to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * friendships updateManyAndReturn
+   */
+  export type friendshipsUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * The data used to update friendships.
+     */
+    data: XOR<friendshipsUpdateManyMutationInput, friendshipsUncheckedUpdateManyInput>
+    /**
+     * Filter which friendships to update
+     */
+    where?: friendshipsWhereInput
+    /**
+     * Limit how many friendships to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * friendships upsert
+   */
+  export type friendshipsUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * The filter to search for the friendships to update in case it exists.
+     */
+    where: friendshipsWhereUniqueInput
+    /**
+     * In case the friendships found by the `where` argument doesn't exist, create a new friendships with this data.
+     */
+    create: XOR<friendshipsCreateInput, friendshipsUncheckedCreateInput>
+    /**
+     * In case the friendships was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<friendshipsUpdateInput, friendshipsUncheckedUpdateInput>
+  }
+
+  /**
+   * friendships delete
+   */
+  export type friendshipsDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
+    /**
+     * Filter which friendships to delete.
+     */
+    where: friendshipsWhereUniqueInput
+  }
+
+  /**
+   * friendships deleteMany
+   */
+  export type friendshipsDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which friendships to delete
+     */
+    where?: friendshipsWhereInput
+    /**
+     * Limit how many friendships to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * friendships without action
+   */
+  export type friendshipsDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the friendships
+     */
+    select?: friendshipsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the friendships
+     */
+    omit?: friendshipsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: friendshipsInclude<ExtArgs> | null
   }
 
 
@@ -4602,6 +5911,18 @@ export namespace Prisma {
   };
 
   export type UsersScalarFieldEnum = (typeof UsersScalarFieldEnum)[keyof typeof UsersScalarFieldEnum]
+
+
+  export const FriendshipsScalarFieldEnum: {
+    id: 'id',
+    requester_id: 'requester_id',
+    addressee_id: 'addressee_id',
+    status: 'status',
+    created_at: 'created_at',
+    updated_at: 'updated_at'
+  };
+
+  export type FriendshipsScalarFieldEnum = (typeof FriendshipsScalarFieldEnum)[keyof typeof FriendshipsScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -4679,6 +6000,20 @@ export namespace Prisma {
    * Reference to a field of type 'Boolean'
    */
   export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+  /**
+   * Reference to a field of type 'friendship_status'
+   */
+  export type Enumfriendship_statusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'friendship_status'>
+    
+
+
+  /**
+   * Reference to a field of type 'friendship_status[]'
+   */
+  export type ListEnumfriendship_statusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'friendship_status[]'>
     
 
 
@@ -4834,6 +6169,8 @@ export namespace Prisma {
     created_at?: DateTimeFilter<"users"> | Date | string
     user_sessions?: User_sessionsListRelationFilter
     email_verification_codes?: Email_verification_codesListRelationFilter
+    sent_friend_requests?: FriendshipsListRelationFilter
+    received_friend_requests?: FriendshipsListRelationFilter
   }
 
   export type usersOrderByWithRelationInput = {
@@ -4849,6 +6186,8 @@ export namespace Prisma {
     created_at?: SortOrder
     user_sessions?: user_sessionsOrderByRelationAggregateInput
     email_verification_codes?: email_verification_codesOrderByRelationAggregateInput
+    sent_friend_requests?: friendshipsOrderByRelationAggregateInput
+    received_friend_requests?: friendshipsOrderByRelationAggregateInput
   }
 
   export type usersWhereUniqueInput = Prisma.AtLeast<{
@@ -4867,6 +6206,8 @@ export namespace Prisma {
     created_at?: DateTimeFilter<"users"> | Date | string
     user_sessions?: User_sessionsListRelationFilter
     email_verification_codes?: Email_verification_codesListRelationFilter
+    sent_friend_requests?: FriendshipsListRelationFilter
+    received_friend_requests?: FriendshipsListRelationFilter
   }, "id" | "username" | "email">
 
   export type usersOrderByWithAggregationInput = {
@@ -4901,6 +6242,72 @@ export namespace Prisma {
     role?: StringWithAggregatesFilter<"users"> | string
     email_verified?: BoolWithAggregatesFilter<"users"> | boolean
     created_at?: DateTimeWithAggregatesFilter<"users"> | Date | string
+  }
+
+  export type friendshipsWhereInput = {
+    AND?: friendshipsWhereInput | friendshipsWhereInput[]
+    OR?: friendshipsWhereInput[]
+    NOT?: friendshipsWhereInput | friendshipsWhereInput[]
+    id?: IntFilter<"friendships"> | number
+    requester_id?: IntFilter<"friendships"> | number
+    addressee_id?: IntFilter<"friendships"> | number
+    status?: Enumfriendship_statusFilter<"friendships"> | $Enums.friendship_status
+    created_at?: DateTimeFilter<"friendships"> | Date | string
+    updated_at?: DateTimeFilter<"friendships"> | Date | string
+    requester?: XOR<UsersScalarRelationFilter, usersWhereInput>
+    addressee?: XOR<UsersScalarRelationFilter, usersWhereInput>
+  }
+
+  export type friendshipsOrderByWithRelationInput = {
+    id?: SortOrder
+    requester_id?: SortOrder
+    addressee_id?: SortOrder
+    status?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+    requester?: usersOrderByWithRelationInput
+    addressee?: usersOrderByWithRelationInput
+  }
+
+  export type friendshipsWhereUniqueInput = Prisma.AtLeast<{
+    id?: number
+    requester_id_addressee_id?: friendshipsRequester_idAddressee_idCompoundUniqueInput
+    AND?: friendshipsWhereInput | friendshipsWhereInput[]
+    OR?: friendshipsWhereInput[]
+    NOT?: friendshipsWhereInput | friendshipsWhereInput[]
+    requester_id?: IntFilter<"friendships"> | number
+    addressee_id?: IntFilter<"friendships"> | number
+    status?: Enumfriendship_statusFilter<"friendships"> | $Enums.friendship_status
+    created_at?: DateTimeFilter<"friendships"> | Date | string
+    updated_at?: DateTimeFilter<"friendships"> | Date | string
+    requester?: XOR<UsersScalarRelationFilter, usersWhereInput>
+    addressee?: XOR<UsersScalarRelationFilter, usersWhereInput>
+  }, "id" | "requester_id_addressee_id">
+
+  export type friendshipsOrderByWithAggregationInput = {
+    id?: SortOrder
+    requester_id?: SortOrder
+    addressee_id?: SortOrder
+    status?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+    _count?: friendshipsCountOrderByAggregateInput
+    _avg?: friendshipsAvgOrderByAggregateInput
+    _max?: friendshipsMaxOrderByAggregateInput
+    _min?: friendshipsMinOrderByAggregateInput
+    _sum?: friendshipsSumOrderByAggregateInput
+  }
+
+  export type friendshipsScalarWhereWithAggregatesInput = {
+    AND?: friendshipsScalarWhereWithAggregatesInput | friendshipsScalarWhereWithAggregatesInput[]
+    OR?: friendshipsScalarWhereWithAggregatesInput[]
+    NOT?: friendshipsScalarWhereWithAggregatesInput | friendshipsScalarWhereWithAggregatesInput[]
+    id?: IntWithAggregatesFilter<"friendships"> | number
+    requester_id?: IntWithAggregatesFilter<"friendships"> | number
+    addressee_id?: IntWithAggregatesFilter<"friendships"> | number
+    status?: Enumfriendship_statusWithAggregatesFilter<"friendships"> | $Enums.friendship_status
+    created_at?: DateTimeWithAggregatesFilter<"friendships"> | Date | string
+    updated_at?: DateTimeWithAggregatesFilter<"friendships"> | Date | string
   }
 
   export type user_sessionsCreateInput = {
@@ -5026,6 +6433,8 @@ export namespace Prisma {
     created_at?: Date | string
     user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
+    sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
+    received_friend_requests?: friendshipsCreateNestedManyWithoutAddresseeInput
   }
 
   export type usersUncheckedCreateInput = {
@@ -5041,6 +6450,8 @@ export namespace Prisma {
     created_at?: Date | string
     user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
+    sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
+    received_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutAddresseeInput
   }
 
   export type usersUpdateInput = {
@@ -5055,6 +6466,8 @@ export namespace Prisma {
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
+    sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
+    received_friend_requests?: friendshipsUpdateManyWithoutAddresseeNestedInput
   }
 
   export type usersUncheckedUpdateInput = {
@@ -5070,6 +6483,8 @@ export namespace Prisma {
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
+    sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput
+    received_friend_requests?: friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput
   }
 
   export type usersCreateManyInput = {
@@ -5108,6 +6523,64 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type friendshipsCreateInput = {
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+    requester: usersCreateNestedOneWithoutSent_friend_requestsInput
+    addressee: usersCreateNestedOneWithoutReceived_friend_requestsInput
+  }
+
+  export type friendshipsUncheckedCreateInput = {
+    id?: number
+    requester_id: number
+    addressee_id: number
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type friendshipsUpdateInput = {
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    requester?: usersUpdateOneRequiredWithoutSent_friend_requestsNestedInput
+    addressee?: usersUpdateOneRequiredWithoutReceived_friend_requestsNestedInput
+  }
+
+  export type friendshipsUncheckedUpdateInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    requester_id?: IntFieldUpdateOperationsInput | number
+    addressee_id?: IntFieldUpdateOperationsInput | number
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type friendshipsCreateManyInput = {
+    id?: number
+    requester_id: number
+    addressee_id: number
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type friendshipsUpdateManyMutationInput = {
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type friendshipsUncheckedUpdateManyInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    requester_id?: IntFieldUpdateOperationsInput | number
+    addressee_id?: IntFieldUpdateOperationsInput | number
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type IntFilter<$PrismaModel = never> = {
@@ -5373,11 +6846,21 @@ export namespace Prisma {
     none?: email_verification_codesWhereInput
   }
 
+  export type FriendshipsListRelationFilter = {
+    every?: friendshipsWhereInput
+    some?: friendshipsWhereInput
+    none?: friendshipsWhereInput
+  }
+
   export type user_sessionsOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
   export type email_verification_codesOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type friendshipsOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -5444,6 +6927,67 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type Enumfriendship_statusFilter<$PrismaModel = never> = {
+    equals?: $Enums.friendship_status | Enumfriendship_statusFieldRefInput<$PrismaModel>
+    in?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    not?: NestedEnumfriendship_statusFilter<$PrismaModel> | $Enums.friendship_status
+  }
+
+  export type friendshipsRequester_idAddressee_idCompoundUniqueInput = {
+    requester_id: number
+    addressee_id: number
+  }
+
+  export type friendshipsCountOrderByAggregateInput = {
+    id?: SortOrder
+    requester_id?: SortOrder
+    addressee_id?: SortOrder
+    status?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type friendshipsAvgOrderByAggregateInput = {
+    id?: SortOrder
+    requester_id?: SortOrder
+    addressee_id?: SortOrder
+  }
+
+  export type friendshipsMaxOrderByAggregateInput = {
+    id?: SortOrder
+    requester_id?: SortOrder
+    addressee_id?: SortOrder
+    status?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type friendshipsMinOrderByAggregateInput = {
+    id?: SortOrder
+    requester_id?: SortOrder
+    addressee_id?: SortOrder
+    status?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type friendshipsSumOrderByAggregateInput = {
+    id?: SortOrder
+    requester_id?: SortOrder
+    addressee_id?: SortOrder
+  }
+
+  export type Enumfriendship_statusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.friendship_status | Enumfriendship_statusFieldRefInput<$PrismaModel>
+    in?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    not?: NestedEnumfriendship_statusWithAggregatesFilter<$PrismaModel> | $Enums.friendship_status
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumfriendship_statusFilter<$PrismaModel>
+    _max?: NestedEnumfriendship_statusFilter<$PrismaModel>
   }
 
   export type usersCreateNestedOneWithoutUser_sessionsInput = {
@@ -5522,6 +7066,20 @@ export namespace Prisma {
     connect?: email_verification_codesWhereUniqueInput | email_verification_codesWhereUniqueInput[]
   }
 
+  export type friendshipsCreateNestedManyWithoutRequesterInput = {
+    create?: XOR<friendshipsCreateWithoutRequesterInput, friendshipsUncheckedCreateWithoutRequesterInput> | friendshipsCreateWithoutRequesterInput[] | friendshipsUncheckedCreateWithoutRequesterInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutRequesterInput | friendshipsCreateOrConnectWithoutRequesterInput[]
+    createMany?: friendshipsCreateManyRequesterInputEnvelope
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+  }
+
+  export type friendshipsCreateNestedManyWithoutAddresseeInput = {
+    create?: XOR<friendshipsCreateWithoutAddresseeInput, friendshipsUncheckedCreateWithoutAddresseeInput> | friendshipsCreateWithoutAddresseeInput[] | friendshipsUncheckedCreateWithoutAddresseeInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutAddresseeInput | friendshipsCreateOrConnectWithoutAddresseeInput[]
+    createMany?: friendshipsCreateManyAddresseeInputEnvelope
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+  }
+
   export type user_sessionsUncheckedCreateNestedManyWithoutUsersInput = {
     create?: XOR<user_sessionsCreateWithoutUsersInput, user_sessionsUncheckedCreateWithoutUsersInput> | user_sessionsCreateWithoutUsersInput[] | user_sessionsUncheckedCreateWithoutUsersInput[]
     connectOrCreate?: user_sessionsCreateOrConnectWithoutUsersInput | user_sessionsCreateOrConnectWithoutUsersInput[]
@@ -5534,6 +7092,20 @@ export namespace Prisma {
     connectOrCreate?: email_verification_codesCreateOrConnectWithoutUserInput | email_verification_codesCreateOrConnectWithoutUserInput[]
     createMany?: email_verification_codesCreateManyUserInputEnvelope
     connect?: email_verification_codesWhereUniqueInput | email_verification_codesWhereUniqueInput[]
+  }
+
+  export type friendshipsUncheckedCreateNestedManyWithoutRequesterInput = {
+    create?: XOR<friendshipsCreateWithoutRequesterInput, friendshipsUncheckedCreateWithoutRequesterInput> | friendshipsCreateWithoutRequesterInput[] | friendshipsUncheckedCreateWithoutRequesterInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutRequesterInput | friendshipsCreateOrConnectWithoutRequesterInput[]
+    createMany?: friendshipsCreateManyRequesterInputEnvelope
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+  }
+
+  export type friendshipsUncheckedCreateNestedManyWithoutAddresseeInput = {
+    create?: XOR<friendshipsCreateWithoutAddresseeInput, friendshipsUncheckedCreateWithoutAddresseeInput> | friendshipsCreateWithoutAddresseeInput[] | friendshipsUncheckedCreateWithoutAddresseeInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutAddresseeInput | friendshipsCreateOrConnectWithoutAddresseeInput[]
+    createMany?: friendshipsCreateManyAddresseeInputEnvelope
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
   }
 
   export type NullableStringFieldUpdateOperationsInput = {
@@ -5568,6 +7140,34 @@ export namespace Prisma {
     deleteMany?: email_verification_codesScalarWhereInput | email_verification_codesScalarWhereInput[]
   }
 
+  export type friendshipsUpdateManyWithoutRequesterNestedInput = {
+    create?: XOR<friendshipsCreateWithoutRequesterInput, friendshipsUncheckedCreateWithoutRequesterInput> | friendshipsCreateWithoutRequesterInput[] | friendshipsUncheckedCreateWithoutRequesterInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutRequesterInput | friendshipsCreateOrConnectWithoutRequesterInput[]
+    upsert?: friendshipsUpsertWithWhereUniqueWithoutRequesterInput | friendshipsUpsertWithWhereUniqueWithoutRequesterInput[]
+    createMany?: friendshipsCreateManyRequesterInputEnvelope
+    set?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    disconnect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    delete?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    update?: friendshipsUpdateWithWhereUniqueWithoutRequesterInput | friendshipsUpdateWithWhereUniqueWithoutRequesterInput[]
+    updateMany?: friendshipsUpdateManyWithWhereWithoutRequesterInput | friendshipsUpdateManyWithWhereWithoutRequesterInput[]
+    deleteMany?: friendshipsScalarWhereInput | friendshipsScalarWhereInput[]
+  }
+
+  export type friendshipsUpdateManyWithoutAddresseeNestedInput = {
+    create?: XOR<friendshipsCreateWithoutAddresseeInput, friendshipsUncheckedCreateWithoutAddresseeInput> | friendshipsCreateWithoutAddresseeInput[] | friendshipsUncheckedCreateWithoutAddresseeInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutAddresseeInput | friendshipsCreateOrConnectWithoutAddresseeInput[]
+    upsert?: friendshipsUpsertWithWhereUniqueWithoutAddresseeInput | friendshipsUpsertWithWhereUniqueWithoutAddresseeInput[]
+    createMany?: friendshipsCreateManyAddresseeInputEnvelope
+    set?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    disconnect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    delete?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    update?: friendshipsUpdateWithWhereUniqueWithoutAddresseeInput | friendshipsUpdateWithWhereUniqueWithoutAddresseeInput[]
+    updateMany?: friendshipsUpdateManyWithWhereWithoutAddresseeInput | friendshipsUpdateManyWithWhereWithoutAddresseeInput[]
+    deleteMany?: friendshipsScalarWhereInput | friendshipsScalarWhereInput[]
+  }
+
   export type user_sessionsUncheckedUpdateManyWithoutUsersNestedInput = {
     create?: XOR<user_sessionsCreateWithoutUsersInput, user_sessionsUncheckedCreateWithoutUsersInput> | user_sessionsCreateWithoutUsersInput[] | user_sessionsUncheckedCreateWithoutUsersInput[]
     connectOrCreate?: user_sessionsCreateOrConnectWithoutUsersInput | user_sessionsCreateOrConnectWithoutUsersInput[]
@@ -5594,6 +7194,66 @@ export namespace Prisma {
     update?: email_verification_codesUpdateWithWhereUniqueWithoutUserInput | email_verification_codesUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: email_verification_codesUpdateManyWithWhereWithoutUserInput | email_verification_codesUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: email_verification_codesScalarWhereInput | email_verification_codesScalarWhereInput[]
+  }
+
+  export type friendshipsUncheckedUpdateManyWithoutRequesterNestedInput = {
+    create?: XOR<friendshipsCreateWithoutRequesterInput, friendshipsUncheckedCreateWithoutRequesterInput> | friendshipsCreateWithoutRequesterInput[] | friendshipsUncheckedCreateWithoutRequesterInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutRequesterInput | friendshipsCreateOrConnectWithoutRequesterInput[]
+    upsert?: friendshipsUpsertWithWhereUniqueWithoutRequesterInput | friendshipsUpsertWithWhereUniqueWithoutRequesterInput[]
+    createMany?: friendshipsCreateManyRequesterInputEnvelope
+    set?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    disconnect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    delete?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    update?: friendshipsUpdateWithWhereUniqueWithoutRequesterInput | friendshipsUpdateWithWhereUniqueWithoutRequesterInput[]
+    updateMany?: friendshipsUpdateManyWithWhereWithoutRequesterInput | friendshipsUpdateManyWithWhereWithoutRequesterInput[]
+    deleteMany?: friendshipsScalarWhereInput | friendshipsScalarWhereInput[]
+  }
+
+  export type friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput = {
+    create?: XOR<friendshipsCreateWithoutAddresseeInput, friendshipsUncheckedCreateWithoutAddresseeInput> | friendshipsCreateWithoutAddresseeInput[] | friendshipsUncheckedCreateWithoutAddresseeInput[]
+    connectOrCreate?: friendshipsCreateOrConnectWithoutAddresseeInput | friendshipsCreateOrConnectWithoutAddresseeInput[]
+    upsert?: friendshipsUpsertWithWhereUniqueWithoutAddresseeInput | friendshipsUpsertWithWhereUniqueWithoutAddresseeInput[]
+    createMany?: friendshipsCreateManyAddresseeInputEnvelope
+    set?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    disconnect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    delete?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    connect?: friendshipsWhereUniqueInput | friendshipsWhereUniqueInput[]
+    update?: friendshipsUpdateWithWhereUniqueWithoutAddresseeInput | friendshipsUpdateWithWhereUniqueWithoutAddresseeInput[]
+    updateMany?: friendshipsUpdateManyWithWhereWithoutAddresseeInput | friendshipsUpdateManyWithWhereWithoutAddresseeInput[]
+    deleteMany?: friendshipsScalarWhereInput | friendshipsScalarWhereInput[]
+  }
+
+  export type usersCreateNestedOneWithoutSent_friend_requestsInput = {
+    create?: XOR<usersCreateWithoutSent_friend_requestsInput, usersUncheckedCreateWithoutSent_friend_requestsInput>
+    connectOrCreate?: usersCreateOrConnectWithoutSent_friend_requestsInput
+    connect?: usersWhereUniqueInput
+  }
+
+  export type usersCreateNestedOneWithoutReceived_friend_requestsInput = {
+    create?: XOR<usersCreateWithoutReceived_friend_requestsInput, usersUncheckedCreateWithoutReceived_friend_requestsInput>
+    connectOrCreate?: usersCreateOrConnectWithoutReceived_friend_requestsInput
+    connect?: usersWhereUniqueInput
+  }
+
+  export type Enumfriendship_statusFieldUpdateOperationsInput = {
+    set?: $Enums.friendship_status
+  }
+
+  export type usersUpdateOneRequiredWithoutSent_friend_requestsNestedInput = {
+    create?: XOR<usersCreateWithoutSent_friend_requestsInput, usersUncheckedCreateWithoutSent_friend_requestsInput>
+    connectOrCreate?: usersCreateOrConnectWithoutSent_friend_requestsInput
+    upsert?: usersUpsertWithoutSent_friend_requestsInput
+    connect?: usersWhereUniqueInput
+    update?: XOR<XOR<usersUpdateToOneWithWhereWithoutSent_friend_requestsInput, usersUpdateWithoutSent_friend_requestsInput>, usersUncheckedUpdateWithoutSent_friend_requestsInput>
+  }
+
+  export type usersUpdateOneRequiredWithoutReceived_friend_requestsNestedInput = {
+    create?: XOR<usersCreateWithoutReceived_friend_requestsInput, usersUncheckedCreateWithoutReceived_friend_requestsInput>
+    connectOrCreate?: usersCreateOrConnectWithoutReceived_friend_requestsInput
+    upsert?: usersUpsertWithoutReceived_friend_requestsInput
+    connect?: usersWhereUniqueInput
+    update?: XOR<XOR<usersUpdateToOneWithWhereWithoutReceived_friend_requestsInput, usersUpdateWithoutReceived_friend_requestsInput>, usersUncheckedUpdateWithoutReceived_friend_requestsInput>
   }
 
   export type NestedIntFilter<$PrismaModel = never> = {
@@ -5797,6 +7457,23 @@ export namespace Prisma {
     _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
+  export type NestedEnumfriendship_statusFilter<$PrismaModel = never> = {
+    equals?: $Enums.friendship_status | Enumfriendship_statusFieldRefInput<$PrismaModel>
+    in?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    not?: NestedEnumfriendship_statusFilter<$PrismaModel> | $Enums.friendship_status
+  }
+
+  export type NestedEnumfriendship_statusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.friendship_status | Enumfriendship_statusFieldRefInput<$PrismaModel>
+    in?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.friendship_status[] | ListEnumfriendship_statusFieldRefInput<$PrismaModel>
+    not?: NestedEnumfriendship_statusWithAggregatesFilter<$PrismaModel> | $Enums.friendship_status
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumfriendship_statusFilter<$PrismaModel>
+    _max?: NestedEnumfriendship_statusFilter<$PrismaModel>
+  }
+
   export type usersCreateWithoutUser_sessionsInput = {
     username: string
     email?: string | null
@@ -5808,6 +7485,8 @@ export namespace Prisma {
     email_verified?: boolean
     created_at?: Date | string
     email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
+    sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
+    received_friend_requests?: friendshipsCreateNestedManyWithoutAddresseeInput
   }
 
   export type usersUncheckedCreateWithoutUser_sessionsInput = {
@@ -5822,6 +7501,8 @@ export namespace Prisma {
     email_verified?: boolean
     created_at?: Date | string
     email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
+    sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
+    received_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutAddresseeInput
   }
 
   export type usersCreateOrConnectWithoutUser_sessionsInput = {
@@ -5851,6 +7532,8 @@ export namespace Prisma {
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
+    sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
+    received_friend_requests?: friendshipsUpdateManyWithoutAddresseeNestedInput
   }
 
   export type usersUncheckedUpdateWithoutUser_sessionsInput = {
@@ -5865,6 +7548,8 @@ export namespace Prisma {
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
+    sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput
+    received_friend_requests?: friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput
   }
 
   export type usersCreateWithoutEmail_verification_codesInput = {
@@ -5878,6 +7563,8 @@ export namespace Prisma {
     email_verified?: boolean
     created_at?: Date | string
     user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
+    sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
+    received_friend_requests?: friendshipsCreateNestedManyWithoutAddresseeInput
   }
 
   export type usersUncheckedCreateWithoutEmail_verification_codesInput = {
@@ -5892,6 +7579,8 @@ export namespace Prisma {
     email_verified?: boolean
     created_at?: Date | string
     user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
+    sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
+    received_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutAddresseeInput
   }
 
   export type usersCreateOrConnectWithoutEmail_verification_codesInput = {
@@ -5921,6 +7610,8 @@ export namespace Prisma {
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
+    sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
+    received_friend_requests?: friendshipsUpdateManyWithoutAddresseeNestedInput
   }
 
   export type usersUncheckedUpdateWithoutEmail_verification_codesInput = {
@@ -5935,6 +7626,8 @@ export namespace Prisma {
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
+    sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput
+    received_friend_requests?: friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput
   }
 
   export type user_sessionsCreateWithoutUsersInput = {
@@ -5982,6 +7675,56 @@ export namespace Prisma {
 
   export type email_verification_codesCreateManyUserInputEnvelope = {
     data: email_verification_codesCreateManyUserInput | email_verification_codesCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type friendshipsCreateWithoutRequesterInput = {
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+    addressee: usersCreateNestedOneWithoutReceived_friend_requestsInput
+  }
+
+  export type friendshipsUncheckedCreateWithoutRequesterInput = {
+    id?: number
+    addressee_id: number
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type friendshipsCreateOrConnectWithoutRequesterInput = {
+    where: friendshipsWhereUniqueInput
+    create: XOR<friendshipsCreateWithoutRequesterInput, friendshipsUncheckedCreateWithoutRequesterInput>
+  }
+
+  export type friendshipsCreateManyRequesterInputEnvelope = {
+    data: friendshipsCreateManyRequesterInput | friendshipsCreateManyRequesterInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type friendshipsCreateWithoutAddresseeInput = {
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+    requester: usersCreateNestedOneWithoutSent_friend_requestsInput
+  }
+
+  export type friendshipsUncheckedCreateWithoutAddresseeInput = {
+    id?: number
+    requester_id: number
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type friendshipsCreateOrConnectWithoutAddresseeInput = {
+    where: friendshipsWhereUniqueInput
+    create: XOR<friendshipsCreateWithoutAddresseeInput, friendshipsUncheckedCreateWithoutAddresseeInput>
+  }
+
+  export type friendshipsCreateManyAddresseeInputEnvelope = {
+    data: friendshipsCreateManyAddresseeInput | friendshipsCreateManyAddresseeInput[]
     skipDuplicates?: boolean
   }
 
@@ -6040,6 +7783,206 @@ export namespace Prisma {
     used?: BoolFilter<"email_verification_codes"> | boolean
   }
 
+  export type friendshipsUpsertWithWhereUniqueWithoutRequesterInput = {
+    where: friendshipsWhereUniqueInput
+    update: XOR<friendshipsUpdateWithoutRequesterInput, friendshipsUncheckedUpdateWithoutRequesterInput>
+    create: XOR<friendshipsCreateWithoutRequesterInput, friendshipsUncheckedCreateWithoutRequesterInput>
+  }
+
+  export type friendshipsUpdateWithWhereUniqueWithoutRequesterInput = {
+    where: friendshipsWhereUniqueInput
+    data: XOR<friendshipsUpdateWithoutRequesterInput, friendshipsUncheckedUpdateWithoutRequesterInput>
+  }
+
+  export type friendshipsUpdateManyWithWhereWithoutRequesterInput = {
+    where: friendshipsScalarWhereInput
+    data: XOR<friendshipsUpdateManyMutationInput, friendshipsUncheckedUpdateManyWithoutRequesterInput>
+  }
+
+  export type friendshipsScalarWhereInput = {
+    AND?: friendshipsScalarWhereInput | friendshipsScalarWhereInput[]
+    OR?: friendshipsScalarWhereInput[]
+    NOT?: friendshipsScalarWhereInput | friendshipsScalarWhereInput[]
+    id?: IntFilter<"friendships"> | number
+    requester_id?: IntFilter<"friendships"> | number
+    addressee_id?: IntFilter<"friendships"> | number
+    status?: Enumfriendship_statusFilter<"friendships"> | $Enums.friendship_status
+    created_at?: DateTimeFilter<"friendships"> | Date | string
+    updated_at?: DateTimeFilter<"friendships"> | Date | string
+  }
+
+  export type friendshipsUpsertWithWhereUniqueWithoutAddresseeInput = {
+    where: friendshipsWhereUniqueInput
+    update: XOR<friendshipsUpdateWithoutAddresseeInput, friendshipsUncheckedUpdateWithoutAddresseeInput>
+    create: XOR<friendshipsCreateWithoutAddresseeInput, friendshipsUncheckedCreateWithoutAddresseeInput>
+  }
+
+  export type friendshipsUpdateWithWhereUniqueWithoutAddresseeInput = {
+    where: friendshipsWhereUniqueInput
+    data: XOR<friendshipsUpdateWithoutAddresseeInput, friendshipsUncheckedUpdateWithoutAddresseeInput>
+  }
+
+  export type friendshipsUpdateManyWithWhereWithoutAddresseeInput = {
+    where: friendshipsScalarWhereInput
+    data: XOR<friendshipsUpdateManyMutationInput, friendshipsUncheckedUpdateManyWithoutAddresseeInput>
+  }
+
+  export type usersCreateWithoutSent_friend_requestsInput = {
+    username: string
+    email?: string | null
+    password_hash?: string | null
+    phone?: string | null
+    bio?: string | null
+    next_surf?: string | null
+    role?: string
+    email_verified?: boolean
+    created_at?: Date | string
+    user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
+    email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
+    received_friend_requests?: friendshipsCreateNestedManyWithoutAddresseeInput
+  }
+
+  export type usersUncheckedCreateWithoutSent_friend_requestsInput = {
+    id?: number
+    username: string
+    email?: string | null
+    password_hash?: string | null
+    phone?: string | null
+    bio?: string | null
+    next_surf?: string | null
+    role?: string
+    email_verified?: boolean
+    created_at?: Date | string
+    user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
+    email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
+    received_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutAddresseeInput
+  }
+
+  export type usersCreateOrConnectWithoutSent_friend_requestsInput = {
+    where: usersWhereUniqueInput
+    create: XOR<usersCreateWithoutSent_friend_requestsInput, usersUncheckedCreateWithoutSent_friend_requestsInput>
+  }
+
+  export type usersCreateWithoutReceived_friend_requestsInput = {
+    username: string
+    email?: string | null
+    password_hash?: string | null
+    phone?: string | null
+    bio?: string | null
+    next_surf?: string | null
+    role?: string
+    email_verified?: boolean
+    created_at?: Date | string
+    user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
+    email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
+    sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
+  }
+
+  export type usersUncheckedCreateWithoutReceived_friend_requestsInput = {
+    id?: number
+    username: string
+    email?: string | null
+    password_hash?: string | null
+    phone?: string | null
+    bio?: string | null
+    next_surf?: string | null
+    role?: string
+    email_verified?: boolean
+    created_at?: Date | string
+    user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
+    email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
+    sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
+  }
+
+  export type usersCreateOrConnectWithoutReceived_friend_requestsInput = {
+    where: usersWhereUniqueInput
+    create: XOR<usersCreateWithoutReceived_friend_requestsInput, usersUncheckedCreateWithoutReceived_friend_requestsInput>
+  }
+
+  export type usersUpsertWithoutSent_friend_requestsInput = {
+    update: XOR<usersUpdateWithoutSent_friend_requestsInput, usersUncheckedUpdateWithoutSent_friend_requestsInput>
+    create: XOR<usersCreateWithoutSent_friend_requestsInput, usersUncheckedCreateWithoutSent_friend_requestsInput>
+    where?: usersWhereInput
+  }
+
+  export type usersUpdateToOneWithWhereWithoutSent_friend_requestsInput = {
+    where?: usersWhereInput
+    data: XOR<usersUpdateWithoutSent_friend_requestsInput, usersUncheckedUpdateWithoutSent_friend_requestsInput>
+  }
+
+  export type usersUpdateWithoutSent_friend_requestsInput = {
+    username?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    password_hash?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    next_surf?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: StringFieldUpdateOperationsInput | string
+    email_verified?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
+    email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
+    received_friend_requests?: friendshipsUpdateManyWithoutAddresseeNestedInput
+  }
+
+  export type usersUncheckedUpdateWithoutSent_friend_requestsInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    username?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    password_hash?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    next_surf?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: StringFieldUpdateOperationsInput | string
+    email_verified?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
+    email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
+    received_friend_requests?: friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput
+  }
+
+  export type usersUpsertWithoutReceived_friend_requestsInput = {
+    update: XOR<usersUpdateWithoutReceived_friend_requestsInput, usersUncheckedUpdateWithoutReceived_friend_requestsInput>
+    create: XOR<usersCreateWithoutReceived_friend_requestsInput, usersUncheckedCreateWithoutReceived_friend_requestsInput>
+    where?: usersWhereInput
+  }
+
+  export type usersUpdateToOneWithWhereWithoutReceived_friend_requestsInput = {
+    where?: usersWhereInput
+    data: XOR<usersUpdateWithoutReceived_friend_requestsInput, usersUncheckedUpdateWithoutReceived_friend_requestsInput>
+  }
+
+  export type usersUpdateWithoutReceived_friend_requestsInput = {
+    username?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    password_hash?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    next_surf?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: StringFieldUpdateOperationsInput | string
+    email_verified?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
+    email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
+    sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
+  }
+
+  export type usersUncheckedUpdateWithoutReceived_friend_requestsInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    username?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    password_hash?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    next_surf?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: StringFieldUpdateOperationsInput | string
+    email_verified?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
+    email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
+    sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput
+  }
+
   export type user_sessionsCreateManyUsersInput = {
     id?: number
     session_token: string
@@ -6053,6 +7996,22 @@ export namespace Prisma {
     expires_at: Date | string
     created_at?: Date | string
     used?: boolean
+  }
+
+  export type friendshipsCreateManyRequesterInput = {
+    id?: number
+    addressee_id: number
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type friendshipsCreateManyAddresseeInput = {
+    id?: number
+    requester_id: number
+    status?: $Enums.friendship_status
+    created_at?: Date | string
+    updated_at?: Date | string
   }
 
   export type user_sessionsUpdateWithoutUsersInput = {
@@ -6096,6 +8055,52 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type friendshipsUpdateWithoutRequesterInput = {
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    addressee?: usersUpdateOneRequiredWithoutReceived_friend_requestsNestedInput
+  }
+
+  export type friendshipsUncheckedUpdateWithoutRequesterInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    addressee_id?: IntFieldUpdateOperationsInput | number
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type friendshipsUncheckedUpdateManyWithoutRequesterInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    addressee_id?: IntFieldUpdateOperationsInput | number
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type friendshipsUpdateWithoutAddresseeInput = {
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    requester?: usersUpdateOneRequiredWithoutSent_friend_requestsNestedInput
+  }
+
+  export type friendshipsUncheckedUpdateWithoutAddresseeInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    requester_id?: IntFieldUpdateOperationsInput | number
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type friendshipsUncheckedUpdateManyWithoutAddresseeInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    requester_id?: IntFieldUpdateOperationsInput | number
+    status?: Enumfriendship_statusFieldUpdateOperationsInput | $Enums.friendship_status
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
 
