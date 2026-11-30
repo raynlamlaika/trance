@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { authenticateChat, listMessages, createMessage } from '../services/circleChat.js';
 import {
   createTrustCircle,
   joinTrustCircle,
@@ -44,6 +45,9 @@ trustCircleRoutes.post('/join',                         ...auth, joinLimiter, va
 trustCircleRoutes.post('/request',                      ...auth, joinRequest);                      // NEW
 trustCircleRoutes.post('/:trustcircleId/reject',        ...auth, rejectRequest);                      // NEW
 trustCircleRoutes.post('/:trustcircleId/accept',        ...auth, acceptRequest);                      // NEW
+
+trustCircleRoutes.get('/:id/messages', authenticateChat, isCircleMember, listMessages);
+trustCircleRoutes.post('/:id/messages', authenticateChat, isCircleMember, createMessage);
 
 // --- Circle details and rules ---
 trustCircleRoutes.get('/:id',            ...member,  getTrustCircle);                      // NEW

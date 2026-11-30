@@ -149,12 +149,40 @@ export function WebSocketProvider({ children }) {
     };
   }, [accessToken]);
 
+  const markAllAsRead = async () => {
+    if (!accessToken || !notifications.some((notification) => !notification.readAt)) return;
+
+    const readAt = new Date().toISOString();
+    setNotifications((previous) =>
+      previous.map((notification) => notification.readAt ? notification : { ...notification, readAt })
+    );
+
+    try {
+      const response = await fetch(`${NOTIF_API_URL}/api/notification/read-all`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({}),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      setNotifications((previous) =>
+        previous.map((notification) =>
+          notification.readAt === readAt ? { ...notification, readAt: null } : notification
+        )
+      );
+      console.error("Failed to mark notifications as read:", error);
+    }
+  };
+
   const value = {
     socket,
     isConnected,
     lastEvent,
     notifications,
-    setNotifications
+    markAllAsRead
   };
 
   return (

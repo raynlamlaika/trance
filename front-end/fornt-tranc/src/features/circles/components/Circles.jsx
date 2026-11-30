@@ -14,12 +14,14 @@ export default function Circles() {
   const { pathname } = useLocation();
   const activeIndex = tabs.findIndex((t) => pathname.endsWith(`/${t.path}`));
 
+  const isChatTab = tabs[activeIndex]?.path === "circles";
+
   return (
-    <div className="flex min-h-full flex-col p-4 md:p-8 md:pb-4">
+    <div className={`flex flex-col p-4 md:p-8 md:pb-4 ${isChatTab ? "h-full" : "min-h-full"}`}>
       {/* Tab strip */}
       <div
         role="tablist"
-        className="flex items-end rounded-t-xl bg-[#06080e] pt-2 px-2"
+        className="flex shrink-0 items-end rounded-t-xl bg-[#06080e] pt-2 px-2"
       >
         {tabs.map((tab, i) => {
           const isActive = i === activeIndex;
@@ -63,7 +65,7 @@ export default function Circles() {
       </div>
 
       {/* Panel: same bg as the active tab */}
-      <div className="flex-1 rounded-b-xl bg-surface p-6">
+      <div className={`flex-1 rounded-b-xl bg-surface ${isChatTab ? "flex min-h-0 flex-col p-2" : "p-6"}`}>
         <Outlet />
       </div>
     </div>

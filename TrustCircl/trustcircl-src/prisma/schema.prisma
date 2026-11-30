@@ -32,6 +32,7 @@ model TrustCircle {
 
   members CircleMember[]
   requests requestJoinCircle[]
+  messages CircleMessage[]
 
   @@unique([creatorId, name])
 }
@@ -81,4 +82,16 @@ model Contribution {
   member CircleMember @relation(fields: [memberId], references: [id])
 
   @@unique([memberId, cycleNumber]) // one payment per member per month
+}
+
+model CircleMessage {
+  id         Int         @id @default(autoincrement())
+  circleId   Int
+  senderId   Int
+  senderName String
+  text       String
+  createdAt  DateTime    @default(now())
+  circle     TrustCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+
+  @@index([circleId, id])
 }
