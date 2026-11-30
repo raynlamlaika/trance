@@ -13,6 +13,9 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: true // Allows dynamic Pinggy/Localtunnel URLs
+    allowedHosts: true, // Allows dynamic Pinggy/Localtunnel URLs
+    proxy: {
+      "/api/v1/loans": "http://localhost:8003",
+    },
   },
 });
