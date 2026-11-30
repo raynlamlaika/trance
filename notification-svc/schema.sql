@@ -4,6 +4,7 @@ CREATE TABLE notifications (
   type VARCHAR(255) NOT NULL,
   title VARCHAR(255) NOT NULL,
   body TEXT NOT NULL,
+  link TEXT,
   read_at TIMESTAMP,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

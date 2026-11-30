@@ -1,11 +1,10 @@
+import 'dotenv/config';
 import express from 'express';
 import trustCircleRoutes from './routes/trustcircle.routes.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import prisma from './lib/prisma.js';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { createServer } from 'node:http';
+import { attachCircleChat } from './services/circleChat.js';
 
 const PORT = 8080;
 const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000')
@@ -21,13 +20,15 @@ app.use(cors({
     credentials: true
 }));
 
+app.use('/trustcircle', trustCircleRoutes);
+
 app.use((err, req, res, next) => {
     console.error(err.stack);
     res.status(err.status || 500).json({ message: 'Internal Server Error' });
 });
 
-app.use('/trustcircle', trustCircleRoutes);
-
-app.listen(PORT, async () => {
+const server = createServer(app);
+attachCircleChat(server, CORS_ORIGINS);
+server.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });

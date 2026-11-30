@@ -2,14 +2,9 @@ import { useState } from "react";
 import { Bell, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom"; 
 import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket";
-import { useAuth } from "@/features/auth/hooks/useAuth";
-
-export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhost:3001";
-
 
 export default function NotificationDetails() {
-  const { notifications, setNotifications } = useWebSocketContext();
-  const { auth } = useAuth();
+  const { notifications, markAllAsRead } = useWebSocketContext();
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -25,32 +20,6 @@ export default function NotificationDetails() {
   const goToNextPage = () => setCurrentPage((p) => Math.min(p + 1, totalPages));
   const goToPrevPage = () => setCurrentPage((p) => Math.max(p - 1, 1));
 
-  const handleMarkAllAsRead = async () => {
-    // Optimistic UI Update: Instantly update React state so the blue dots disappear
-    setNotifications((prev) => 
-      prev.map(notif => ({
-        ...notif,
-        readAt: notif.readAt || new Date().toISOString()
-      }))
-    );
-
-    // Send the request to the database
-    if (auth?.accessToken) {
-      try {
-        await fetch(`${NOTIF_API_URL}/api/notification/read-all`, {
-          method: "PATCH", 
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${auth.accessToken}`
-          },
-          body: JSON.stringify({}) // THE FIX: Satisfies Fastify's strict body parser
-        });
-      } catch (error) {
-        console.error("Failed to update database:", error);
-      }
-    }
-  };
-
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -64,7 +33,7 @@ export default function NotificationDetails() {
           </p>
         </div>
         <button 
-          onClick={handleMarkAllAsRead}
+          onClick={markAllAsRead}
           className="text-sm flex items-center gap-1 text-gray-400 hover:text-white transition-colors px-3 py-1.5 rounded-md border border-border hover:bg-surface"
         >
           <CheckCircle size={16} />

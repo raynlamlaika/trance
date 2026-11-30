@@ -81,7 +81,7 @@ export async function isCircleMember(req, res, next) {
 
         const member = await prisma.circleMember.findUnique({
         where: { circleId_userId: { circleId, userId: req.user.id } },
-        select: { id: true, circle: { select: { creatorId: true, status: true } } },
+        select: { id: true, circle: { select: { creatorId: true, status: true, name: true } } },
         });
 
         if (!member) return res.status(404).json({ error: 'Circle not found' });

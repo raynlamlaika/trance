@@ -1,14 +1,16 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { Menu } from "lucide-react";
 import AppSidebar from "@/components/AppSidebar";
 import Notification from "@/features/notifications/components/Notifications";
-import { useAuth } from "@/features/auth/hooks/useAuth"; 
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 export default function GlobalLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const { user } = useAuth(); 
+  const { isAuthenticated, userRole } = useAuth();
+  const { pathname } = useLocation();
+  const showNotifications = isAuthenticated && userRole !== "visitor";
 
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden font-sans">
@@ -34,8 +36,7 @@ export default function GlobalLayout() {
             </h1>
           </div>
           
-          {/* Always render during testing */}
-          <Notification />
+          {showNotifications && <Notification />}
         </header>
 
         {/* Desktop Header (hidden on mobile) */}
@@ -51,14 +52,14 @@ export default function GlobalLayout() {
           
           <div className="flex items-center gap-4">
             {/* Notification Bell */}
-            <Notification />
+            {showNotifications && <Notification />}
             
             {/* Removed the user avatar completely */}
           </div>
           
         </header>
         {/* Scrollable Page Content */}
-        <div className="flex-1 overflow-y-auto">
+        <div className={`flex-1 overflow-y-auto ${pathname === "/" ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
           <Outlet />
         </div>
 
