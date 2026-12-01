@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { topupWallet } from "../wallet";
+import { createIdem } from "@/lib/idem";
 
 const QUICK_AMOUNTS = [10, 25, 50];
 
@@ -11,7 +12,8 @@ export default function TopupForm({ onSuccess, frozen = false }) {
   const [loading, setLoading] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const disabled = frozen || loading;
-  const idem_key = crypto.randomUUID();
+  // const idem_key = crypto.randomUUID();
+  const idem_key = createIdem();
 
   const handleSubmit = async (e) => {
     e.preventDefault();

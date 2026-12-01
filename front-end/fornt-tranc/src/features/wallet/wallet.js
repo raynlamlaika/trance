@@ -46,4 +46,8 @@ export function getWalletTransactions(skip = 0, limit = 10, type = "ALL", order 
     return request(`/api/v1/wallet/transactions?skip=${skip}&limit=${limit}&type=${type}&order=${order}`);
 }
 
+export function getWalletTxCount() {
+    return request("/api/v1/wallet/count_wallet_tx");
+}
+
 
