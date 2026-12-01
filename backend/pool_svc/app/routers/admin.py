@@ -22,10 +22,12 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 def pool_history(
     skip: int = Query(0, ge=0, lt=1000),
     limit: int = Query(1, ge=1, lt=200),
+    order: str = Query("DESC"),
+    type: str = Query("ALL"),
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> list[PoolTransactionOut]:
-    return get_pool_transactions(db, skip=skip, limit=limit)
+    return get_pool_transactions(db, skip=skip, limit=limit, order=order, type=type)
 
 
 @router.get("/withdrawals/queued", response_model=list[WithdrawalOut])

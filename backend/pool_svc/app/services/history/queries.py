@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select, desc
+from sqlalchemy import select
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
 from app.schemas.pool import WithdrawalOut
@@ -133,13 +133,38 @@ def _normalize_withdrawal_status(value: str) -> WithdrawalStatus | None:
         raise HTTPException(400, "Invalid type")
 
 
-def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50) -> list[PoolTransactionOut]:
-    stmt = (
-        select(PoolTransaction)
-        .order_by(desc(PoolTransaction.created_at), desc(PoolTransaction.id))
-        .offset(skip)
-        .limit(limit)
-    )
+def _normalize_pool_type(value: str) -> str | None:
+    if value is None:
+        return None
+    value = value.strip().upper()
+    if value == "ALL":
+        return None
+    valid = {"CONTRIBUTION", "WITHDRAWAL", "DISBURSEMENT", "REPAYMENT"}
+    if value not in valid:
+        raise HTTPException(400, "Invalid type")
+    return value
+
+
+def _normalize_order(order: str) -> str:
+    if order is None:
+        return None
+    Order = {"", "ASC", "DESC"}
+    order = order.strip().upper()
+    if order not in Order:
+        raise HTTPException(400, "Invalid order")
+    return order
+
+
+def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50, type: str = "ALL", order: str = "DESC") -> list[PoolTransactionOut]:
+    tx_type = _normalize_pool_type(type)
+    tx_order = _normalize_order(order)
+    stmt = select(PoolTransaction).offset(skip).limit(limit)
+    if tx_type is not None:
+        stmt = stmt.where(PoolTransaction.type == tx_type)
+    if tx_order == "ASC":
+        stmt = stmt.order_by(PoolTransaction.created_at.asc(), PoolTransaction.id.asc())
+    else:
+        stmt = stmt.order_by(PoolTransaction.created_at.desc(), PoolTransaction.id.desc())
     return db.scalars(stmt).all()
 
 

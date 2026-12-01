@@ -10,6 +10,7 @@ from app.services.pool.operations import (
     get_pool_summary as svc_get_pool_summary,
     contribute as svc_contribute,
     request_withdrawal as svc_request_withdrawal,
+    svc_get_pool_transaction_count,
 )
 from app.services.history.queries import (
     get_contribute as svc_get_contribute,
@@ -59,3 +60,8 @@ def get_withdrawal(skip: int = Query(0, ge=0, lt=100),
                     db: Session = Depends(get_db)) -> list[WithdrawalOut]:
 
     return svc_get_withdrawal(db, user.user_id, skip, limit, type, order)
+
+@router.get("/count_pool_tx")
+def count_pool_transactions(user: User = Depends(get_current_user),
+                       db: Session = Depends(get_db)):
+    return svc_get_pool_transaction_count(db)

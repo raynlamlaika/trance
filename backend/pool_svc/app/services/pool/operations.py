@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import Select, desc
+from sqlalchemy import Select, desc, func, select, and_
+from datetime import datetime, timedelta
 from app.models.pool import Pool, PoolTransaction
 from app.models.wallet import Wallet, WalletTransaction
 from app.models.contribution import Contribution
@@ -379,3 +380,87 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
         logger.exception("Failed to send withdrawal rejection notification")
 
     return WithdrawalOut.model_validate(wd)
+
+
+# def svc_get_pool_transaction_count(db: Session, user_id: int = None):
+#     """Return transaction counts per day for the last 7 days for pool transactions.
+
+#     If user_id is provided, filters by that user; otherwise returns all pool transactions.
+#     """
+#     week_start = datetime.utcnow() - timedelta(days=6)
+#     week_start = week_start.replace(hour=0, minute=0, second=0, microsecond=0)
+
+#     filters = [PoolTransaction.created_at >= week_start]
+#     if user_id is not None:
+#         filters.append(PoolTransaction.user_id == user_id)
+
+#     stmt = (
+#         select(
+#             func.date(PoolTransaction.created_at).label("day"),
+#             func.count(PoolTransaction.id).label("count"),
+#         )
+#         .where(and_(*filters))
+#         .group_by(func.date(PoolTransaction.created_at))
+#         .order_by(func.date(PoolTransaction.created_at))
+#     )
+
+#     rows = db.execute(stmt).all()
+
+#     # Build a dict for all 7 days
+#     day_counts = {}
+#     for i in range(7):
+#         d = week_start + timedelta(days=i)
+#         day_key = d.strftime("%Y-%m-%d")
+#         day_counts[day_key] = 0
+
+#     for row in rows:
+#         day_key = row.day.strftime("%Y-%m-%d") if hasattr(row.day, "strftime") else str(row.day)
+#         day_counts[day_key] = row.count
+
+#     result = []
+#     for i in range(7):
+#         d = week_start + timedelta(days=i)
+#         day_key = d.strftime("%Y-%m-%d")
+#         result.append({
+#             "day": d.strftime("%a"),
+#             "date_key": day_key,
+#             "count": day_counts[day_key],
+#         })
+
+#     return result
+
+def svc_get_pool_transaction_count(db: Session):
+    """Return transaction counts per day for the last 7 days for pool transactions."""
+    week_start = (datetime.utcnow() - timedelta(days=6)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    week_end = week_start + timedelta(days=7)
+
+    day_col = func.date(PoolTransaction.created_at)
+    stmt = (
+        select(day_col, func.count(PoolTransaction.id))
+        .where(
+            PoolTransaction.created_at >= week_start,
+            PoolTransaction.created_at < week_end,
+        )
+        .group_by(day_col)
+    )
+    # if user_id is not None:
+    #     stmt = stmt.where(PoolTransaction.user_id == user_id)
+
+    # str() normalizes both SQLite's string dates and Postgres's date objects
+    counts = {str(day): n for day, n in db.execute(stmt).all()}
+
+    result = []
+    for i in range(7):
+        d = week_start + timedelta(days=i)
+        date_key = d.strftime("%Y-%m-%d")
+        # print(d.strftime("%Y-%m-%d"), counts.get(date_key, 0))
+        result.append({
+            "day": d.strftime("%a"),
+            "date_key": date_key,
+            "count": counts.get(date_key, 0),
+        })
+    # print([day["day"] for day in result])
+    # print([day["date_key"] for day in result])
+    return result
