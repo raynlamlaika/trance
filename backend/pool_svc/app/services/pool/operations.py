@@ -23,6 +23,7 @@ def check_pool_start(db: Session):
     if db.get(Pool, 1) is None:
         db.add(Pool())
         db.commit()
+        logger.info("Initialized pool row (id=1)")
     db.close()
 
 
@@ -98,6 +99,10 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
     except Exception:
         logger.exception("Failed to send contribution notification")
 
+    logger.info(
+        "Contribution: user=%s amount_minor=%s contribution_id=%s pool_available_minor=%s",
+        user_id, amount, c.id, pool.available_cash_minor,
+    )
     return result
 
 
@@ -181,6 +186,10 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
     except Exception:
         logger.exception("Failed to send withdrawal notification")
 
+    logger.info(
+        "Withdrawal request: user=%s amount_minor=%s withdrawal_id=%s status=%s",
+        user_id, amount, w.id, result.status,
+    )
     return result
 
 
@@ -219,6 +228,10 @@ def disburse(db: Session, user_id: int,
 
         db.flush()
 
+        logger.info(
+            "Disbursement: user=%s amount_minor=%s loan_id=%s pool_available_minor=%s",
+            user_id, amount, loan_id, pool.available_cash_minor,
+        )
         return DisbursementOut(
             user_id=user_id,
             amount_minor=amount,
@@ -276,6 +289,10 @@ def repayment(db: Session, user_id: int,
 
         db.flush()
 
+        logger.info(
+            "Repayment: user=%s amount_minor=%s principal_minor=%s interest_minor=%s loan_id=%s",
+            user_id, amount, principal, interest, loan_id,
+        )
         return RepaymentOut(
             user_id=user_id,
             amount_minor=amount,
@@ -344,6 +361,10 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
 
         db.flush()
 
+        logger.info(
+            "Transfer: from_user_id=%s to_user_id=%s amount_minor=%s",
+            from_user_id, to_user_id, amount_minor,
+        )
         return results
 
 
@@ -379,6 +400,10 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
     except Exception:
         logger.exception("Failed to send withdrawal rejection notification")
 
+    logger.info(
+        "Withdrawal rejected: withdrawal_id=%s user=%s amount_minor=%s",
+        withdrawal_id, wd.user_id, wd.amount_minor,
+    )
     return WithdrawalOut.model_validate(wd)
 
 
