@@ -21,6 +21,7 @@ def getWallet(db: Session, user: User) -> WalletBalance:
         wallet = Wallet(user_id=user.user_id, username=user.username, balance_minor=0)
         db.add(wallet)
         db.commit()
+        logger.info("Created wallet for user=%s", user.user_id)
 
     return WalletBalance.model_validate(wallet)
 
@@ -57,6 +58,10 @@ def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpRe
     except Exception:
         logger.exception("Failed to send topup notification")
 
+    logger.info(
+        "Top-up: user=%s amount_minor=%s balance_minor=%s transaction_id=%s",
+        user.user_id, amount, wallet.balance_minor, tx.id,
+    )
     return result
 
 

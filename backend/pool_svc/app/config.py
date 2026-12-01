@@ -18,6 +18,7 @@ class Settings:
     AUTH_COOKIE_SECURE: str = os.environ.get("AUTH_COOKIE_SECURE", "false")
     AUTH_COOKIE_SAMESITE: str = os.environ.get("AUTH_COOKIE_SAMESITE", "lax")
     IS_TEST: str = os.environ.get("IS_TEST", "false")
+    LOG_LEVEL: str = os.environ.get("LOG_LEVEL", "INFO")
 
 
 settings = Settings()
