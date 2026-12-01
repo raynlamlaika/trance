@@ -54,3 +54,7 @@ def get_current_contributor_user(user: User = Depends(get_current_user)) -> User
     if user.role != "contributor":
         raise HTTPException(403, "Contributor role required", headers={"WWW-Authenticate": "Bearer"})
     return user
+def get_current_normal_or_contributor_user(user: User = Depends(get_current_user)) -> User:
+    if user.role not in ["user", "contributor"]:
+        raise HTTPException(403, "User or Contributor role required", headers={"WWW-Authenticate": "Bearer"})
+    return user
