@@ -24,14 +24,10 @@ def _send(payload: Dict[str, Any]) -> bool:
 
 
 def notify_user(payload: Dict[str, Any]) -> bool:
-    """Send a single notification payload to the notification service."""
+
     return _send(payload)
 
 
 def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
-    """Loop over a list of notification payloads and send each one.
 
-    Returns a list of booleans (True = sent, False = failed) in the same order.
-    """
-    print("Notif seennnt//!!!!")
     return [_send(payload) for payload in payloads]
