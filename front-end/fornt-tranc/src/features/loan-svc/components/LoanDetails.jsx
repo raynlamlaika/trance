@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { getLoan } from "../loan";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { getLoan, repayLoan } from "../loan";
 
 function formatDate(value) {
   if (!value) return "—";
@@ -10,10 +12,11 @@ function formatAmount(value) {
   return `${Number(value).toFixed(2)} MLC`;
 }
 
-export default function LoanDetails({ loanId, accessToken }) {
+export default function LoanDetails({ loanId, accessToken, onRepaid }) {
   const [loan, setLoan] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [repaying, setRepaying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +42,32 @@ export default function LoanDetails({ loanId, accessToken }) {
     };
   }, [accessToken, loanId]);
 
+  async function handleRepay() {
+    setRepaying(true);
+
+    // The key stays the same when retrying this installment.
+    const idempotencyKey =
+      `loan:${loanId}:installment:${loan.installments_paid}`;
+
+    try {
+      await repayLoan(accessToken, loanId, idempotencyKey);
+      toast.success("Installment paid");
+      onRepaid?.();
+    } catch (error) {
+      if (
+        error.message.startsWith("Duplicate idempotency key") ||
+        error.message.includes("already been processed")
+      ) {
+        toast.info("This installment was already processed");
+        onRepaid?.();
+      } else {
+        toast.error("Repayment failed", { description: error.message });
+      }
+    } finally {
+      setRepaying(false);
+    }
+  }
+
   if (loading) {
     return <p className="mt-3 text-sm text-gray-400">Loading details…</p>;
   }
@@ -61,6 +90,19 @@ export default function LoanDetails({ loanId, accessToken }) {
           <p className="text-red-400">Reason: {loan.rejection_reason}</p>
         )}
       </div>
+
+      {loan.next_installment !== null && (
+        <Button
+          type="button"
+          className="mt-4"
+          disabled={repaying}
+          onClick={handleRepay}
+        >
+          {repaying
+            ? "Processing…"
+            : `Pay next installment (${formatAmount(loan.next_installment)})`}
+        </Button>
+      )}
 
       <h4 className="mt-4 font-medium text-white">Installment schedule</h4>
 

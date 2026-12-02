@@ -93,7 +93,7 @@ export default function Loans() {
           <div className="mt-4 flex flex-col gap-3">
             {loans.map((loan) => {
                 const detailsOpen = selectedLoanId === loan.id;
-                          
+
                 return (
                   <article
                     key={loan.id}
@@ -125,7 +125,7 @@ export default function Loans() {
                     </div>
                         
                     {detailsOpen && (
-                      <LoanDetails loanId={loan.id} accessToken={accessToken} />
+                      <LoanDetails loanId={loan.id} accessToken={accessToken} onRepaid={loadLoans} />
                     )}
                   </article>
                 );
