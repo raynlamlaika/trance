@@ -141,3 +141,7 @@ def svc_get_wallet_transaction_count(db: Session, user_id: int):
             "count": counts.get(date_key, 0),
         })
     return result
+
+def get_member_balance(db: Session, user_id: int):
+    wallet = ensure_wallets(db, [user_id])[user_id]
+    return wallet
