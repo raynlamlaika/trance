@@ -1,10 +1,11 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
 from app.schemas.pool import WithdrawalOut
 from app.schemas.transactions import PoolTransactionOut
 from collections import defaultdict
+
 
 
 def get_withdrawal(
@@ -177,3 +178,7 @@ def get_all_queued_withdrawals(db: Session, skip: int = 0, limit: int = 50):
         .limit(limit)
     )
     return db.scalars(stmt).all()
+
+def get_all_queued_withdrawals_count(db: Session) -> int:
+    stmt = select(func.count(Withdrawal.id)).where(Withdrawal.status == WithdrawalStatus.QUEUED)
+    return db.scalars(stmt).one()

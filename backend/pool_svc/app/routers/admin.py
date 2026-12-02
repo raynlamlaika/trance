@@ -8,7 +8,7 @@ from app.schemas.wallet import WalletBalance
 from app.models import WalletStatus
 from app.services.pool.operations import admin_reject_withdrawal
 from app.services.queue.settlement import _mark_settlement_ran, _process_queued_withdrawals
-from app.services.history.queries import get_pool_transactions, get_all_queued_withdrawals
+from app.services.history.queries import get_all_queued_withdrawals_count, get_pool_transactions, get_all_queued_withdrawals
 from app.services.money import ensure_wallets
 from app.services.notifications.client import notify_users
 import logging
@@ -107,3 +107,10 @@ def unfreeze_wallet(
     except Exception:
         logger.exception("Failed to send unfreeze notification")
     return WalletBalance.model_validate(wallets[user_id])
+
+@router.get("/withdrawals/queued/count")
+def get_queued_withdrawals_count(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(get_current_admin_user),
+) -> int:
+    return get_all_queued_withdrawals_count(db)

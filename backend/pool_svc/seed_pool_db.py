@@ -38,12 +38,12 @@ from app.models import (
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 
-# DB_URL = os.environ.get(
-#     "DB_URL_POOL",
-#     "postgresql+psycopg://pool_svc:12345678@backend-postgresql:5432/pool_db",
-# )
+DB_URL = os.environ.get(
+    "DB_URL_POOL",
+    "postgresql+psycopg://pool_svc:12345678@backend-postgresql:5432/pool_db",
+)
 
-DB_URL = "postgresql+psycopg://micro:12345678@localhost:5433/mlend"
+# DB_URL = "postgresql+psycopg://micro:12345678@localhost:5433/mlend"
 
 NUM_WALLETS = 13
 DAYS_BACK = 30
