@@ -13,7 +13,7 @@ import { History } from "lucide-react";
 import { renderHistoryRow } from "../adminpool.jsx";
 import { getAdminPoolHistory } from "../pool";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const TYPE_OPTIONS = [
   "ALL",
@@ -55,8 +55,8 @@ export default function TransactionHistory() {
     load();
   }, [page, sortDir, typeFilter]);
 
-  const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
-  const paginated = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  // const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
+  // const paginated = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
     <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4">
@@ -119,7 +119,7 @@ export default function TransactionHistory() {
       {!isLoading && !error && items.length > 0 && (
         <>
           <ul className="flex flex-col gap-1">
-            {paginated.map((t) => renderHistoryRow({ t }))}
+            {items.map((t) => renderHistoryRow({ t }))}
           </ul>
 
           <div className="flex items-center justify-between pt-2 border-t border-border">
@@ -132,12 +132,12 @@ export default function TransactionHistory() {
               Previous
             </Button>
             <span className="text-xs text-gray-500">
-              Page {page + 1} of {totalPages}
+              Page {page + 1} 
             </span>
             <Button
               variant="outline"
               size="sm"
-              disabled={page >= totalPages - 1 || isLoading}
+              disabled={PAGE_SIZE !== items.length || isLoading}
               onClick={() => setPage((p) => p + 1)}
             >
               Next
