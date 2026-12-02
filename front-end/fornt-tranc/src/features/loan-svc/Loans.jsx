@@ -3,6 +3,9 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getEligibility, getLoans } from "./loan";
 import EligibilityCard from "./components/EligibilityCard";
 import ApplyForm from "./components/ApplyForm";
+import LoanStatusBadge from "./components/LoanStatusBadge";
+
+const PAGE_SIZE = 10;
 
 export default function Loans() {
   const { accessToken } = useAuth();
@@ -12,9 +15,12 @@ export default function Loans() {
   const [loans, setLoans] = useState([]);
   const [loansError, setLoansError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
 
   function loadLoans() {
+    setPage(0);
     setReloadCount((count) => count + 1);
   }
 
@@ -26,7 +32,7 @@ export default function Loans() {
 
       const [eligibilityResult, loansResult] = await Promise.allSettled([
         getEligibility(accessToken),
-        getLoans(accessToken),
+        getLoans(accessToken, page * PAGE_SIZE, PAGE_SIZE + 1),
       ]);
 
       if (cancelled) return;
@@ -40,10 +46,13 @@ export default function Loans() {
       }
 
       if (loansResult.status === "fulfilled") {
-        setLoans(loansResult.value);
+        const results = loansResult.value;
+        setLoans(results.slice(0, PAGE_SIZE));
+        setHasNextPage(results.length > PAGE_SIZE);
         setLoansError(null);
       } else {
         setLoans([]);
+        setHasNextPage(false);
         setLoansError(loansResult.reason.message);
       }
 
@@ -55,7 +64,7 @@ export default function Loans() {
     return () => {
       cancelled = true;
     };
-  }, [accessToken, reloadCount]);
+  }, [accessToken, page, reloadCount]);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-4 sm:gap-6">
@@ -71,12 +80,58 @@ export default function Loans() {
 
       <section className="bg-surface border border-border rounded-xl p-4 sm:p-6">
         <h3 className="text-lg font-semibold text-white">My loans</h3>
+
         {loading ? (
           <p className="mt-2 text-sm text-gray-400">Loading…</p>
         ) : loansError ? (
           <p className="mt-2 text-sm text-red-400">{loansError}</p>
+        ) : loans.length === 0 ? (
+          <p className="mt-2 text-sm text-gray-400">You have no loans yet.</p>
         ) : (
-          <p className="mt-2 text-sm text-gray-400">{loans.length} loans</p>
+          <div className="mt-4 flex flex-col gap-3">
+            {loans.map((loan) => (
+              <article
+                key={loan.id}
+                className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-medium text-white">
+                    {Number(loan.amount).toFixed(2)} MLC
+                  </p>
+                  <p className="text-sm text-gray-400">
+                    {loan.installments_paid} of {loan.installments_count}{" "}
+                    installments paid
+                  </p>
+                </div>
+
+                <LoanStatusBadge status={loan.status} />
+              </article>
+            ))}
+          </div>
+        )}
+
+        {!loading && !loansError && (
+          <div className="mt-4 flex items-center justify-between">
+            <button
+              type="button"
+              className="rounded-lg border border-border px-3 py-2 text-sm text-white disabled:opacity-40"
+              onClick={() => setPage((current) => current - 1)}
+              disabled={page === 0}
+            >
+              Previous
+            </button>
+
+            <span className="text-sm text-gray-400">Page {page + 1}</span>
+
+            <button
+              type="button"
+              className="rounded-lg border border-border px-3 py-2 text-sm text-white disabled:opacity-40"
+              onClick={() => setPage((current) => current + 1)}
+              disabled={!hasNextPage}
+            >
+              Next
+            </button>
+          </div>
         )}
       </section>
     </div>
