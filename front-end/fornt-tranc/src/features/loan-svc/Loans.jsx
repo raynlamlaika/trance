@@ -4,6 +4,7 @@ import { getEligibility, getLoans } from "./loan";
 import EligibilityCard from "./components/EligibilityCard";
 import ApplyForm from "./components/ApplyForm";
 import LoanStatusBadge from "./components/LoanStatusBadge";
+import LoanDetails from "./components/LoanDetails";
 
 const PAGE_SIZE = 10;
 
@@ -18,6 +19,7 @@ export default function Loans() {
   const [page, setPage] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
+  const [selectedLoanId, setSelectedLoanId] = useState(null);
 
   function loadLoans() {
     setPage(0);
@@ -89,24 +91,45 @@ export default function Loans() {
           <p className="mt-2 text-sm text-gray-400">You have no loans yet.</p>
         ) : (
           <div className="mt-4 flex flex-col gap-3">
-            {loans.map((loan) => (
-              <article
-                key={loan.id}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="font-medium text-white">
-                    {Number(loan.amount).toFixed(2)} MLC
-                  </p>
-                  <p className="text-sm text-gray-400">
-                    {loan.installments_paid} of {loan.installments_count}{" "}
-                    installments paid
-                  </p>
-                </div>
-
-                <LoanStatusBadge status={loan.status} />
-              </article>
-            ))}
+            {loans.map((loan) => {
+                const detailsOpen = selectedLoanId === loan.id;
+                          
+                return (
+                  <article
+                    key={loan.id}
+                    className="rounded-lg border border-border bg-background p-4"
+                  >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="font-medium text-white">
+                          {Number(loan.amount).toFixed(2)} MLC
+                        </p>
+                        <p className="text-sm text-gray-400">
+                          {loan.installments_paid} of {loan.installments_count} installments
+                          paid
+                        </p>
+                      </div>
+                
+                      <div className="flex items-center gap-3">
+                        <LoanStatusBadge status={loan.status} />
+                        <button
+                          type="button"
+                          className="text-sm text-blue-400 hover:text-blue-300"
+                          onClick={() =>
+                            setSelectedLoanId(detailsOpen ? null : loan.id)
+                          }
+                        >
+                          {detailsOpen ? "Hide details" : "View details"}
+                        </button>
+                      </div>
+                    </div>
+                        
+                    {detailsOpen && (
+                      <LoanDetails loanId={loan.id} accessToken={accessToken} />
+                    )}
+                  </article>
+                );
+              })}
           </div>
         )}
 
