@@ -11,6 +11,7 @@ import {
   getQueuedWithdrawals,
   settleQueuedWithdrawals,
   getPoolTxCount,
+  getQueuedWithdrawalsCount,
 } from "@/features/pool/pool";
 import PoolDonut from "./PoolDonut";
 
@@ -37,7 +38,7 @@ export default function AdmineDash() {
 
   const [poolSummary, setPoolSummary] = useState(null);
   // const [poolHistory, setPoolHistory] = useState([]);
-  const [queued, setQueued] = useState([]);
+  const [queuedCount, setQueuedCount] = useState(0);
   const [poolTxCounts, setPoolTxCounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -52,12 +53,13 @@ export default function AdmineDash() {
       const [summary, queuedData, poolCounts] = await Promise.all([
         getPoolSummary(),
         // getAdminPoolHistory(0, PAGE_SIZE).catch(() => []),
-        getQueuedWithdrawals(0, PAGE_SIZE).catch(() => []),
+        // getQueuedWithdrawals(0, PAGE_SIZE).catch(() => []),
+        getQueuedWithdrawalsCount(0, PAGE_SIZE).catch(() => []),
         getPoolTxCount().catch(() => []),
       ]);
       setPoolSummary(summary);
       // setPoolHistory(history);
-      setQueued(queuedData);
+      setQueuedCount(queuedData);
       setPoolTxCounts(poolCounts || []);
     } catch (err) {
       setError(err.message);
@@ -73,7 +75,7 @@ export default function AdmineDash() {
 
   // console.log("poooool admin", getPoolTxCount());
 
-  const poolBallance = { value: poolSummary?.available_cash_minor ?? 0 };
+  // const poolBallance = { value: poolSummary?.available_cash_minor ?? 0 };
 
   if (loading) {
     return (
@@ -181,7 +183,7 @@ export default function AdmineDash() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-3xl font-black text-white">
-                  {queued.length}
+                  {queuedCount}
                 </p>
                 <p className="text-xs text-gray-500">Pending review</p>
               </div>
@@ -211,7 +213,7 @@ export default function AdmineDash() {
 
             <Button
               onClick={handleNavigationToQueued}
-              disabled={queued.length === 0}
+              disabled={queuedCount === 0}
               size="sm"
               className="w-full"
             >

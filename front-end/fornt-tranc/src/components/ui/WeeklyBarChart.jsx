@@ -9,7 +9,7 @@ import {
   Cell,
 } from "recharts";
 
-// const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function WeeklyBarChart({
   dailyCounts = [], // [{ day: "Mon", count: 3 }, { day: "Tue", count: 0 }, ...]
@@ -17,11 +17,37 @@ export default function WeeklyBarChart({
   height = 200, // this may be del
   width = 500, // this may be del
 }) {
+  const now = new Date();
+  const dayNow = now.toLocaleDateString('en-US', { weekday: 'short' });
   // Step 1: Create a map with all 7 days initialized to 0
   // const dayMap = new Map();
   // DAYS.forEach((day) => {
   //   dayMap.set(day, 0);
   // });
+
+  const findDayObj = (day) => {
+    for (let i = 0; i < dailyCounts.length; i++) {
+      if (dailyCounts[i].day === day) {
+        return dailyCounts[i];
+      }
+    }
+    return null;
+  }
+  const dayListOfObj = [];
+  let startzero = false;
+  DAYS.forEach((day) => {
+    if(dayNow === day) {
+      startzero = true;
+    }
+    if (startzero) {
+      dayListOfObj.push({ day: day, count: 0 });
+    }
+    else {
+      const dayObj = findDayObj(day);
+      // dayListOfObj.push({ day: day, count: dayObj ? dayObj.count : 0 });
+      dayListOfObj.push(dayObj || { day: day, count: 0 });
+    }
+  });
 
   // // Step 2: Fill in the actual counts from the API data
   // dailyCounts.forEach((entry) => {
@@ -42,6 +68,21 @@ export default function WeeklyBarChart({
   // });
   // const colors = ["#3b82f6", "#22c55e", "#eab308", "#ef4444", "#8b5cf6", "#f97316", "#06b6d4"];
 
+
+  // console.log("heheheheheeeeeeee" + dayOfWeek);
+
+  // dailyCounts.forEach((entry) => {
+  //   let startzero = false;;
+  //   if (entry.day === dayOfWeek) {
+  //     entry.count = 0;
+  //     startzero = true;
+  //   }
+  //   if (startzero) {
+  //     entry.count = 0;
+  //   }
+  // })
+  console.log("dayListOfObj: ", dayListOfObj);
+
   return (
     <div className="w-full">
       {/* <ResponsiveContainer width="100%" height={height}> */}
@@ -49,7 +90,7 @@ export default function WeeklyBarChart({
           width={width}
           height={height}
           // data={data}
-          data={dailyCounts}
+          data={dayListOfObj}
           margin={{ top: 10, right: 10, bottom: 30, left: 5 }}
         >
           {/* <CartesianGrid strokeDasharray="3 3" vertical={false}  opacity={0.2} /> */}

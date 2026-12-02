@@ -38,9 +38,9 @@ export function renderHistoryRow({ t, onReject }) {
           {formatDate(t.created_at)}
         </div>
         {t.username && (
-          <div className="text-sm w-1/4 justify-start text-white truncate">
+          <button className="text-sm w-1/4 justify-start text-white truncate" onClick={() => alert(`User ID: ${t.user_id}`)}>
             {t.username}
-          </div>
+          </button >
         )}
         <div className="text-sm font-semibold text-white shrink-0">
           {formatAmount(t.amount_minor)}

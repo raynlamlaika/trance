@@ -58,6 +58,10 @@ export function getQueuedWithdrawals(skip = 0, limit = 50, order = "DESC") {
   return request(`/api/v1/admin/withdrawals/queued?skip=${skip}&limit=${limit}&order=${order}`);
 }
 
+export function getQueuedWithdrawalsCount() {
+  return request(`/api/v1/admin/withdrawals/queued/count`);
+}
+
 export function rejectWithdrawal(withdrawal_id) {
   return request(`/api/v1/admin/withdrawals/${withdrawal_id}/reject`, {
     method: "POST",
