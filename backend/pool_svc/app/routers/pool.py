@@ -2,7 +2,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.deps import get_current_normal_user, User, get_current_user
-from app.schemas.pool import (
+from app.schemas import (
     ContributionOut, ContributionRequest, PoolSummary, WithdrawalOut,
     WithdrawalRequest
 )

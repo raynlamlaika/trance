@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.deps import get_current_normal_user, User, get_current_contributor_user, get_current_normal_or_contributor_user
+from app.deps import User, get_current_contributor_user, get_current_normal_or_contributor_user
 from app.schemas.wallet import (
     TopUpRequest,
     TopUpResponse,
