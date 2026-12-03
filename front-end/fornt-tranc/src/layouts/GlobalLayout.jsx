@@ -59,7 +59,7 @@ export default function GlobalLayout() {
           
         </header>
         {/* Scrollable Page Content */}
-        <div className={`flex-1 overflow-y-auto ${pathname === "/" ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
+        <div className={`flex-1 overflow-y-auto ${(pathname === "/" || pathname.startsWith("/circles/") || pathname === "/circles") ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
           <Outlet />
         </div>
 

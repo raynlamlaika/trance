@@ -7,7 +7,7 @@ export function mergeMessages(current, incoming) {
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
-export default function useCircleChat(circleId, token, viewport) {
+export default function useCircleChat(circleId, token, viewport, onCircleChanged) {
   const [messages, setMessages] = useState([]);
   const [status, setStatus] = useState("Connecting…");
   const [page, setPage] = useState({ loading: true, nextCursor: null, error: "" });
@@ -56,6 +56,7 @@ export default function useCircleChat(circleId, token, viewport) {
         const event = JSON.parse(data);
         if (event.type === "ready") {
           clearTimeout(fallback);
+          if (ready) onCircleChanged();
           ready = true;
           received = [];
           cursor = undefined;
@@ -66,6 +67,7 @@ export default function useCircleChat(circleId, token, viewport) {
           if (cursor === undefined) received.push(event.message);
           setMessages((current) => mergeMessages(current, [event.message]));
         }
+        if (event.type === "circle-changed") onCircleChanged();
       };
       socket.onclose = ({ code }) => {
         if (controller.signal.aborted) return;
@@ -88,7 +90,7 @@ export default function useCircleChat(circleId, token, viewport) {
       socket.close();
       loadMore.current = null;
     };
-  }, [circleId, token, viewport]);
+  }, [circleId, token, viewport, onCircleChanged]);
 
   return { messages, setMessages, page, status, loadMore };
 }

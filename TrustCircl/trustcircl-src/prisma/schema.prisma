@@ -8,6 +8,7 @@ datasource db {
 
 enum CircleStatus {
   OPEN    // people can join, rules can change
+  STARTING // waiting for scheduler confirmation
   ACTIVE  // started, everything is frozen
   CLOSED  // finished
 }
@@ -29,6 +30,9 @@ model TrustCircle {
   maxMembers    Int?          // 5 to 10
   status        CircleStatus @default(OPEN)
   startDate     DateTime
+  startedAt     DateTime?
+  deletedAt     DateTime?
+  cycleTimeDays Int          @default(30)
 
   members CircleMember[]
   requests requestJoinCircle[]
@@ -47,6 +51,7 @@ model requestJoinCircle {
   id          Int               @id @default(autoincrement())
   circleId    Int
   userId      Int
+  username    String?
   status      JoinRequestStatus @default(PENDING)
   requestedAt DateTime          @default(now())
   respondedAt DateTime?
@@ -59,6 +64,7 @@ model CircleMember {
   id             Int      @id @default(autoincrement())
   circleId       Int
   userId         Int      // user id from the Auth service
+  username       String?
   payoutPosition Int?     // turn number, set when the circle starts
   joinedAt       DateTime @default(now())
 

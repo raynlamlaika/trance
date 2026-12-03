@@ -4,16 +4,23 @@ import { toast } from "sonner";
 import { circleApi, statusLabel } from "./CircleApi.jsx";
 import ChatDoodles from "./ChatDoodles.jsx";
 import CircleInfoMenu from "./CircleInfoMenu.jsx";
+import CircleActions from "./CircleActions.jsx";
 import useCircleChat, { mergeMessages } from "../hooks/useCircleChat.js";
 
-export default function CircleChat({ circle, userId, token, onBack, onStarted }) {
+export default function CircleChat({ circle, userId, token, onBack, onCircleChanged, onFirstMessage }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [lastReadId, setLastReadId] = useState(null);
   const viewport = useRef(null);
   const historyStart = useRef(null);
   const stickToBottom = useRef(true);
-  const { messages, setMessages, status, page, loadMore } = useCircleChat(circle.id, token, viewport);
+  const { messages, setMessages, status, page, loadMore } = useCircleChat(circle.id, token, viewport, onCircleChanged);
+  const hasMessages = messages.length > 0;
+  const listedInChats = circle._count?.messages > 0;
+
+  useEffect(() => {
+    if (hasMessages && !listedInChats) onFirstMessage(circle.id);
+  }, [circle.id, hasMessages, listedInChats, onFirstMessage]);
 
   const unreadCount = lastReadId === null
     ? 0
@@ -55,7 +62,7 @@ export default function CircleChat({ circle, userId, token, onBack, onStarted })
 
   async function send(event) {
     event.preventDefault();
-    if (!text.trim() || sending) return;
+    if (!text.trim() || sending || circle.deletedAt) return;
     setSending(true);
     try {
       const { message } = await circleApi(`/${circle.id}/messages`, token, {
@@ -67,6 +74,7 @@ export default function CircleChat({ circle, userId, token, onBack, onStarted })
       setText("");
     } catch (error) {
       toast.error(error.message);
+      onCircleChanged();
     } finally {
       setSending(false);
     }
@@ -77,15 +85,18 @@ export default function CircleChat({ circle, userId, token, onBack, onStarted })
       <div className="relative mx-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-background">
         <ChatDoodles className="text-primary/20" />
         <header className="relative z-20 flex shrink-0 items-center gap-3 bg-surface/80 px-4 py-3 backdrop-blur-sm sm:px-6">
-          <button type="button" onClick={onBack} aria-label="Back to circles" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 md:hidden">
+          <button type="button" onClick={onBack} aria-label="Back to chats" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 md:hidden">
             <ArrowLeft size={19} />
           </button>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-base font-semibold text-white">{circle.name}</h2>
-            <p className="text-xs text-muted-foreground">{statusLabel(circle.status)}</p>
+            <p className="text-xs text-muted-foreground">{circle.deletedAt ? "Deleted" : statusLabel(circle.status)}</p>
           </div>
-          <span role="status" className={`text-xs ${status === "Live" ? "text-emerald-300" : "text-muted-foreground"}`}>{status}</span>
-          <CircleInfoMenu circle={circle} userId={userId} token={token} onStarted={onStarted} />
+          <span role="status" className={`hidden text-xs sm:inline ${status === "Live" ? "text-emerald-300" : "text-muted-foreground"}`}>{status}</span>
+          <div className="flex shrink-0 items-center gap-1">
+            {!circle.deletedAt && <CircleActions circle={circle} userId={userId} token={token} onChanged={onCircleChanged} onLeft={onBack} />}
+            <CircleInfoMenu circle={circle} userId={userId} />
+          </div>
         </header>
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div
@@ -113,7 +124,7 @@ export default function CircleChat({ circle, userId, token, onBack, onStarted })
                   </div>
                 );
               })}
-              {!messages.length && !page.loading && !page.error && (
+              {!circle.deletedAt && !messages.length && !page.loading && !page.error && (
                 <p className="py-12 text-center text-sm text-muted-foreground">No messages yet. Send the first one.</p>
               )}
             </div>
@@ -147,7 +158,9 @@ export default function CircleChat({ circle, userId, token, onBack, onStarted })
             </button>
           )}
         </div>
-        <form onSubmit={send} className="relative flex shrink-0 gap-2 p-3 sm:px-6">
+        {circle.deletedAt ? (
+          <p role="status" className="relative shrink-0 p-3 text-center text-sm text-muted-foreground">This circle no longer exists.</p>
+        ) : <form onSubmit={send} className="relative flex shrink-0 gap-2 p-3 sm:px-6">
           <input
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -160,7 +173,7 @@ export default function CircleChat({ circle, userId, token, onBack, onStarted })
           <button type="submit" disabled={!text.trim() || sending} aria-label="Send message" className="rounded-xl bg-primary px-3 text-white hover:bg-blue-600 disabled:opacity-40">
             <Send size={18} />
           </button>
-        </form>
+        </form>}
       </div>
     </section>
   );

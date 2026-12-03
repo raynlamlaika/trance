@@ -1,5 +1,4 @@
 import trustCircleService from '../services/trustcircle.services.js';
-
 export async function createTrustCircle(req, res, next) {
     try
     {

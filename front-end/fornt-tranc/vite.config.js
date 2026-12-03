@@ -5,6 +5,14 @@ import { defineConfig } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const notificationProxy = {
+  "/m5": {
+    target: "http://127.0.0.1:3001",
+    ws: true,
+    rewrite: (path) => path.replace(/^\/m5(?=\/|$)/, ""),
+  },
+};
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -13,6 +21,10 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: true // Allows dynamic Pinggy/Localtunnel URLs
+    allowedHosts: true, // Allows dynamic Pinggy/Localtunnel URLs
+    proxy: notificationProxy,
+  },
+  preview: {
+    proxy: notificationProxy,
   },
 });
