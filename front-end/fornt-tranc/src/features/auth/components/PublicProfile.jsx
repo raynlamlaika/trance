@@ -9,8 +9,19 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Heatmap } from "./Profile";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { toast } from "sonner";
+
+const CONTRIBUTION_AMOUNTS = [50, 100, 200, 300];
 
 export function getPublicProfile(username) {
   return fetch(
@@ -32,8 +43,13 @@ export default function PublicProfile() {
   const [error, setError] = useState(null);
 
   const [friendStatus, setFriendStatus] = useState("none");
+  const [friendStatusLoading, setFriendStatusLoading] = useState(false);
   const [friendLoading, setFriendLoading] = useState(false);
   const [friendError, setFriendError] = useState(null);
+  const [contributionDialogOpen, setContributionDialogOpen] = useState(false);
+  const [contributionAmount, setContributionAmount] = useState(null);
+  const [contributionLoading, setContributionLoading] = useState(false);
+  const [contributionError, setContributionError] = useState(null);
   const isItYou = user?.id === profile?.id;
 
   useEffect(() => {
@@ -65,6 +81,54 @@ export default function PublicProfile() {
       cancelled = true;
     };
   }, [username]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadFriendStatus() {
+      if (!profile || !accessToken || isItYou) {
+        setFriendStatus("none");
+        setFriendStatusLoading(false);
+        return;
+      }
+
+      setFriendStatusLoading(true);
+      setFriendError(null);
+
+      try {
+        const response = await fetch(
+          `${AUTH_API_BASE_URL}/auth/friends/status/${profile.id}`,
+          {
+            headers: {
+              Authorization: `******
+            },
+            credentials: "include",
+          }
+        );
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to check friend status.");
+        }
+
+        if (!["none", "pending", "accepted"].includes(data.status)) {
+          throw new Error("The server returned an invalid friend status.");
+        }
+
+        if (!cancelled) setFriendStatus(data.status);
+      } catch (err) {
+        if (!cancelled) setFriendError(err.message || "Failed to check friend status.");
+      } finally {
+        if (!cancelled) setFriendStatusLoading(false);
+      }
+    }
+
+    loadFriendStatus();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, isItYou, profile]);
 
   async function addFriend() {
     if (!profile || friendLoading) return;
@@ -105,6 +169,63 @@ export default function PublicProfile() {
     } finally {
       setFriendLoading(false);
     }
+  }
+  async function sendContribution() {
+    if (
+      !profile ||
+      !user ||
+      contributionAmount === null ||
+      contributionLoading
+    ) {
+      return;
+    }
+
+    setContributionLoading(true);
+    setContributionError(null);
+
+    try {
+      if (!accessToken) {
+        throw new Error("Sign in to send a contribution.");
+      }
+
+      const response = await fetch(
+        `${AUTH_API_BASE_URL}/auth/contributions/send`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            senderId: user.id,
+            receiverId: profile.id,
+            amount: contributionAmount,
+          }),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to send contribution");
+      }
+
+      toast.success(`Sent ${contributionAmount} MLC to ${profile.username}`);
+      setContributionDialogOpen(false);
+      setContributionAmount(null);
+    } catch (err) {
+      setContributionError(err.message || "Failed to send contribution.");
+    } finally {
+      setContributionLoading(false);
+    }
+  }
+
+  function closeContributionDialog() {
+    if (contributionLoading) return;
+    setContributionDialogOpen(false);
+    setContributionAmount(null);
+    setContributionError(null);
   }
 
   async function removeFriend() {
@@ -205,15 +326,27 @@ export default function PublicProfile() {
 
       {!isItYou && (
         <div className="flex flex-col items-center justify-center mt-4 gap-2">
-          {friendStatus === "accepted" ? (
-            <Button
-              variant="destructive"
-              onClick={removeFriend}
-              disabled={friendLoading}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              {friendLoading ? "Removing..." : "Reddddmove Friend"}
-            </Button>
+          {friendStatusLoading ? (
+            <p className="text-sm text-muted-foreground">Checking friendship...</p>
+          ) : friendStatus === "accepted" ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button
+                variant="destructive"
+                onClick={removeFriend}
+                disabled={friendLoading}
+              >
+                {friendLoading ? "Updating..." : "Remove friend"}
+              </Button>
+              <Button
+                onClick={() => {
+                  setContributionError(null);
+                  setContributionDialogOpen(true);
+                }}
+                disabled={contributionLoading}
+              >
+                Send contribution
+              </Button>
+            </div>
           ) : friendStatus === "pending" ? (
             <Button variant="secondary" disabled>
               Request Pending
@@ -224,7 +357,7 @@ export default function PublicProfile() {
               disabled={friendLoading}
               className="bg-blue-600 hover:bg-blue-700"
             >
-              {friendLoading ? "Sending..." : "Adddddd Friend"}
+              {friendLoading ? "Sending..." : "Add friend"}
             </Button>
           )}
 
@@ -233,6 +366,66 @@ export default function PublicProfile() {
           )}
         </div>
       )}
+
+      <Dialog
+        open={contributionDialogOpen}
+        onOpenChange={(open) => {
+          if (open) {
+            setContributionDialogOpen(open);
+          } else {
+            closeContributionDialog();
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send a contribution</DialogTitle>
+            <DialogDescription>
+              Choose a one-time amount to send to {profile.username}.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-2 gap-3">
+            {CONTRIBUTION_AMOUNTS.map((amount) => (
+              <Button
+                key={amount}
+                type="button"
+                variant={contributionAmount === amount ? "default" : "outline"}
+                aria-pressed={contributionAmount === amount}
+                disabled={contributionLoading}
+                onClick={() => setContributionAmount(amount)}
+                className="h-12 text-base"
+              >
+                {amount} MLC
+              </Button>
+            ))}
+          </div>
+
+          {contributionError && (
+            <p role="alert" className="text-sm text-destructive">
+              {contributionError}
+            </p>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={contributionLoading}
+              onClick={closeContributionDialog}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={contributionAmount === null || contributionLoading}
+              onClick={sendContribution}
+            >
+              {contributionLoading ? "Sending..." : "Send once"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="w-full shadow-none border-0">
         <div className="flex items-center justify-center rounded-lg pt-6 py-3">
