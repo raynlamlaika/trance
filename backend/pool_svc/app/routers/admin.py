@@ -74,10 +74,11 @@ def freeze_wallet(
     username = wallets[user_id].username or f"user_{user_id}"
     try:
         notify_users([{
-            "user_id": str(user_id),
-            "targetUsername": username,
+            "targetedUserId": str(user_id),
             "type": "WALLET_FROZEN",
-            "message": "Your wallet has been frozen.",
+            "title": "Wallet Frozen",
+            "body": "Your wallet has been frozen.",
+            "link": "/wallet",
         }])
     except Exception:
         logger.exception("Failed to send freeze notification")
@@ -99,10 +100,11 @@ def unfreeze_wallet(
     username = wallets[user_id].username or f"user_{user_id}"
     try:
         notify_users([{
-            "user_id": str(user_id),
-            "targetUsername": username,
+            "targetedUserId": str(user_id),
             "type": "WALLET_UNFROZEN",
-            "message": "Your wallet has been unfrozen.",
+            "title": "Wallet Unfrozen",
+            "body": "Your wallet has been unfrozen.",
+            "link": "/wallet",
         }])
     except Exception:
         logger.exception("Failed to send unfreeze notification")

@@ -115,10 +115,11 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                 send_delete_contribution_role(event["user_id"])
 
             notify_users([{
-                "user_id": str(event["user_id"]),
-                "targetUsername": event["username"],
+                "targetedUserId": str(event["user_id"]),
                 "type": "WITHDRAWAL_SETTLED",
-                "message": f"Your queued withdrawal of ${event['amount'] / 100} has been settled.",
+                "title": "Withdrawal Settled",
+                "body": f"Your queued withdrawal of ${event['amount'] / 100} has been settled.",
+                "link": "/wallet",
             }])
         except Exception:
             logger.exception("Failed to send withdrawal settlement notification")

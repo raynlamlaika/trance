@@ -91,10 +91,11 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
             logger.exception("Failed to send first contribution notification")
     try:
         notify_users([{
-            "user_id": str(user_id),
-            "targetUsername": username,
+            "targetedUserId": str(user_id),
             "type": "CONTRIBUTION",
-            "message": f"You contributed ${amount / 100} to the pool.",
+            "title": "Pool Contribution",
+            "body": f"You contributed ${amount / 100} to the pool.",
+            "link": "/pool",
         }])
     except Exception:
         logger.exception("Failed to send contribution notification")
@@ -178,10 +179,11 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
 
     try:
         notify_users([{
-            "user_id": str(user_id),
-            "targetUsername": username,
+            "targetedUserId": str(user_id),
             "type": tx_type,
-            "message": f"Your withdrawal of ${amount / 100} has been {result.status.lower()}.",
+            "title": "Withdrawal Update",
+            "body": f"Your withdrawal of ${amount / 100} has been {result.status.lower()}.",
+            "link": "/wallet",
         }])
     except Exception:
         logger.exception("Failed to send withdrawal notification")
@@ -306,7 +308,7 @@ def repayment(db: Session, user_id: int,
 
 
 def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor: int,
-             idempotency_key=None) -> list[dict]:
+             idempotency_key=None, source : str = None) -> list[dict]:
     """Transfer amount_minor from each user in from_user_id to to_user_id."""
     if not from_user_id:
         raise HTTPException(422, "from_user_id cannot be empty")
@@ -365,6 +367,21 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
             "Transfer: from_user_id=%s to_user_id=%s amount_minor=%s",
             from_user_id, to_user_id, amount_minor,
         )
+        if source == "client" :
+            notify_users([{
+                "targetedUserId": str(to_user_id),
+                "type": "TRANSFER_IN",
+                "title": "Wallet Transfer Received",
+                "body": f"You received a transfer of ${amount_minor / 100} from ${from_wallet.username}.",
+                "link": "/wallet",
+            }])
+            notify_users([{
+                "targetedUserId": str(user_id),
+                "type": "TRANSFER_OUT",
+                "title": "Wallet Transfer Sent",
+                "body": f"You sent a transfer of ${amount_minor / 100} to ${to_wallet.username}.",
+                "link": "/wallet",
+            }])
         return results
 
 
@@ -392,10 +409,11 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
     username = wd.username or f"user_{wd.user_id}"
     try:
         notify_users([{
-            "user_id": str(wd.user_id),
-            "targetUsername": username,
+            "targetedUserId": str(wd.user_id),
             "type": "WITHDRAWAL_REJECTED",
-            "message": f"Your withdrawal of ${wd.amount_minor / 100} has been rejected.",
+            "title": "Withdrawal Rejected",
+            "body": f"Your withdrawal of ${wd.amount_minor / 100} has been rejected.",
+            "link": "/wallet",
         }])
     except Exception:
         logger.exception("Failed to send withdrawal rejection notification")
@@ -406,53 +424,6 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
     )
     return WithdrawalOut.model_validate(wd)
 
-
-# def svc_get_pool_transaction_count(db: Session, user_id: int = None):
-#     """Return transaction counts per day for the last 7 days for pool transactions.
-
-#     If user_id is provided, filters by that user; otherwise returns all pool transactions.
-#     """
-#     week_start = datetime.utcnow() - timedelta(days=6)
-#     week_start = week_start.replace(hour=0, minute=0, second=0, microsecond=0)
-
-#     filters = [PoolTransaction.created_at >= week_start]
-#     if user_id is not None:
-#         filters.append(PoolTransaction.user_id == user_id)
-
-#     stmt = (
-#         select(
-#             func.date(PoolTransaction.created_at).label("day"),
-#             func.count(PoolTransaction.id).label("count"),
-#         )
-#         .where(and_(*filters))
-#         .group_by(func.date(PoolTransaction.created_at))
-#         .order_by(func.date(PoolTransaction.created_at))
-#     )
-
-#     rows = db.execute(stmt).all()
-
-#     # Build a dict for all 7 days
-#     day_counts = {}
-#     for i in range(7):
-#         d = week_start + timedelta(days=i)
-#         day_key = d.strftime("%Y-%m-%d")
-#         day_counts[day_key] = 0
-
-#     for row in rows:
-#         day_key = row.day.strftime("%Y-%m-%d") if hasattr(row.day, "strftime") else str(row.day)
-#         day_counts[day_key] = row.count
-
-#     result = []
-#     for i in range(7):
-#         d = week_start + timedelta(days=i)
-#         day_key = d.strftime("%Y-%m-%d")
-#         result.append({
-#             "day": d.strftime("%a"),
-#             "date_key": day_key,
-#             "count": day_counts[day_key],
-#         })
-
-#     return result
 
 def svc_get_pool_transaction_count(db: Session):
     """Return transaction counts per day for the last 7 days for pool transactions."""
@@ -470,22 +441,16 @@ def svc_get_pool_transaction_count(db: Session):
         )
         .group_by(day_col)
     )
-    # if user_id is not None:
-    #     stmt = stmt.where(PoolTransaction.user_id == user_id)
 
-    # str() normalizes both SQLite's string dates and Postgres's date objects
     counts = {str(day): n for day, n in db.execute(stmt).all()}
 
     result = []
     for i in range(7):
         d = week_start + timedelta(days=i)
         date_key = d.strftime("%Y-%m-%d")
-        # print(d.strftime("%Y-%m-%d"), counts.get(date_key, 0))
         result.append({
             "day": d.strftime("%a"),
             "date_key": date_key,
             "count": counts.get(date_key, 0),
         })
-    # print([day["day"] for day in result])
-    # print([day["date_key"] for day in result])
     return result
