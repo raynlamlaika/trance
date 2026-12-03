@@ -34,7 +34,7 @@ export default function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginForm />} />
               <Route path="/register" element={<RegisterForm />} />
-
+              <Route path="/users/:username" element={<PublicProfilePage />} />
               <Route element={<ProtectedRoute />}>
                 {/* Shared routes */}
                 <Route path="/profile" element={<ProfilePage />} />
