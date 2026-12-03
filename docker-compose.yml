@@ -64,6 +64,9 @@ services:
       - ./notification-svc/.env
     networks:
       - MicroLend-network
+    volumes:
+      - ./notification-svc:/usr/src/app
+      - /usr/src/app/node_modules
 
   # 4. Notifications PostgreSQL database
   notif-db:

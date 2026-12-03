@@ -50,12 +50,16 @@ export function getWithdrawals(skip = 0, limit = 10, type = "ALL", order = "DESC
   return request(`/api/v1/pool/withdrawal?skip=${skip}&limit=${limit}&type=${type}&order=${order}`);
 }
 
-export function getAdminPoolHistory(skip = 0, limit = 50) {
-  return request(`/api/v1/admin/pool/history?skip=${skip}&limit=${limit}`);
+export function getAdminPoolHistory(skip = 0, limit = 50, order = "DESC", type = "ALL") {
+  return request(`/api/v1/admin/pool/history?skip=${skip}&limit=${limit}&order=${order}&type=${type}`);
 }
 
-export function getQueuedWithdrawals(skip = 0, limit = 50) {
-  return request(`/api/v1/admin/withdrawals/queued?skip=${skip}&limit=${limit}`);
+export function getQueuedWithdrawals(skip = 0, limit = 50, order = "DESC") {
+  return request(`/api/v1/admin/withdrawals/queued?skip=${skip}&limit=${limit}&order=${order}`);
+}
+
+export function getQueuedWithdrawalsCount() {
+  return request(`/api/v1/admin/withdrawals/queued/count`);
 }
 
 export function rejectWithdrawal(withdrawal_id) {
@@ -66,4 +70,8 @@ export function rejectWithdrawal(withdrawal_id) {
 
 export function settleQueuedWithdrawals() {
   return request(`/api/v1/admin/settle`, { method: "POST" });
+}
+
+export function getPoolTxCount() {
+  return request(`/api/v1/pool/count_pool_tx`);
 }

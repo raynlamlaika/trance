@@ -21,6 +21,8 @@ import MyCircles from "./features/circles/components/MyCircles";
 import About from "./features/circles/components/About";
 import PublicProfilePage from "./pages/PublicProfilePage";
 import AdminPool from "./pages/AdminPool";
+import Loans from "./features/loan-svc/Loans";
+
 const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
 
 export default function App() {
@@ -54,7 +56,7 @@ export default function App() {
                 </Route>
                 <Route path="/wallet" element={<Wallet />} />
                 <Route path="/pool" element={<Pool />} />
-                <Route path="/loans" element={placeholder("Loans Component")} />
+                <Route path="/loans" element={<Loans />} />
 
                 {/* Admin routes */}
                 <Route path="/adminpool" element={<AdminPool />} />

@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import Select, desc
+from sqlalchemy import Select, desc, func, select, and_
+from datetime import datetime, timedelta
 from app.models.pool import Pool, PoolTransaction
 from app.models.wallet import Wallet, WalletTransaction
 from app.models.contribution import Contribution
@@ -22,6 +23,7 @@ def check_pool_start(db: Session):
     if db.get(Pool, 1) is None:
         db.add(Pool())
         db.commit()
+        logger.info("Initialized pool row (id=1)")
     db.close()
 
 
@@ -89,14 +91,19 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
             logger.exception("Failed to send first contribution notification")
     try:
         notify_users([{
-            "user_id": str(user_id),
-            "targetUsername": username,
+            "targetedUserId": str(user_id),
             "type": "CONTRIBUTION",
-            "message": f"You contributed ${amount / 100} to the pool.",
+            "title": "Pool Contribution",
+            "body": f"You contributed ${amount / 100} to the pool.",
+            "link": "/pool",
         }])
     except Exception:
         logger.exception("Failed to send contribution notification")
 
+    logger.info(
+        "Contribution: user=%s amount_minor=%s contribution_id=%s pool_available_minor=%s",
+        user_id, amount, c.id, pool.available_cash_minor,
+    )
     return result
 
 
@@ -172,14 +179,19 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
 
     try:
         notify_users([{
-            "user_id": str(user_id),
-            "targetUsername": username,
+            "targetedUserId": str(user_id),
             "type": tx_type,
-            "message": f"Your withdrawal of ${amount / 100} has been {result.status.lower()}.",
+            "title": "Withdrawal Update",
+            "body": f"Your withdrawal of ${amount / 100} has been {result.status.lower()}.",
+            "link": "/wallet",
         }])
     except Exception:
         logger.exception("Failed to send withdrawal notification")
 
+    logger.info(
+        "Withdrawal request: user=%s amount_minor=%s withdrawal_id=%s status=%s",
+        user_id, amount, w.id, result.status,
+    )
     return result
 
 
@@ -218,6 +230,10 @@ def disburse(db: Session, user_id: int,
 
         db.flush()
 
+        logger.info(
+            "Disbursement: user=%s amount_minor=%s loan_id=%s pool_available_minor=%s",
+            user_id, amount, loan_id, pool.available_cash_minor,
+        )
         return DisbursementOut(
             user_id=user_id,
             amount_minor=amount,
@@ -275,6 +291,10 @@ def repayment(db: Session, user_id: int,
 
         db.flush()
 
+        logger.info(
+            "Repayment: user=%s amount_minor=%s principal_minor=%s interest_minor=%s loan_id=%s",
+            user_id, amount, principal, interest, loan_id,
+        )
         return RepaymentOut(
             user_id=user_id,
             amount_minor=amount,
@@ -288,7 +308,7 @@ def repayment(db: Session, user_id: int,
 
 
 def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor: int,
-             idempotency_key=None) -> list[dict]:
+             idempotency_key=None, source : str = None) -> list[dict]:
     """Transfer amount_minor from each user in from_user_id to to_user_id."""
     if not from_user_id:
         raise HTTPException(422, "from_user_id cannot be empty")
@@ -343,6 +363,25 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
 
         db.flush()
 
+        logger.info(
+            "Transfer: from_user_id=%s to_user_id=%s amount_minor=%s",
+            from_user_id, to_user_id, amount_minor,
+        )
+        if source == "client" :
+            notify_users([{
+                "targetedUserId": str(to_user_id),
+                "type": "TRANSFER_IN",
+                "title": "Wallet Transfer Received",
+                "body": f"You received a transfer of ${amount_minor / 100} from ${from_wallet.username}.",
+                "link": "/wallet",
+            }])
+            notify_users([{
+                "targetedUserId": str(user_id),
+                "type": "TRANSFER_OUT",
+                "title": "Wallet Transfer Sent",
+                "body": f"You sent a transfer of ${amount_minor / 100} to ${to_wallet.username}.",
+                "link": "/wallet",
+            }])
         return results
 
 
@@ -370,12 +409,48 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
     username = wd.username or f"user_{wd.user_id}"
     try:
         notify_users([{
-            "user_id": str(wd.user_id),
-            "targetUsername": username,
+            "targetedUserId": str(wd.user_id),
             "type": "WITHDRAWAL_REJECTED",
-            "message": f"Your withdrawal of ${wd.amount_minor / 100} has been rejected.",
+            "title": "Withdrawal Rejected",
+            "body": f"Your withdrawal of ${wd.amount_minor / 100} has been rejected.",
+            "link": "/wallet",
         }])
     except Exception:
         logger.exception("Failed to send withdrawal rejection notification")
 
+    logger.info(
+        "Withdrawal rejected: withdrawal_id=%s user=%s amount_minor=%s",
+        withdrawal_id, wd.user_id, wd.amount_minor,
+    )
     return WithdrawalOut.model_validate(wd)
+
+
+def svc_get_pool_transaction_count(db: Session):
+    """Return transaction counts per day for the last 7 days for pool transactions."""
+    week_start = (datetime.utcnow() - timedelta(days=6)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    week_end = week_start + timedelta(days=7)
+
+    day_col = func.date(PoolTransaction.created_at)
+    stmt = (
+        select(day_col, func.count(PoolTransaction.id))
+        .where(
+            PoolTransaction.created_at >= week_start,
+            PoolTransaction.created_at < week_end,
+        )
+        .group_by(day_col)
+    )
+
+    counts = {str(day): n for day, n in db.execute(stmt).all()}
+
+    result = []
+    for i in range(7):
+        d = week_start + timedelta(days=i)
+        date_key = d.strftime("%Y-%m-%d")
+        result.append({
+            "day": d.strftime("%a"),
+            "date_key": date_key,
+            "count": counts.get(date_key, 0),
+        })
+    return result

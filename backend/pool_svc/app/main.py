@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.logging_config import setup_logging
 from app import auth
 from app.auth import CurrentUser, UserPublic
 from app.models.base import base
@@ -12,6 +13,10 @@ from app.routers import pool, internal, wallet, health, admin
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from fastapi.responses import JSONResponse
+import logging
+
+setup_logging()
+logger = logging.getLogger(__name__)
 
 CORS_ORIGINS = [
     origin.strip()
@@ -108,7 +113,10 @@ check_pool_start(session())
 
 @app.exception_handler(IntegrityError)
 async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
-
+    logger.warning(
+        "Integrity error on %s %s: %s",
+        request.method, request.url.path, exc,
+    )
     return JSONResponse(
         status_code=status.HTTP_409_CONFLICT,
         content={"detail": "Resource conflict"},
@@ -116,6 +124,11 @@ async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    logger.error(
+        "Database error on %s %s: %s",
+        request.method, request.url.path, exc,
+        exc_info=exc,
+    )
     return JSONResponse(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         content={"detail": "Database unavailable"},
@@ -123,6 +136,11 @@ async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse
 
 @app.exception_handler(Exception)
 async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    logger.error(
+        "Unhandled error on %s %s: %s",
+        request.method, request.url.path, exc,
+        exc_info=exc,
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "Internal server error."},
