@@ -6,6 +6,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../hooks/useAuth"
 import { toast } from "sonner"
+import { AUTH_API_BASE_URL } from "@/lib/api"
 
 const registerSchema = z
   .object({
@@ -22,8 +23,7 @@ const registerSchema = z
 
 export function AuthBlock({ onRegister }) {
   const handleGoogleLogin = () => {
-    const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
-    window.location.href = `${apiBaseUrl}/auth/google`
+    window.location.href = `${AUTH_API_BASE_URL}/auth/google`
   }
 
   return (
@@ -91,8 +91,7 @@ export function AuthBlock({ onRegister }) {
 }
 
 export function sendVerificationCode(email) {
-  const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-  return fetch(`${apiBaseUrl}/auth/send-verification-code`, {
+  return fetch(`${AUTH_API_BASE_URL}/auth/send-verification-code`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -141,8 +140,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-      const res = await fetch(`${apiBaseUrl}/auth/register`, {
+      const res = await fetch(`${AUTH_API_BASE_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -174,10 +172,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const apiBaseUrl =
-        import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-
-      const res = await fetch(`${apiBaseUrl}/auth/verify-email`, {
+      const res = await fetch(`${AUTH_API_BASE_URL}/auth/verify-email`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

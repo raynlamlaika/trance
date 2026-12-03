@@ -5,12 +5,9 @@ import {
   useEffect,
   useCallback,
 } from "react";
+import { AUTH_API_BASE_URL } from "@/lib/api";
 
 const AuthContext = createContext(null);
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  `http://${window.location.hostname}:3000`;
 
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState({
@@ -32,7 +29,7 @@ export function AuthProvider({ children }) {
     try {
       // 1. Restore the session using the HttpOnly cookie.
       const refreshResponse = await fetch(
-        `${API_BASE_URL}/auth/refresh`,
+        `${AUTH_API_BASE_URL}/auth/refresh`,
         {
           method: "POST",
           credentials: "include",
@@ -52,7 +49,7 @@ export function AuthProvider({ children }) {
 
       // 2. Retrieve the current user from the backend.
       const userResponse = await fetch(
-        `${API_BASE_URL}/auth/users/me`,
+        `${AUTH_API_BASE_URL}/auth/users/me`,
         {
           method: "GET",
           headers: {
