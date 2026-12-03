@@ -34,7 +34,7 @@ _last_settlement_ts: float | None = None
 _settlement_lock = threading.Lock()
 
 
-def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str | None = None) -> SettlementResult:
+def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> SettlementResult:
 
     settled_count = 0
     batches = 0
@@ -87,11 +87,13 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
                 })
 
                 db.add(WalletTransaction(user_id=wd_q.user_id,
+                                         username=username,
                                          type=WalletTransactionType.WITHDRAWAL,
                                          amount_minor=amount,
                                          reference_id=wd_q.id))
 
                 db.add(PoolTransaction(type=PoolTransactionType.WITHDRAWAL,
+                                       username=username,
                                        amount_minor=-amount,
                                        reference_id=wd_q.id))
 
@@ -113,10 +115,11 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100, action: str 
                 send_delete_contribution_role(event["user_id"])
 
             notify_users([{
-                "user_id": str(event["user_id"]),
-                "targetUsername": event["username"],
+                "targetedUserId": str(event["user_id"]),
                 "type": "WITHDRAWAL_SETTLED",
-                "message": f"Your queued withdrawal of ${event['amount'] / 100} has been settled.",
+                "title": "Withdrawal Settled",
+                "body": f"Your queued withdrawal of ${event['amount'] / 100} has been settled.",
+                "link": "/wallet",
             }])
         except Exception:
             logger.exception("Failed to send withdrawal settlement notification")
