@@ -262,6 +262,15 @@ export async function getFriendsListRequested(req, res) {
         return res.status(400).json({ message: err.message });
     }
 }
+
+export async function getFriendsList(req, res) {
+    try {
+        const result = await FriendService.getFriendsList(req.user.id);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
 // export async function rejectFriendRequest(req, res) {
 //     try {
 //         const result = await authService.rejectFriendRequest(req.user.id, req.body.requestId);

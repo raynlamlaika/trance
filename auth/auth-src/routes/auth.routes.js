@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate, middelewareFP  } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, getFriendsListRequested} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, getFriendsListRequested, getFriendsList} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
 import { forgotPassword } from '../controllers/auth.controller.js';
 import { getPublicProfile} from '../services/auth.service.public.js';
@@ -73,9 +73,8 @@ authRoutes.get('/friends/listrequested', authenticate, getFriendsListRequested);
 authRoutes.post('/friends/request', authenticate, sendFriendRequest);
 authRoutes.post('/friends/accept', authenticate, acceptFriendRequest);
 authRoutes.post('/friends/reject', authenticate, rejectFriendRequest);
+authRoutes.get('/friends/list', authenticate, getFriendsList);
 // authRoutes.post('/friends/remove', authenticate, removeFriend);
-// authRoutes.get('/friends/list', authenticate, getFriendsList);
-// authRoutes.get('/friends/listRequested', authenticate, getFriendsListRequested);
 
 // get
 

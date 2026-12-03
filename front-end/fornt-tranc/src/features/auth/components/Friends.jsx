@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Users } from "lucide-react";
+import { Search, Users, UserRound, ChevronDown, ChevronUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -9,13 +9,21 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 export function Friends() {
     const [username, setUsername] = useState("");
     const [friendRequests, setFriendRequests] = useState([]);
+    const [list, setList] = useState([]);
+
     const [requestsLoading, setRequestsLoading] = useState(true);
+    const [friendsLoading, setFriendsLoading] = useState(true);
     const [requestsError, setRequestsError] = useState(null);
+    const [friendsError, setFriendsError] = useState(null);
+
     const [actionError, setActionError] = useState(null);
     const [actingOnRequestId, setActingOnRequestId] = useState(null);
+    const [showAllFriends, setShowAllFriends] = useState(false);
+
     const navigate = useNavigate();
     const { accessToken } = useAuth();
 
+    // Load friend requests
     useEffect(() => {
         let cancelled = false;
 
@@ -40,19 +48,21 @@ export function Friends() {
                         credentials: "include",
                     }
                 );
+
                 const data = await response.json().catch(() => null);
 
                 if (!response.ok) {
                     throw new Error(data?.message || "Failed to load friend requests.");
                 }
+
                 if (!Array.isArray(data)) {
-                    throw new Error("The server returned an invalid friend request list.");
+                    throw new Error("Invalid friend request list.");
                 }
 
                 if (!cancelled) setFriendRequests(data);
             } catch (error) {
                 if (!cancelled) {
-                    setRequestsError(error.message || "Failed to load friend requests.");
+                    setRequestsError(error.message);
                 }
             } finally {
                 if (!cancelled) setRequestsLoading(false);
@@ -66,8 +76,62 @@ export function Friends() {
         };
     }, [accessToken]);
 
+    // Load accepted friends
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadFriends() {
+            if (!accessToken) {
+                setList([]);
+                setFriendsError("Sign in to view your friends.");
+                setFriendsLoading(false);
+                return;
+            }
+
+            setFriendsLoading(true);
+            setFriendsError(null);
+
+            try {
+                const response = await fetch(
+                    `${AUTH_API_BASE_URL}/auth/friends/list`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${accessToken}`,
+                        },
+                        credentials: "include",
+                    }
+                );
+
+                const data = await response.json().catch(() => null);
+
+                if (!response.ok) {
+                    throw new Error(data?.message || "Failed to load friends.");
+                }
+
+                if (!Array.isArray(data)) {
+                    throw new Error("Invalid friends list.");
+                }
+
+                if (!cancelled) setList(data);
+            } catch (error) {
+                if (!cancelled) {
+                    setFriendsError(error.message || "Failed to load friends.");
+                }
+            } finally {
+                if (!cancelled) setFriendsLoading(false);
+            }
+        }
+
+        loadFriends();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [accessToken]);
+
     const handleSearch = (event) => {
         event.preventDefault();
+
         const query = username.trim();
         if (!query) return;
 
@@ -78,6 +142,7 @@ export function Friends() {
 
         navigate(`/users/${encodeURIComponent(query)}`);
     };
+
     async function respondToRequest(requestId, action) {
         if (!accessToken || actingOnRequestId !== null) return;
 
@@ -97,6 +162,7 @@ export function Friends() {
                     body: JSON.stringify({ requestId }),
                 }
             );
+
             const data = await response.json().catch(() => null);
 
             if (!response.ok) {
@@ -106,6 +172,27 @@ export function Friends() {
             setFriendRequests((requests) =>
                 requests.filter((request) => request.id !== requestId)
             );
+
+            // Refresh friends list after accepting a request
+            if (action === "accept") {
+                const friendsResponse = await fetch(
+                    `${AUTH_API_BASE_URL}/auth/friends/list`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${accessToken}`,
+                        },
+                        credentials: "include",
+                    }
+                );
+
+                const friendsData = await friendsResponse.json().catch(() => null);
+
+                if (!friendsResponse.ok || !Array.isArray(friendsData)) {
+                    throw new Error("Request accepted, but failed to refresh friends list.");
+                }
+
+                setList(friendsData);
+            }
         } catch (error) {
             setActionError(error.message || `Failed to ${action} friend request.`);
         } finally {
@@ -113,9 +200,12 @@ export function Friends() {
         }
     }
 
+    const visibleFriends = showAllFriends ? list : list.slice(0, 5);
+
     return (
         <section className="min-h-full p-6 text-white sm:p-8">
             <div className="mx-auto max-w-5xl">
+
                 <header className="mb-6">
                     <h1 className="text-2xl font-semibold">Friends</h1>
                     <p className="mt-2 text-sm text-gray-400">
@@ -123,6 +213,7 @@ export function Friends() {
                     </p>
                 </header>
 
+                {/* Search */}
                 <form onSubmit={handleSearch} role="search" className="mb-8 flex gap-2">
                     <Input
                         type="search"
@@ -135,22 +226,113 @@ export function Friends() {
                         minLength={3}
                         className="h-10 border-border bg-surface text-white"
                     />
+
                     <button
                         type="submit"
                         aria-label="Search"
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-white transition hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-white transition hover:bg-blue-600"
                     >
                         <Search size={18} />
                     </button>
                 </form>
 
+                {/* My Friends */}
+                <section aria-labelledby="my-friends-heading" className="mb-10">
+                    <div className="mb-4 flex items-center justify-between">
+                        <div>
+                            <h2 id="my-friends-heading" className="text-lg font-medium">
+                                My Friends
+                            </h2>
+                            <p className="mt-1 text-sm text-gray-400">
+                                {list.length} friend(s)
+                            </p>
+                        </div>
+                    </div>
+
+                    {friendsLoading && (
+                        <p className="text-sm text-gray-400">Loading friends...</p>
+                    )}
+
+                    {friendsError && (
+                        <p role="alert" className="text-sm text-red-400">
+                            {friendsError}
+                        </p>
+                    )}
+
+                    {!friendsLoading && !friendsError && list.length === 0 && (
+                        <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center">
+                            <Users size={32} className="mb-3 text-gray-400" />
+                            <p className="font-medium">No friends yet</p>
+                            <p className="mt-1 text-sm text-gray-400">
+                                Search for people and start connecting.
+                            </p>
+                        </div>
+                    )}
+
+                    {!friendsLoading && !friendsError && list.length > 0 && (
+                        <>
+                            <ul className="space-y-3">
+                                {visibleFriends.map((friend) => (
+                                    <li key={friend.id}>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                navigate(`/users/${encodeURIComponent(friend.username)}`)
+                                            }
+                                            className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition hover:border-primary hover:bg-background"
+                                        >
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+                                                <UserRound size={21} />
+                                            </div>
+
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate font-medium text-white">
+                                                    {friend.username || "Unknown user"}
+                                                </p>
+                                                <p className="text-xs text-gray-400">
+                                                    Friend
+                                                </p>
+                                            </div>
+
+                                            <span className="text-xs text-gray-400">
+                                                View profile
+                                            </span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+
+                            {list.length > 5 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAllFriends(!showAllFriends)}
+                                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-border py-3 text-sm font-medium text-gray-300 transition hover:bg-surface hover:text-white"
+                                >
+                                    {showAllFriends ? (
+                                        <>
+                                            Show less <ChevronUp size={16} />
+                                        </>
+                                    ) : (
+                                        <>
+                                            View more ({list.length - 5}) <ChevronDown size={16} />
+                                        </>
+                                    )}
+                                </button>
+                            )}
+                        </>
+                    )}
+                </section>
+
+                {/* Friend Requests */}
                 <section aria-labelledby="friend-requests-heading">
                     <h2 id="friend-requests-heading" className="mb-4 text-lg font-medium">
                         Friend requests
                     </h2>
 
                     {requestsLoading && (
-                        <p className="text-sm text-gray-400">Loading friend requests...</p>
+                        <p className="text-sm text-gray-400">
+                            Loading friend requests...
+                        </p>
                     )}
 
                     {requestsError && (
@@ -166,9 +348,11 @@ export function Friends() {
                     )}
 
                     {!requestsLoading && !requestsError && friendRequests.length === 0 && (
-                        <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center">
-                            <Users aria-hidden="true" className="mb-4 text-gray-400" size={32} />
-                            <p className="text-sm text-gray-400">No pending friend requests.</p>
+                        <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center">
+                            <Users size={32} className="mb-3 text-gray-400" />
+                            <p className="text-sm text-gray-400">
+                                No pending friend requests.
+                            </p>
                         </div>
                     )}
 
@@ -187,20 +371,22 @@ export function Friends() {
                                             Sent you a friend request
                                         </p>
                                     </div>
+
                                     <div className="flex gap-2">
                                         <button
                                             type="button"
                                             onClick={() => respondToRequest(request.id, "accept")}
                                             disabled={actingOnRequestId !== null}
-                                            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:opacity-50"
                                         >
                                             {actingOnRequestId === request.id ? "Updating..." : "Accept"}
                                         </button>
+
                                         <button
                                             type="button"
                                             onClick={() => respondToRequest(request.id, "reject")}
                                             disabled={actingOnRequestId !== null}
-                                            className="rounded-md border border-border px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="rounded-md border border-border px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-background disabled:opacity-50"
                                         >
                                             Decline
                                         </button>
