@@ -221,7 +221,6 @@ services:
       context: ./front-end/fornt-tranc
       dockerfile: Dockerfile
       args:
-        - VITE_API_URL=http://localhost:8080/m1
         - VITE_M2_API_URL=http://localhost:8080/m2
         - VITE_M5_API_URL=http://localhost:8080/m5
     container_name: trance-nginx

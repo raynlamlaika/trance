@@ -10,6 +10,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 const memberNavItems = [
   { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { name: "Wallet", path: "/wallet", icon: Wallet },
+  { name: "Friends", path: "/friends", icon: Users },
   { name: "Pool", path: "/pool", icon: PiggyBank },
   { name: "Loans", path: "/loans", icon: CreditCard },
   { name: "Analytics", path: "/analytics", icon: BarChart },

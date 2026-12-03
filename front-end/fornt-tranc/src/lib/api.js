@@ -1,12 +1,16 @@
 // import { getAccessToken, setAuthTokens } from "./authStore";
 
 const API_URL = import.meta.env.VITE_M2_API_URL || "http://localhost:8000";
-const API_REFRESH_URL = import.meta.env.VITE_API_URL 
+export const AUTH_API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV
+    ? `http://${window.location.hostname}:3000`
+    : window.location.origin);
 
 export async function refreshAccessToken() {
 
   try {
-    const res = await fetch(`${API_REFRESH_URL}/auth/refresh`, {
+    const res = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
       method: "POST",
       credentials: "include",
     });

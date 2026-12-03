@@ -20,7 +20,7 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-const API_BASE_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
+import { AUTH_API_BASE_URL } from "@/lib/api";
 
 
 const profileInfoSchema = z.object({
@@ -52,7 +52,7 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
   };
 
   try {
-    const updateProfile = (token) => fetch(`${API_BASE_URL}/auth/users/me`, {
+    const updateProfile = (token) => fetch(`${AUTH_API_BASE_URL}/auth/users/me`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -66,7 +66,7 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
     let response = token ? await updateProfile(token) : null;
 
     if (!response || response.status === 401) {
-      const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
         method: "POST",
         credentials: "include",
       });
