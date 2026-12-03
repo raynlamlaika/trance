@@ -100,7 +100,7 @@ export default function PublicProfile() {
           `${AUTH_API_BASE_URL}/auth/friends/status/${profile.id}`,
           {
             headers: {
-              Authorization: `******
+              Authorization: `******`
             },
             credentials: "include",
           }
@@ -329,24 +329,13 @@ export default function PublicProfile() {
           {friendStatusLoading ? (
             <p className="text-sm text-muted-foreground">Checking friendship...</p>
           ) : friendStatus === "accepted" ? (
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button
-                variant="destructive"
-                onClick={removeFriend}
-                disabled={friendLoading}
-              >
-                {friendLoading ? "Updating..." : "Remove friend"}
-              </Button>
-              <Button
-                onClick={() => {
-                  setContributionError(null);
-                  setContributionDialogOpen(true);
-                }}
-                disabled={contributionLoading}
-              >
-                Send contribution
-              </Button>
-            </div>
+            <Button
+              variant="destructive"
+              onClick={removeFriend}
+              disabled={friendLoading}
+            >
+              {friendLoading ? "Updating..." : "Remove friend"}
+            </Button>
           ) : friendStatus === "pending" ? (
             <Button variant="secondary" disabled>
               Request Pending
@@ -360,6 +349,16 @@ export default function PublicProfile() {
               {friendLoading ? "Sending..." : "Add friend"}
             </Button>
           )}
+
+          <Button
+            onClick={() => {
+              setContributionError(null);
+              setContributionDialogOpen(true);
+            }}
+            disabled={contributionLoading}
+          >
+            Send contribution
+          </Button>
 
           {friendError && (
             <p className="text-sm text-red-500">{friendError}</p>
