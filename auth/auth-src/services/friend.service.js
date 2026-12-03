@@ -145,3 +145,34 @@ export function getFriendsListRequested(userId) {
     }
   });
 }
+
+export function getFriendsList(userId) {
+  return prisma.friendships.findMany({
+    where: {
+      OR: [
+        { requester_id: userId, status: 'ACCEPTED' },
+        { addressee_id: userId, status: 'ACCEPTED' }
+      ]
+    },
+    orderBy: { created_at: 'desc' },
+    select: {
+      id: true,
+      requester_id: true,
+      addressee_id: true,
+      status: true,
+      created_at: true,
+      requester: {
+        select: {
+          id: true,
+          username: true
+        }
+      },
+      addressee: {
+        select: {
+          id: true,
+          username: true
+        }
+      }
+    }
+  });
+}
