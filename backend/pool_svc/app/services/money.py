@@ -2,6 +2,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.models import Wallet, Pool, WalletStatus
 from fastapi import HTTPException
+import logging
+
+logger = logging.getLogger(__name__)
 
 def lock_pool(db: Session) -> Pool:
     pool = db.execute(select(Pool)
@@ -50,10 +53,12 @@ def reject_duplicate_key(db: Session, model, user_id: int, idem_key) -> str | No
                              model.idem_key == key)
                       ).scalar_one_or_none()
     if seen is not None:
+        logger.warning("Duplicate idempotency key: user=%s key=%s", user_id, key)
         raise HTTPException(409, "Duplicate idempotency key: this request was already processed")
     return key
 
 
 def require_active_wallet(wallet: Wallet) -> None:
     if wallet.status != WalletStatus.ACTIVE:
+        logger.warning("Rejected operation on frozen wallet: user=%s", wallet.user_id)
         raise HTTPException(409, f"{wallet.username}: Wallet is frozen")

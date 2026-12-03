@@ -1,15 +1,19 @@
+from fastapi import HTTPException
+
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.schemas.transactions import (DisbursementOut, DisburseRequest, RepaymentOut, RepaymentRequest,
-                         SettlementResult)
-from app.schemas.wallet import TransferRequest, TransferOut
+from app.schemas import DisbursementOut, DisburseRequest, RepaymentOut, RepaymentRequest
+                         
+from app.schemas import TransferRequest, TransferOut, PoolSummary
 from app.services.pool.operations import (
     disburse as svc_disburse,
     repayment as svc_repayment,
     transfer as svc_transfer,
 )
-from app.services.queue.settlement import _mark_settlement_ran, schedule_settlement, _process_queued_withdrawals
+from app.services.wallet import get_member_balance as svc_get_member_balance
+from app.services.queue.settlement import  schedule_settlement
+from app.models import Pool
 
 router = APIRouter(prefix="/internal/v1", tags=["internal"])
 
@@ -54,3 +58,16 @@ def repayment(body: RepaymentRequest,
     )
     schedule_settlement(bg)
     return result
+
+@router.get("/pool", response_model=PoolSummary)
+def get_pool_balance(db: Session =  Depends(get_db)):
+    pool = db.get(Pool, 1)
+    if not pool:
+        raise HTTPException(404, "Pool not found")
+    return pool
+
+@router.get("/members/{user_id}")
+def get_member_balance(user_id: int, db: Session = Depends(get_db)):
+    member = svc_get_member_balance(db, user_id)
+
+    return {"total_contributions": member.contribution_active / 100}

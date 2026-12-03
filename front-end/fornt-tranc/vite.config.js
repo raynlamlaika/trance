@@ -13,6 +13,10 @@ const notificationProxy = {
   },
 };
 
+const loanProxy = {
+  "/api/v1/loans": "http://localhost:8003",
+};
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -22,9 +26,15 @@ export default defineConfig({
   },
   server: {
     allowedHosts: true, // Allows dynamic Pinggy/Localtunnel URLs
-    proxy: notificationProxy,
+    proxy: {
+      ...notificationProxy,
+      ...loanProxy,
+    },
   },
   preview: {
-    proxy: notificationProxy,
+    proxy: {
+      ...notificationProxy,
+      ...loanProxy,
+    },
   },
 });

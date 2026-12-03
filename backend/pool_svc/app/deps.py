@@ -1,7 +1,10 @@
 from fastapi import Depends, HTTPException, Cookie
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
+import logging
 from .config import settings
+
+logger = logging.getLogger(__name__)
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -20,7 +23,7 @@ def get_current_user(cookie : str = Cookie(default=None, alias="accessToken"),
     cred = cookie or (creds.credentials if creds else None)
 
     if cred is None:
-        print("no cred")
+        logger.warning("Authentication failed: missing token")
         raise HTTPException(401, "Missing token", headers={"WWW-Authenticate": "Bearer"})
     try:
         # print("in try")
@@ -31,8 +34,8 @@ def get_current_user(cookie : str = Cookie(default=None, alias="accessToken"),
                 options={"require": ["exp", "id", "username"]},
         )
         # print("out try")
-    except jwt.PyJWTError:
-        # print("in except")
+    except jwt.PyJWTError as exc:
+        logger.warning("Authentication failed: invalid token (%s)", exc)
         raise HTTPException(401, "Invalid token", headers={"WWW-Authenticate": "Bearer"})
 
     return  User(user_id = int(data["id"]), role = data.get("role", "user"), username = data.get("username", ""))
@@ -53,4 +56,8 @@ def get_current_normal_user(user: User = Depends(get_current_user)) -> User:
 def get_current_contributor_user(user: User = Depends(get_current_user)) -> User:
     if user.role != "contributor":
         raise HTTPException(403, "Contributor role required", headers={"WWW-Authenticate": "Bearer"})
+    return user
+def get_current_normal_or_contributor_user(user: User = Depends(get_current_user)) -> User:
+    if user.role not in ["user", "contributor"]:
+        raise HTTPException(403, "User or Contributor role required", headers={"WWW-Authenticate": "Bearer"})
     return user
