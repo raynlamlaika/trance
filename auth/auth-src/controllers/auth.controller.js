@@ -271,6 +271,22 @@ export async function getFriendsList(req, res) {
         return res.status(400).json({ message: err.message });
     }
 }
+
+export async function getFriendStatus(req, res) {
+    const friendId = Number(req.params.friendId);
+    if (!Number.isInteger(friendId) || friendId <= 0) {
+        return res.status(400).json({ message: 'A valid friend ID is required' });
+    }
+
+    try {
+        const relationship = await FriendService.getFriendStatus(req.user.id, friendId);
+        return res.status(200).json({
+            status: relationship?.status.toLowerCase() || 'none'
+        });
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
 // export async function rejectFriendRequest(req, res) {
 //     try {
 //         const result = await authService.rejectFriendRequest(req.user.id, req.body.requestId);
@@ -287,4 +303,3 @@ export async function getFriendsList(req, res) {
 //         return res.status(400).json({ message: err.message });
 //     }
 // }
-

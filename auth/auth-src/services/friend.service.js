@@ -176,3 +176,17 @@ export function getFriendsList(userId) {
     }
   });
 }
+
+export function getFriendStatus(userId, friendId) {
+  return prisma.friendships.findFirst({
+    where: {
+      OR: [
+        { requester_id: userId, addressee_id: friendId },
+        { requester_id: friendId, addressee_id: userId }
+      ]
+    },
+    select: {
+      status: true
+    }
+  });
+}
