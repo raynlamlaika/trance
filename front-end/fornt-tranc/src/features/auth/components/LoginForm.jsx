@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { z } from "zod"
 import { useAuth } from "../hooks/useAuth"
+import { AUTH_API_BASE_URL } from "@/lib/api"
 
 
 const loginSchema = z.object({
@@ -16,8 +17,7 @@ const loginSchema = z.object({
 export function AuthBlock({ onCreateAccount, onSignIn }) {
 
   const handelgoogleLogin = () => {
-    const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
-    window.location.href = `${apiBaseUrl}/auth/google`
+    window.location.href = `${AUTH_API_BASE_URL}/auth/google`
   }
   return (
     <div className="flex flex-col items-center justify-center w-full">
@@ -134,10 +134,7 @@ export default function LoginPage() {
     }
 
     try {
-      const apiBaseUrl =
-        import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-
-      const res = await fetch(`${apiBaseUrl}/auth/login`, {
+      const res = await fetch(`${AUTH_API_BASE_URL}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

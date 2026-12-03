@@ -7,10 +7,10 @@ import Notification from "@/features/notifications/components/Notifications";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
 export default function GlobalLayout() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { isAuthenticated, userRole } = useAuth();
   const { pathname } = useLocation();
   const showNotifications = isAuthenticated && userRole !== "visitor";
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden font-sans">
@@ -24,16 +24,19 @@ export default function GlobalLayout() {
         
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between p-4 border-b border-border bg-surface shrink-0">
-          <div className="flex items-center">
-            <button 
-              onClick={() => setIsSidebarOpen(true)} 
-              className="text-gray-400 hover:text-white mr-4"
-            >
-              <Menu size={24} />
-            </button>
-            <h1 className="text-lg font-bold text-white tracking-wider">
-              <span className="text-primary">Micro</span>Lend
-            </h1>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center">
+              <button 
+                onClick={() => setIsSidebarOpen(true)} 
+                className="text-gray-400 hover:text-white mr-4"
+              >
+                <Menu size={24} />
+              </button>
+              <h1 className="text-lg font-bold text-white tracking-wider">
+                <span className="text-primary">Micro</span>Lend
+              </h1>
+            </div>
+            <Notification />
           </div>
           
           {showNotifications && <Notification />}

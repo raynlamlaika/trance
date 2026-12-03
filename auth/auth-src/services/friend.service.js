@@ -1,0 +1,192 @@
+import { prisma } from '../lib/prisma.js';
+
+function friendRequestConflict(message) {
+  const error = new Error(message);
+  error.statusCode = 409;
+  return error;
+}
+
+function findRelationship(userId1, userId2) {
+  return prisma.friendships.findFirst({
+    where: {
+      OR: [
+        { requester_id: userId1, addressee_id: userId2 },
+        { requester_id: userId2, addressee_id: userId1 }
+      ]
+    }
+  });
+}
+
+async function reuseRelationship(relationship, senderId, receiverId) {
+  if (relationship.status === 'ACCEPTED') {
+    throw friendRequestConflict('You are already friends');
+  }
+
+  if (relationship.status === 'PENDING') {
+    if (relationship.requester_id === senderId) {
+      return relationship;
+    }
+
+    throw friendRequestConflict('This user has already sent you a friend request');
+  }
+
+  return prisma.friendships.update({
+    where: { id: relationship.id },
+    data: {
+      requester_id: senderId,
+      addressee_id: receiverId,
+      status: 'PENDING'
+    }
+  });
+}
+
+export function getFriends(userId) {
+  return prisma.friendships.findMany({
+    where: {
+      OR: [
+        { requester_id: userId, status: 'ACCEPTED' },
+        { addressee_id: userId, status: 'ACCEPTED' }
+      ]
+    }
+  });
+}
+
+export async function sendFriendRequest(senderId, receiverId) {
+  if (senderId === receiverId) {
+    throw new Error('You cannot send a friend request to yourself');
+  }
+
+  const existing = await findRelationship(senderId, receiverId);
+  if (existing) {
+    return reuseRelationship(existing, senderId, receiverId);
+  }
+
+  try {
+    return await prisma.friendships.create({
+      data: {
+        requester_id: senderId,
+        addressee_id: receiverId,
+        status: 'PENDING'
+      }
+    });
+  } catch (error) {
+    if (error.code !== 'P2002') {
+      throw error;
+    }
+
+    const relationship = await findRelationship(senderId, receiverId);
+    if (!relationship) {
+      throw error;
+    }
+
+    return reuseRelationship(relationship, senderId, receiverId);
+  }
+}
+
+export async function acceptFriendRequest(userId, requestId) {
+  const request = await prisma.friendships.findUnique({
+    where: { id: requestId }
+  });
+
+  if (!request || request.addressee_id !== userId || request.status !== 'PENDING') {
+    throw new Error('Friend request not found');
+  }
+
+  return prisma.friendships.update({
+    where: { id: requestId },
+    data: { status: 'ACCEPTED' }
+  });
+}
+
+export async function rejectFriendRequest(userId, requestId) {
+  const request = await prisma.friendships.findUnique({
+    where: { id: requestId }
+  });
+
+  if (!request || request.addressee_id !== userId || request.status !== 'PENDING') {
+    throw new Error('Friend request not found');
+  }
+
+  return prisma.friendships.update({
+    where: { id: requestId },
+    data: { status: 'REJECTED' }
+  });
+}
+
+export function getFriendRequests(userId) {
+  return prisma.friendships.findMany({
+    where: {
+      addressee_id: userId,
+      status: 'PENDING'
+    }
+  });
+}
+
+
+export function getFriendsListRequested(userId) {
+  return prisma.friendships.findMany({
+    where: {
+      addressee_id: userId,
+      status: 'PENDING'
+    },
+    orderBy: { created_at: 'desc' },
+    select: {
+      id: true,
+      requester_id: true,
+      addressee_id: true,
+      status: true,
+      created_at: true,
+      requester: {
+        select: {
+          id: true,
+          username: true
+        }
+      }
+    }
+  });
+}
+
+export function getFriendsList(userId) {
+  return prisma.friendships.findMany({
+    where: {
+      OR: [
+        { requester_id: userId, status: 'ACCEPTED' },
+        { addressee_id: userId, status: 'ACCEPTED' }
+      ]
+    },
+    orderBy: { created_at: 'desc' },
+    select: {
+      id: true,
+      requester_id: true,
+      addressee_id: true,
+      status: true,
+      created_at: true,
+      requester: {
+        select: {
+          id: true,
+          username: true
+        }
+      },
+      addressee: {
+        select: {
+          id: true,
+          username: true
+        }
+      }
+    }
+  });
+}
+
+export function getFriendStatus(userId, friendId) {
+  return prisma.friendships.findFirst({
+    where: {
+      OR: [
+        { requester_id: userId, addressee_id: friendId },
+        { requester_id: friendId, addressee_id: userId }
+      ]
+    },
+    select: {
+      status: true
+    }
+  });
+}
