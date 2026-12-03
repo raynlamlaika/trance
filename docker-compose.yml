@@ -54,8 +54,8 @@ services:
       dockerfile: Dockerfile
     container_name: notification-svc
     restart: on-failure
-    # ports:
-    #   - "3001:3001"
+    ports:
+      - "127.0.0.1:3001:3001"
     environment:
       DATABASE_URL: postgresql://root:password@notif-db:5432/microlend_notifications?schema=public
     depends_on:
@@ -98,6 +98,8 @@ services:
     command: sh -c "npm install && npm run prisma:generate && npm run db:deploy && npm run dev"
     environment:
       NOTIFY_BASE_URL: http://notif-api:3001
+      TC_SCHEDULER_URL: http://tc_scheduler:8001
+      AUTH_BASE_URL: http://auth-backend:3000
     networks:
       - MicroLend-network
     env_file:
@@ -199,6 +201,7 @@ services:
     environment:
       DB_URL_TC: ${TRUST_CIRCLE_DB_URL:-postgresql+psycopg://trust_circle_svc:12345678@backend-postgresql:5432/trust_circle_db}
       POOL_SVC_URL: http://pool_svc:8000
+      AUTH_BASE_URL: http://auth-backend:3000
       CORS_ORIGIN: ${TRUST_CIRCLE_CORS_ORIGIN:-http://localhost:8080}
       PYTHONUNBUFFERED: "1"
     volumes:
@@ -223,9 +226,8 @@ services:
       args:
         - VITE_API_URL=http://localhost:8080/m1
         - VITE_M2_API_URL=http://localhost:8080/m2
-        - VITE_M5_API_URL=http://localhost:8080/m5
+        - VITE_M5_API_URL=/m5
         - VITE_TRUSTCIRCLE_API_URL=/m4
-        - VITE_WS_URL=ws://localhost:8080/m5
     ports:
       - "8080:80"
     volumes:

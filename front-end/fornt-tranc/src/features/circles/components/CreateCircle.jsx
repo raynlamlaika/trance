@@ -159,6 +159,9 @@ export default function CreateCircle() {
         monthlyAmount: Number(result.data.amount) || Math.floor(Math.random() * 900) + 100,
         maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
         startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
+        cycleTimeDays: result.data.period === "custom"
+          ? Number(result.data.customDays)
+          : { weekly: 7, every10: 10, every15: 15, monthly: 30 }[result.data.period],
         NumberOfRounds: Number(result.data.rounds) || Math.floor(Math.random() * 5) + 3,
       };
       console.log("Submitting payload:", payload);
@@ -178,8 +181,8 @@ export default function CreateCircle() {
         throw new Error(data.message || "Failed to create circle");
       }
       console.log("Circle created:", data);
-      const code = data.joinCode || "https://facebook.com/NOOOOOOOOOO"; // Use the link from the response or a default
-      setStatus({ type: "success", id: code || "CREATED" });
+      setStatus({ type: "success", id: data.joinCode });
+      toast.success("The circle has been created");
       setValues(initial);
       setErrors({});
     } catch (error) {

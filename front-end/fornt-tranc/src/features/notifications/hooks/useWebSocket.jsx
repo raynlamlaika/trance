@@ -6,7 +6,7 @@ export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhos
 const WebSocketContext = createContext(null);
 
 export function WebSocketProvider({ children }) {
-  const { auth, user } = useAuth();
+  const { auth } = useAuth();
   const accessToken = auth?.accessToken;
   // console.log(`the token is ${accessToken}`);
   // console.log("the connected user id is: ", user?.id);
@@ -32,6 +32,9 @@ export function WebSocketProvider({ children }) {
       return;
     }
 
+    let shouldReconnect = true;
+    let hasAttemptedConnection = false;
+
     const fetchHistory = async () => {
       try {
         const notifApiUrl = `${NOTIF_API_URL}/api/notification`;
@@ -42,18 +45,17 @@ export function WebSocketProvider({ children }) {
           }
         });
 
-        if (response.ok) {
-          const oldData = await response.json();
-          
-          setNotifications((prevList) => {
-            const map = new Map(); 
-            prevList.forEach(n => map.set(n.id, n));
-            oldData.forEach(n => {
-              if (!map.has(n.id)) map.set(n.id, n);
-            });
-            return Array.from(map.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const oldData = await response.json();
+        if (!shouldReconnect) return;
+
+        setNotifications((prevList) => {
+          const map = new Map(prevList.map((notification) => [notification.id, notification]));
+          oldData.forEach((notification) => {
+            if (!map.has(notification.id)) map.set(notification.id, notification);
           });
-        }
+          return Array.from(map.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        });
       } catch (err) {
         console.error("[Notifications] Failed to fetch DB history:", err);
       }
@@ -62,12 +64,17 @@ export function WebSocketProvider({ children }) {
     fetchHistory();
 
     let ws = null;
-    let shouldReconnect = true;
     let reconnectDelay = 1000;
 
     const connect = () => {
-      const wsBaseUrl = import.meta.env.VITE_WS_URL || "ws://localhost:3001";
-      ws = new WebSocket(`${wsBaseUrl}/ws?token=${accessToken}`);
+      const wsBaseUrl = import.meta.env.VITE_WS_URL || NOTIF_API_URL;
+      const url = new URL(`${wsBaseUrl.replace(/\/$/, "")}/ws`, window.location.href);
+      if (url.protocol === "http:") url.protocol = "ws:";
+      if (url.protocol === "https:") url.protocol = "wss:";
+      url.searchParams.set("token", accessToken);
+      const isReconnect = hasAttemptedConnection;
+      hasAttemptedConnection = true;
+      ws = new WebSocket(url);
 
       ws.onopen = () => {
         console.log("[WebSocket] Connected");
@@ -79,6 +86,7 @@ export function WebSocketProvider({ children }) {
         console.log("-------------------------------------------connected: ", isConnectedRef.current);
         
         reconnectDelay = 1000;
+        if (isReconnect) fetchHistory();
 
         pingIntervalRef.current = setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
@@ -118,6 +126,8 @@ export function WebSocketProvider({ children }) {
 }; 
 
       ws.onclose = (event) => {
+        if (!shouldReconnect) return;
+        console.warn("[WebSocket] Closed:", event.code, event.reason);
         console.log("Was it connected before closing: ", isConnectedRef.current);
         
         setIsConnected(false);

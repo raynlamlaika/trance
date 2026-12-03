@@ -1,8 +1,18 @@
 import jwt from 'jsonwebtoken';
 import { WebSocket, WebSocketServer } from 'ws';
 import prisma from '../lib/prisma.js';
+import { lockCircle } from '../lib/lockCircle.js';
+import { notifyUser } from './notifications.js';
 
 const subscriptions = new Set();
+
+export function broadcastCircleChange(circleId) {
+  for (const { socket, user, circleId: subscribedId } of subscriptions) {
+    if (subscribedId !== circleId || socket.readyState !== WebSocket.OPEN) continue;
+    if (user.exp && Date.now() >= user.exp * 1000) continue;
+    socket.send(JSON.stringify({ type: 'circle-changed' }));
+  }
+}
 
 function verifyUser(token) {
   const user = jwt.verify(token, process.env.JWT_SECRET);
@@ -44,24 +54,14 @@ async function notifyCircleMembers({ circleId, senderId }, circleName) {
     where: { circleId, userId: { not: senderId } },
     select: { userId: true },
   });
-  const baseUrl = process.env.NOTIFY_BASE_URL || 'http://localhost:3001';
-  const endpoint = new URL('/api/internal/notify', baseUrl);
-
   await Promise.all(recipients.map(async ({ userId }) => {
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(5000),
-        body: JSON.stringify({
-          targetedUserId: String(userId),
-          type: 'CIRCLE_MESSAGE',
-          title: `You have a new message from "${circleName}"`,
-          body: 'Open the circle chat to read it.',
-          link: `/circles/circles?circleId=${circleId}`,
-        }),
+      await notifyUser(userId, {
+        type: 'CIRCLE_MESSAGE',
+        title: `You have a new message from "${circleName}"`,
+        body: 'Open the circle chat to read it.',
+        link: `/circles/chats?circleId=${circleId}`,
       });
-      if (!response.ok) throw new Error(`Notification service returned HTTP ${response.status}`);
     } catch (error) {
       console.error('Circle message notification failed for user', userId, error);
     }
@@ -75,9 +75,18 @@ export async function createMessage(req, res) {
   }
 
   const circleId = Number(req.params.id);
-  const message = await prisma.circleMessage.create({
-    data: { circleId, senderId: req.user.id, senderName: req.user.username, text },
+  const message = await prisma.$transaction(async (tx) => {
+    await lockCircle(tx, circleId);
+    const member = await tx.circleMember.findUnique({
+      where: { circleId_userId: { circleId, userId: req.user.id } },
+      select: { circle: { select: { deletedAt: true } } },
+    });
+    if (!member || member.circle.deletedAt) return null;
+    return tx.circleMessage.create({
+      data: { circleId, senderId: req.user.id, senderName: req.user.username, text },
+    });
   });
+  if (!message) return res.status(403).json({ error: 'This chat is read-only or no longer available' });
   res.status(201).json({ message });
 
   void notifyCircleMembers(message, req.circle.name).catch((error) => {

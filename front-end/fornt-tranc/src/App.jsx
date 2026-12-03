@@ -48,7 +48,8 @@ export default function App() {
                   <Route path="create" element={<CreateCircle />} />
                   <Route path="join" element={<JoinCircle />} />
                   <Route path="requests" element={<CircleRequests />} />
-                  <Route path="circles" element={<MyCircles />} />
+                  <Route path="circles" element={<MyCircles directory />} />
+                  <Route path="chats" element={<MyCircles />} />
                   <Route path="about" element={<About />} />
                 </Route>
                 <Route path="/wallet" element={<Wallet />} />

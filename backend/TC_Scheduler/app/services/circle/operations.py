@@ -1,7 +1,9 @@
 from app.models.circle import Circle, CircleStatus
 from app.schemas.circle import CircleOut, CircleRunResult
 from fastapi import HTTPException
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 import httpx
 from app.config import settings
@@ -10,7 +12,7 @@ from app.services.notifications.client import notify_users
 _NOTIFY_USERNAME = lambda user_id: f"user_{user_id}"  # fallback
 
 def gen_idempotency_key(id, turn):
-    return f"circle:{id}:turn:{turn}:{datetime.now()}"
+    return f"circle:{id}:turn:{turn}"
 
 def _get_username(user_id: int, id_to_username: dict[int, str] | None = None) -> str:
     if id_to_username:
@@ -52,8 +54,8 @@ def _pause_payload(user_id: int, circle_id: int, reason: str,
     }
 
 
-def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: int,
-                  cycle_time_days: int, idempotency_key=None) -> CircleOut:
+def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: Decimal,
+                  cycle_time_days: int, idempotency_key=None, started_at=None) -> CircleOut:
 
     # Parse data: [{"3": "bob"}, {"4": "joe"}] -> member_ids + member_usernames
     member_ids: list[int] = []
@@ -64,6 +66,26 @@ def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: i
         member_usernames.append(username)
 
     id_to_username = dict(zip(member_ids, member_usernames))
+    start = started_at.astimezone(timezone.utc).replace(tzinfo=None) if started_at else datetime.utcnow()
+
+    def existing_result(existing):
+        if (
+            started_at is not None
+            and idempotency_key in {
+                f"circle:{circle_id}:start",
+                f"circle:{circle_id}:start:{round(started_at.timestamp() * 1000)}",
+            }
+            and existing.created_at == start
+            and existing.member_ids == member_ids
+            and existing.amount_minor == amount_minor
+            and existing.cycle_time_days == cycle_time_days
+        ):
+            return CircleOut.model_validate(existing)
+        raise HTTPException(409, "Circle has already been scheduled")
+
+    existing = db.get(Circle, circle_id)
+    if existing is not None:
+        return existing_result(existing)
 
     circle = Circle(
         id=circle_id,
@@ -73,14 +95,26 @@ def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: i
         cycle_time_days=cycle_time_days,
         current_turn=0,
         status=CircleStatus.ACTIVE,
-        last_turn_at=datetime.utcnow(),
+        created_at=start,
+        last_turn_at=start,
     )
     db.add(circle)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        existing = db.get(Circle, circle_id)
+        if existing is None:
+            raise
+        return existing_result(existing)
     db.refresh(circle)
 
     # Run turn 0 immediately (day 0 per spec)
-    run_turn(db, circle, id_to_username=id_to_username)
+    try:
+        run_turn(db, circle, id_to_username=id_to_username)
+    except HTTPException:
+        if not started_at or circle.status != CircleStatus.PAUSED:
+            raise
 
     db.commit()
     db.refresh(circle)
@@ -189,19 +223,21 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     return circle
 
 
-def _transfer_to_pool_svc(from_user_id: list[int], to_user_id: int, amount_minor: int,
+def _transfer_to_pool_svc(from_user_id: list[int], to_user_id: int, amount_minor: Decimal,
                           idempotency_key: str):
 
     url = f"{settings.POOL_SVC_URL.rstrip('/')}/internal/v1/transfer"
     payload = {
         "from_user_id": from_user_id,
         "to_user_id": to_user_id,
-        "amount_minor": amount_minor,
+        "amount_minor": str(amount_minor),
         "idempotency_key": idempotency_key,
     }
     try:
         with httpx.Client(timeout=10.0) as client:
             resp = client.post(url, json=payload)
+            if resp.status_code == 409 and resp.json().get("detail") == "Duplicate idempotency key: this request was already processed":
+                return
             if resp.status_code >= 400:
                 raise HTTPException(resp.status_code, f"pool_svc transfer failed: {resp.text}")
     except httpx.RequestError as exc:

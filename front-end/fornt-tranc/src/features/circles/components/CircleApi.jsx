@@ -30,6 +30,7 @@ export async function circleApi(path, token, { method = "GET", body, signal } = 
 // OPEN = not started, ACTIVE = started, CLOSED = finished (per schema.prisma)
 export function statusLabel(status) {
   if (status === "OPEN") return "Not started yet";
+  if (status === "STARTING") return "Awaiting scheduler confirmation";
   if (status === "ACTIVE") return "Started";
   if (status === "CLOSED") return "Closed";
   return status ?? "—";

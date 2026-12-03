@@ -40,7 +40,7 @@ const creator = [authenticateToken, getCircleById, isCircleCreator];
 
 // --- Static routes first (must come before '/:id') ---
 trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
-trustCircleRoutes.get('/circles',                       ...auth, listMyTrustCircles);                     // NEW
+trustCircleRoutes.get('/circles',                       authenticateToken, listMyTrustCircles);
 trustCircleRoutes.post('/join',                         ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
 trustCircleRoutes.post('/request',                      ...auth, joinRequest);                      // NEW
 trustCircleRoutes.post('/:trustcircleId/reject',        ...auth, rejectRequest);                      // NEW
@@ -55,6 +55,7 @@ trustCircleRoutes.patch('/:id',          ...creator, validateTrustCircleUpdate, 
 trustCircleRoutes.get('/requests/:id',   ...auth, listRequests); // NEW (only while OPEN)
 
 // --- Lifecycle ---
+trustCircleRoutes.delete('/:id', ...creator, closeTrustCircle);
 trustCircleRoutes.post('/:id/start', ...creator, startTrustCircle);                 // changed: replaces PATCH /:id/confirm
 trustCircleRoutes.post('/:id/close', ...creator, closeTrustCircle);                 // changed: creator only (was PATCH, any contributor)
 trustCircleRoutes.post('/:id/leave', ...member,  leaveTrustCircle);                 // changed: member check (only while OPEN)

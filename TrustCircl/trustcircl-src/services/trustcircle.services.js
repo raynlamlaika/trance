@@ -2,6 +2,9 @@ import { link } from "fs";
 import { randomInt } from 'node:crypto';
 import prisma from "../lib/prisma.js";
 import { start } from "node:repl";
+import { notifyUser } from './notifications.js';
+import { lockCircle } from '../lib/lockCircle.js';
+import { broadcastCircleChange } from './circleChat.js';
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 chars, no 0 O 1 I L
 const CODE_LENGTH = 8;
@@ -9,11 +12,39 @@ const CODE_LENGTH = 8;
 export const generateJoinCode = () =>
   Array.from({ length: CODE_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
+function notifyCircleOwner(circle, type, title, body) {
+  return notifyUser(circle.creatorId, {
+    type,
+    title,
+    body,
+    link: `/circles/chats?circleId=${circle.id}`,
+  }).catch((error) => console.error('Could not send circle lifecycle notification', { circleId: circle.id, type, error }));
+}
+
+async function schedulerMemberName({ userId, username }) {
+  if (username) return username;
+  const authUrl = process.env.AUTH_BASE_URL || 'http://localhost:3000';
+  const response = await fetch(new URL('/auth/api/getnames', authUrl), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: userId }),
+    signal: AbortSignal.timeout(5000),
+  });
+  const profile = await response.json().catch(() => ({}));
+  if (!response.ok || typeof profile.name !== 'string' || !profile.name.trim()) {
+    throw new Error(`Could not resolve the username for member ${userId}`);
+  }
+  return profile.name;
+}
 
 const trustCircleService = {
   async createTrustCircle(user, payload) {
     const { name, monthlyAmount, maxMembers } = payload;
     const startDate = new Date(payload.startDate);
+    const cycleTimeDays = payload.cycleTimeDays ?? 30;
+    if (!Number.isInteger(cycleTimeDays) || cycleTimeDays < 1 || cycleTimeDays > 365) {
+      throw new Error('Payment period must be between 1 and 365 days');
+    }
     console.log("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",payload);
     console.log('Creating trust circle with name:', name, 'monthlyAmount:', monthlyAmount, 'maxMembers:', maxMembers, 'startDate:', startDate, 'by user:', user);
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -26,14 +57,16 @@ const trustCircleService = {
               monthlyAmount,
               maxMembers,
               startDate,
+              cycleTimeDays,
               creatorId: user.id,
               joinCode,
               NumberOfRounds: payload.NumberOfRounds || 3, // default to 3 rounds if not provided
-              members: { create: { userId: user.id } },
+              members: { create: { userId: user.id, username: user.username } },
             },
             include: { members: true },
           });
 
+          await notifyCircleOwner(trustCircle, 'CIRCLE_CREATED', 'The circle has been created', `"${trustCircle.name}" is ready to share.`);
           return { id: trustCircle.id, joinCode: trustCircle.joinCode };
         } catch (err) {
           throw err; // let the error handler deal with it
@@ -104,50 +137,50 @@ const trustCircleService = {
   async joinRequest(user, payload) {
     const { joinCode } = payload;
 
-    if (!joinCode) {
+    if (typeof joinCode !== 'string' || !joinCode.trim()) {
       throw new Error('Join code is required');
     }
 
-    const trustCircle = await prisma.trustCircle.findUnique({
-      where: {
-        joinCode: joinCode.trim().toUpperCase()
-      },
-      include: {
-        members: true,
-        requests: true
+    const code = joinCode.trim().toUpperCase();
+    const { trustCircle, result } = await prisma.$transaction(async (tx) => {
+      const match = await tx.trustCircle.findUnique({
+        where: { joinCode: code },
+        select: { id: true },
+      });
+      if (!match) throw new Error('Trust circle not found');
+
+      await lockCircle(tx, match.id);
+      const trustCircle = await tx.trustCircle.findUnique({
+        where: { id: match.id },
+        include: {
+          members: { select: { userId: true } },
+          requests: { where: { userId: user.id }, select: { id: true } },
+        },
+      });
+      if (trustCircle.status !== 'OPEN') throw new Error('Trust circle is not open');
+      if (trustCircle.members.some((member) => member.userId === user.id)) {
+        throw new Error('User is already a member');
       }
-    });
-
-    if (!trustCircle) {
-      throw new Error('Trust circle not found');
-    }
-
-    if (trustCircle.status !== 'OPEN') {
-      throw new Error('Trust circle is not open');
-    }
-
-    if (trustCircle.startDate <= new Date()) {
-      throw new Error('Trust circle has already started');
-    }
-
-    if (trustCircle.members.some(member => member.userId === user.id)) {
-      throw new Error('User is already a member');
-    }
-
-    if (trustCircle.requests.some(request => request.userId === user.id)) {
-      throw new Error('You already requested to join');
-    }
-
-    if (trustCircle.members.length >= trustCircle.maxMembers) {
-      throw new Error('Trust circle is full');
-    }
-
-    const result = await prisma.requestJoinCircle.create({
-      data: {
-        circleId: trustCircle.id,
-        userId: user.id
+      if (trustCircle.requests.length) throw new Error('You already requested to join');
+      if (trustCircle.maxMembers !== null && trustCircle.members.length >= trustCircle.maxMembers) {
+        throw new Error('Trust circle is full');
       }
+
+      const result = await tx.requestJoinCircle.create({
+        data: {
+          circleId: trustCircle.id,
+          userId: user.id,
+          username: user.username,
+        },
+      });
+      return { trustCircle, result };
     });
+    void notifyUser(trustCircle.creatorId, {
+      type: 'CIRCLE_JOIN_REQUEST',
+      title: 'New circle join request',
+      body: `Someone requested to join "${trustCircle.name}".`,
+      link: '/circles/requests',
+    }).catch((error) => console.error('Could not notify circle owner of join request', error));
     return {
       success: true,
       message: 'Join request sent successfully',
@@ -164,6 +197,7 @@ const trustCircleService = {
           status: 'PENDING',
           circle: {
             creatorId: user.id,
+            status: 'OPEN',
           },
         },
         include: {
@@ -213,14 +247,21 @@ const trustCircleService = {
   },
 
   async leaveTrustCircle(user, trustCircleId) {
-    return {
-      success: true,
-      message: 'Left trust circle',
-      data: {
-        user,
-        trustCircleId
-      }
-    };
+    const circleId = Number(trustCircleId);
+    await prisma.$transaction(async (tx) => {
+      await lockCircle(tx, circleId);
+      const circle = await tx.trustCircle.findUnique({ where: { id: circleId } });
+      if (!circle || circle.status !== 'OPEN') throw new Error('You can only quit an open circle');
+      if (circle.creatorId === user.id) throw new Error('The circle admin cannot quit');
+      await tx.circleMember.delete({
+        where: { circleId_userId: { circleId, userId: user.id } },
+      });
+      await tx.requestJoinCircle.deleteMany({
+        where: { circleId, userId: user.id, status: 'ACCEPTED' },
+      });
+    });
+    broadcastCircleChange(circleId);
+    return { success: true, message: 'Left trust circle' };
   },
 
   async inviteToTrustCircle(user, trustCircleId, payload) {
@@ -348,102 +389,110 @@ const trustCircleService = {
   },
 
   async closeTrustCircle(user, trustCircleId) {
+    const circle = await prisma.trustCircle.update({
+      where: { id: Number(trustCircleId), creatorId: Number(user.id), status: 'OPEN' },
+      data: { status: 'CLOSED', deletedAt: new Date() },
+      include: { members: { select: { userId: true } } },
+    });
+    broadcastCircleChange(circle.id);
+    const notification = {
+      type: 'CIRCLE_DELETED',
+      title: 'Circle deleted',
+      link: `/circles/chats?circleId=${circle.id}`,
+    };
+    await Promise.all(circle.members.map(({ userId }) => notifyUser(userId, {
+      ...notification,
+      body: userId === circle.creatorId
+        ? `"${circle.name}" was deleted.`
+        : `You are no longer a member of "${circle.name}" because the circle was deleted.`,
+    }).catch((error) => console.error('Could not notify member of deleted circle', { userId, circleId: circle.id, error }))));
+    return { success: true, message: 'Trust circle deleted', data: { id: circle.id } };
+  },
+
+  async startTrustCircle(user, trustCircleId, { startedAt } = {}) {
+    const circleId = Number(trustCircleId);
+    const prepared = await prisma.$transaction(async (tx) => {
+      await lockCircle(tx, circleId);
+      const circle = await tx.trustCircle.findUnique({
+        where: { id: circleId },
+        include: { members: { orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }] } },
+      });
+      if (!circle || circle.creatorId !== user.id) throw new Error('Only the circle admin can start it');
+      if (circle.status === 'ACTIVE') return circle;
+      if (circle.status === 'STARTING') return circle;
+      if (circle.status !== 'OPEN') throw new Error('Only open circles can be started');
+      if (!circle.maxMembers || circle.maxMembers < 2 || circle.members.length !== circle.maxMembers) {
+        throw new Error('All member slots must be filled before starting');
+      }
+      if (Number(circle.monthlyAmount) < 1) throw new Error('The contribution must be at least 1 MLC');
+      const clickedAt = new Date(startedAt);
+      if (typeof startedAt !== 'string' || !Number.isFinite(clickedAt.getTime()) ||
+          Math.abs(Date.now() - clickedAt.getTime()) > 5 * 60 * 1000) {
+        throw new Error('The start time is invalid. Please confirm the start again');
+      }
+      for (const [index, member] of circle.members.entries()) {
+        await tx.circleMember.update({
+          where: { id: member.id },
+          data: { payoutPosition: index + 1 },
+        });
+      }
+      return {
+        ...circle,
+        ...await tx.trustCircle.update({
+          where: { id: circleId },
+          data: { status: 'STARTING', startedAt: clickedAt },
+        }),
+      };
+    });
+
+    if (prepared.status === 'ACTIVE') {
+      return { success: true, data: { id: prepared.id, startedAt: prepared.startedAt } };
+    }
+    broadcastCircleChange(circleId);
+    const memberNames = await Promise.all(prepared.members.map(schedulerMemberName));
+    const payload = {
+      circle_id: circleId,
+      data: { members: memberNames, turn: 1 },
+      cycle_time: prepared.cycleTimeDays,
+      amount: Number(prepared.monthlyAmount),
+      idempotency_key: `circle:${circleId}:start:${prepared.startedAt.getTime()}`,
+    };
+    const schedulerUrl = process.env.TC_SCHEDULER_URL || 'http://localhost:8001';
+    let response;
+    try {
+      response = await fetch(new URL('/internal/v1/circles', schedulerUrl), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Circle-Member-Ids': prepared.members.map(({ userId }) => userId).join(','),
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch {
+      throw new Error('The scheduler is unavailable. Retry start to confirm the original request');
+    }
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({}));
+      const reason = typeof failure.detail === 'string' ? `: ${failure.detail}` : '';
+      throw new Error(`The scheduler could not confirm the start${reason}`);
+    }
+    const scheduled = await response.json();
+    if (scheduled.id !== circleId || !['active', 'paused', 'completed'].includes(scheduled.status)) {
+      throw new Error('The scheduler returned an invalid start confirmation');
+    }
+    await prisma.trustCircle.updateMany({
+      where: { id: circleId, status: 'STARTING' },
+      data: { status: 'ACTIVE' },
+    });
+    broadcastCircleChange(circleId);
     return {
       success: true,
-      message: 'Trust circle closed',
-      data: {
-        user,
-        trustCircleId
-      }
+      message: 'Trust circle started',
+      data: { id: circleId, startedAt: prepared.startedAt, schedulerStatus: scheduled.status },
     };
   },
 
-  async startTrustCircle(user, trustCircleId,body) {
-
-    // Implementation for starting a trust circle
-    try
-    {
-      console.log("0900000000000this is the trust circle id", trustCircleId);
-      console.log("this is the user", user);
-      console.log("this is the body", body);
-
-
-      
-
-      // take the cice object
-      const circle = await prisma.trustCircle.findUnique({
-        where: {
-          id: Number(trustCircleId),
-        },
-      });
-
-      if (!circle) {
-        throw new Error('Trust circle not found');
-      }
-
-      if (circle.status !== 'OPEN') {
-        throw new Error('Trust circle is allready closed');
-      }
-      const membersOrderd = body.membersOrderd || [];
-      const members = body.members || [];
-      const data = new Map();
-      for (let i = 0; i < membersOrderd.length; i++) {
-        const memberId = membersOrderd[i];
-        const member = members.find(m => m.id === memberId);
-        if (!member) {
-          throw new Error(`Member with ID ${memberId} not found in the provided members list`);
-        }
-        data.set(memberId, {
-          userId: member.userId,
-          order: i + 1,
-          amount: Number(circle.monthlyAmount),
-          cycle_time: 5, // days between turns — could come from circle config
-        });
-      }
-
-      console.log("Members ordered:", data);
-      const payload = {
-        circle_id: circle.id,
-        data,
-        cycle_time: body.cycle_time, // days between turns — could come from circle config
-        amount: Number(circle.monthlyAmount),
-        idempotency_key: `circle:${circle.id}:start:${Date.now()}`,
-      };
-      // call mohammed service to start the circle
-      // const result = await mohammedService.startCircle(payload);
-      console.log("Circle started successfully:  ", payload);
-
-
-
-      await prisma.trustCircle.update({
-        where: { id: Number(trustCircleId) },
-        data: { status: 'CLOSED' },
-      });
-
-      return {
-        success: true,
-        message: 'Trust circle started',
-        data: {
-          user,
-          trustCircleId,
-          body
-        }
-      };
-
-    }
-    catch(err){
-      console.error('Error starting trust circle:', err);
-      return {
-        success: false,
-        message: 'Failed to start trust circle',
-        error: err.message,
-        data: {
-          user,
-          trustCircleId
-        }
-      };
-    }
-  },
   async getTrustCircle(user, trustCircleId) {
     return {
       success: true,
@@ -455,6 +504,26 @@ const trustCircleService = {
     };
   },
   async updateTrustCircle(user, trustCircleId, payload) {
+    const data = {};
+    for (const field of ['name', 'monthlyAmount', 'maxMembers', 'NumberOfRounds', 'startDate']) {
+      if (payload?.[field] !== undefined) data[field] = payload[field];
+    }
+    if (!Object.keys(data).length) throw new Error('Provide at least one circle field to update');
+    if (data.name !== undefined) {
+      if (typeof data.name !== 'string' || !data.name.trim()) throw new Error('Circle name is required');
+      data.name = data.name.trim();
+    }
+    if (data.startDate !== undefined) {
+      if (typeof data.startDate !== 'string' || !Number.isFinite(Date.parse(data.startDate))) {
+        throw new Error('Invalid circle start date');
+      }
+      data.startDate = new Date(data.startDate);
+    }
+    const circle = await prisma.trustCircle.update({
+      where: { id: Number(trustCircleId), creatorId: Number(user.id), status: 'OPEN' },
+      data,
+    });
+    await notifyCircleOwner(circle, 'CIRCLE_UPDATED', 'Circle updated', `"${circle.name}" has been updated.`);
     return {
       success: true,
       message: 'Trust circle updated',
@@ -470,14 +539,14 @@ const trustCircleService = {
       console.log('Listing my trust circles for user', user);
       const circles = await prisma.trustCircle.findMany({
         where: {
-          members: {
-            some: {
-              userId: user.id
-            }
-          }
+          OR: [
+            { creatorId: user.id },
+            { members: { some: { userId: user.id } } },
+          ],
         },
         include: {
-          members: true
+          members: true,
+          _count: { select: { messages: true } },
         }
       });
       console.log('My trust circles are:', circles);
@@ -542,7 +611,8 @@ const trustCircleService = {
     );
 
     try {
-      const result = await prisma.$transaction(async (tx) => {
+      const { updatedRequest, circleName } = await prisma.$transaction(async (tx) => {
+        await lockCircle(tx, trustCircleId);
 
         // Check if the circle exists
         const circle = await tx.trustCircle.findUnique({
@@ -595,15 +665,24 @@ const trustCircleService = {
           },
         });
 
-        return updatedRequest;
+        return { updatedRequest, circleName: circle.name };
       });
 
-      console.log('Rejected request:', result);
+      await notifyUser(updatedRequest.userId, {
+        type: 'CIRCLE_JOIN_REJECTED',
+        title: 'Join request rejected',
+        body: `Your request to join "${circleName}" was rejected.`,
+        link: '/circles/join',
+      }).catch((error) => console.error('Could not notify user of rejected join request', {
+        requestId,
+        userId: updatedRequest.userId,
+        error,
+      }));
 
       return {
         success: true,
         message: 'Request rejected',
-        data: result,
+        data: updatedRequest,
       };
 
     } catch (err) {
@@ -628,6 +707,7 @@ const trustCircleService = {
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      await lockCircle(tx, trustCircleId);
 
       // Check if the circle exists and belongs to the creator
       const circle = await tx.trustCircle.findUnique({
@@ -704,6 +784,7 @@ const trustCircleService = {
         data: {
           circleId: Number(trustCircleId),
           userId: request.userId,
+          username: request.username,
         },
       });
 
@@ -713,8 +794,16 @@ const trustCircleService = {
       };
     });
 
+    broadcastCircleChange(result.newMember.circleId);
     console.log('Accepted request:', result.updatedRequest);
     console.log('New member added:', result.newMember);
+
+    void notifyUser(result.newMember.userId, {
+      type: 'CIRCLE_JOIN',
+      title: 'Join request accepted',
+      body: 'Your request to join the circle was accepted.',
+      link: `/circles/chats?circleId=${result.newMember.circleId}`,
+    }).catch((error) => console.error('Could not notify new circle member', error));
 
     return {
       success: true,
