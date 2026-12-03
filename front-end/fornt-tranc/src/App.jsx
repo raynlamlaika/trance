@@ -22,6 +22,7 @@ import About from "./features/circles/components/About";
 import PublicProfilePage from "./pages/PublicProfilePage";
 import AdminPool from "./pages/AdminPool";
 import Loans from "./features/loan-svc/Loans";
+import Friends from "./pages/Friends";
 
 const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
 
@@ -55,6 +56,7 @@ export default function App() {
                   <Route path="about" element={<About />} />
                 </Route>
                 <Route path="/wallet" element={<Wallet />} />
+                <Route path="/friends" element={<Friends />} />
                 <Route path="/pool" element={<Pool />} />
                 <Route path="/loans" element={<Loans />} />
 

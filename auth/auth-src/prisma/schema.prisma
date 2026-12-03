@@ -40,4 +40,27 @@ model users {
   created_at               DateTime                   @default(now())
   user_sessions            user_sessions[]
   email_verification_codes email_verification_codes[]
+  sent_friend_requests     friendships[] @relation("FriendRequester")
+  received_friend_requests friendships[] @relation("FriendAddressee")
+}
+
+enum friendship_status {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model friendships {
+  id           Int               @id @default(autoincrement())
+  requester_id Int
+  addressee_id Int
+  status       friendship_status @default(PENDING)
+  created_at   DateTime          @default(now())
+  updated_at   DateTime          @updatedAt
+
+  requester users @relation("FriendRequester", fields: [requester_id], references: [id], onDelete: Cascade)
+  addressee users @relation("FriendAddressee", fields: [addressee_id], references: [id], onDelete: Cascade)
+
+  @@unique([requester_id, addressee_id])
+  @@index([addressee_id, status])
 }

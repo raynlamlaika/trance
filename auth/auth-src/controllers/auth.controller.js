@@ -1,4 +1,5 @@
 import * as authService from '../services/auth.service.js';
+import * as FriendService from '../services/friend.service.js';
 import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 
@@ -223,3 +224,82 @@ export async function forgotPassword(req, res) {
         return res.status(400).json({ message: err.message });
     }
 }
+
+
+export async function sendFriendRequest(req, res) {
+    try {
+        const result = await FriendService.sendFriendRequest(req.user.id, req.body.friendId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(err.statusCode || 400).json({ message: err.message });
+    }
+}
+
+
+export async function acceptFriendRequest(req, res) {
+    try {
+        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function rejectFriendRequest(req, res) {
+    try {
+        const result = await FriendService.rejectFriendRequest(req.user.id, req.body.requestId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getFriendsListRequested(req, res) {
+    try {
+        const result = await FriendService.getFriendsListRequested(req.user.id);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getFriendsList(req, res) {
+    try {
+        const result = await FriendService.getFriendsList(req.user.id);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getFriendStatus(req, res) {
+    const friendId = Number(req.params.friendId);
+    if (!Number.isInteger(friendId) || friendId <= 0) {
+        return res.status(400).json({ message: 'A valid friend ID is required' });
+    }
+
+    try {
+        const relationship = await FriendService.getFriendStatus(req.user.id, friendId);
+        return res.status(200).json({
+            status: relationship?.status.toLowerCase() || 'none'
+        });
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+// export async function rejectFriendRequest(req, res) {
+//     try {
+//         const result = await authService.rejectFriendRequest(req.user.id, req.body.requestId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }
+// export async function removeFriend(req, res) {
+//     try {
+//         const result = await authService.removeFriend(req.user.id, req.body.friendId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }

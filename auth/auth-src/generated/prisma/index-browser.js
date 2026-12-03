@@ -150,6 +150,15 @@ exports.Prisma.UsersScalarFieldEnum = {
   created_at: 'created_at'
 };
 
+exports.Prisma.FriendshipsScalarFieldEnum = {
+  id: 'id',
+  requester_id: 'requester_id',
+  addressee_id: 'addressee_id',
+  status: 'status',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -164,12 +173,17 @@ exports.Prisma.NullsOrder = {
   first: 'first',
   last: 'last'
 };
-
+exports.friendship_status = exports.$Enums.friendship_status = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED'
+};
 
 exports.Prisma.ModelName = {
   user_sessions: 'user_sessions',
   email_verification_codes: 'email_verification_codes',
-  users: 'users'
+  users: 'users',
+  friendships: 'friendships'
 };
 
 /**
