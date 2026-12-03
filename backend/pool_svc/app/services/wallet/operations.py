@@ -50,10 +50,11 @@ def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpRe
 
     try:
         notify_users([{
-            "user_id": str(user.user_id),
-            "targetUsername": user.username,
+            "targetedUserId": str(user.user_id),
             "type": "TOPUP",
-            "message": f"Your wallet was topped up by ${amount / 100}.",
+            "title": "Wallet Top-Up",
+            "body": f"Your wallet was topped up by ${amount / 100}.",
+            "link": "/wallet",
         }])
     except Exception:
         logger.exception("Failed to send topup notification")

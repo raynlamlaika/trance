@@ -13,7 +13,18 @@ _client = httpx.Client(base_url=settings.NOTIFY_BASE_URL, timeout=5.0)
 
 def _send(payload: Dict[str, Any]) -> bool:
     try:
-        _client.post(NOTIFY_ENDPOINT, json=payload)
+        resp = _client.post(NOTIFY_ENDPOINT, json=payload)
+        if resp.status_code >= 400:
+            logger.warning(
+                "Notification rejected by %s for %s: %d %s",
+                NOTIFY_ENDPOINT, payload.get("user_id"),
+                resp.status_code, resp.text,
+            )
+            return False
+        logger.info(
+            "Notification sent to %s (%s -> %d)",
+            payload.get("user_id"), NOTIFY_ENDPOINT, resp.status_code,
+        )
         return True
     except httpx.RequestError as exc:
         logger.warning("Notification request failed for %s: %s", payload.get("user_id"), exc)

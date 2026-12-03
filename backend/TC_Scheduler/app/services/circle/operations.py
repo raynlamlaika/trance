@@ -24,34 +24,43 @@ def _get_username(user_id: int, id_to_username: dict[int, str] | None = None) ->
 def _payer_payload(user_id: int, circle_id: int, amount_major: int,
                    turn: int, collector_id: int,
                    id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
     return {
-        "user_id": str(user_id),
-        "targetUsername": _get_username(user_id, id_to_username),
+        "targetedUserId": str(user_id),
+        "username": username,
         "type": "CIRCLE_PAYMENT",
-        "message": f"You paid ${amount_major} to circle {circle_id} "
-                   f"(turn {turn}) to collector {collector_id}.",
+        "title": "Circle Payment",
+        "body": f"{username} paid ${amount_major} to circle {circle_id} "
+                f"(turn {turn}) to collector {collector_id}.",
+        "link": "/circles",
     }
 
 
 def _collector_payload(user_id: int, circle_id: int, amount_major: int,
                        turn: int, payer_count: int,
                        id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
     return {
-        "user_id": str(user_id),
-        "targetUsername": _get_username(user_id, id_to_username),
+        "targetedUserId": str(user_id),
+        "username": username,
         "type": "CIRCLE_COLLECTION",
-        "message": f"You collected ${amount_major} from circle {circle_id} "
-                   f"(turn {turn}) from {payer_count} payers.",
+        "title": "Circle Collection",
+        "body": f"{username} collected ${amount_major} from circle {circle_id} "
+                f"(turn {turn}) from {payer_count} payers.",
+        "link": "/circles",
     }
 
 
 def _pause_payload(user_id: int, circle_id: int, reason: str,
                    id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
     return {
-        "user_id": str(user_id),
-        "targetUsername": _get_username(user_id, id_to_username),
+        "targetedUserId": str(user_id),
+        "username": username,
         "type": "CIRCLE_PAUSED",
-        "message": f"Circle {circle_id} is paused: {reason}.",
+        "title": "Circle Paused",
+        "body": f"{username}: Circle {circle_id} is paused: {reason}.",
+        "link": "/circles",
     }
 
 
