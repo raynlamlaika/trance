@@ -1,22 +1,69 @@
 import { Router } from 'express';
+import {
+  createTrustCircle,
+  joinTrustCircle,
+  leaveTrustCircle,
+  // inviteToTrustCircle,
+  getTrustCircleMembers,
+  getTrustCircleMemberDetails,
+  closeTrustCircle,
+  startTrustCircle,
+  getTrustCircle,
+  updateTrustCircle,
+  listMyTrustCircles,
+  getCurrentCycle,
+  createContribution,
+  listContributions,
+  rejectRequest,
+  joinRequest,
+  listRequests,
+  acceptRequest
+} from '../controllers/trustcircle.controlers.js';
+import {
+  authenticateToken,
+  isContributor,
+  validateTrustCircle,
+  isCircleCreator,
+  isCircleMember,
+  validateTrustCircleUpdate,
+  validateJoin,
+  joinLimiter
+} from '../middleware/trustcircle.middleware.js';
 
 
 const trustCircleRoutes = Router();
+const auth = [authenticateToken, isContributor];
+const member = [authenticateToken, isCircleMember];
+const creator = [authenticateToken, isCircleCreator];
 
+// --- Static routes first (must come before '/:id') ---
+trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
+trustCircleRoutes.get('/circles',                       ...auth, listMyTrustCircles);                     // NEW
+trustCircleRoutes.post('/join',                         ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
+trustCircleRoutes.post('/request',                      ...auth, joinRequest);                      // NEW
+trustCircleRoutes.post('/:trustcircleId/reject',        ...auth, rejectRequest);                      // NEW
+trustCircleRoutes.post('/:trustcircleId/accept',        ...auth, acceptRequest);                      // NEW
 
-// trust creation
-trustCircleRoutes.post('/create' , Midelware1, Midelware2, createTrustCircle);
-// trust join
-trustCircleRoutes.post('/:id/join', Midelware1, Midelware2, joinTrustCircle);
-// trust leave
-trustCircleRoutes.post('/:id/leave', Midelware1, Midelware2, leaveTrustCircle);
-// trust invite
-trustCircleRoutes.post('/:id/invite', Midelware1, Midelware2, inviteToTrustCircle);
-// trust members
-trustCircleRoutes.get('/:id/members', Midelware1, Midelware2, getTrustCircleMembers);
-// trust member details
-trustCircleRoutes.get('/:id/members/:memberId', Midelware1, Midelware2, getTrustCircleMemberDetails);
-//PATCH CLOSE trust
-trustCircleRoutes.patch('/:id/close', Midelware1, Midelware2, closeTrustCircle);
+// --- Circle details and rules ---
+trustCircleRoutes.get('/:id',            ...member,  getTrustCircle);                      // NEW
+trustCircleRoutes.patch('/:id',          ...creator, validateTrustCircleUpdate, updateTrustCircle); // NEW (only while OPEN)
+trustCircleRoutes.get('/requests/:id',   ...auth, listRequests); // NEW (only while OPEN)
+
+// --- Lifecycle ---
+trustCircleRoutes.post('/:id/start', ...creator, startTrustCircle);                 // changed: replaces PATCH /:id/confirm
+trustCircleRoutes.post('/:id/close', ...creator, closeTrustCircle);                 // changed: creator only (was PATCH, any contributor)
+trustCircleRoutes.post('/:id/leave', ...member,  leaveTrustCircle);                 // changed: member check (only while OPEN)
+
+// --- Members ---
+trustCircleRoutes.get('/:id/members',             ...auth, getTrustCircleMembers);        // changed: member check
+trustCircleRoutes.get('/:id/members/:memberId',   ...member, getTrustCircleMemberDetails);  // changed: member check, memberId must belong to :id
+
+// --- Payments ---
+trustCircleRoutes.get('/:id/cycles/current',  ...member, getCurrentCycle);          // NEW
+trustCircleRoutes.post('/:id/contributions',  ...member, createContribution);       // NEW
+trustCircleRoutes.get('/:id/contributions',   ...member, listContributions);        // NEW
+
+// --- Undecided ---
+// trustCircleRoutes.post('/:id/invite', ...creator, inviteToTrustCircle);          // keep only if you add invitations
 
 export default trustCircleRoutes;

@@ -37,7 +37,7 @@ export default function BalanceDonut({ balance }) {
         className="flex flex-col items-center gap-4 sm:flex-row"
         role="img"
         aria-label="No funds yet">
-        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-36 sm:h-36 -rotate-90">
+        <svg viewBox="0 0 120 120" className="w-36 h-36 -rotate-90">
           <circle
             cx="60"
             cy="60"
@@ -56,7 +56,7 @@ export default function BalanceDonut({ balance }) {
 
   return (
     <div className="flex flex-col items-center gap-2 lg:pr-15" role="img">
-      <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40">
+      <svg viewBox="0 0 120 120" className="w-1/2 h-1/2 lg:w-2/3 lg:h-2/3">
         <circle
           cx="60"
           cy="60"

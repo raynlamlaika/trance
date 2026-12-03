@@ -17,6 +17,10 @@ passport.use(
         },
         async (payload, done) => {
             try {
+                if (payload.tokenType !== "access") {
+                    return done(null, false);
+                }
+
                 const user = await prisma.users.findUnique({
                     where: {
                         id: payload.id
