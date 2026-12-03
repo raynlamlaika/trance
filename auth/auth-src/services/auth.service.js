@@ -151,7 +151,6 @@ export async function login(data) {
             }
         }
     });
-
     return { user: updatedUser, accessToken, refreshToken };
 }
 
