@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session
 import httpx
 from app.config import settings
 from app.services.notifications.client import notify_users
+import logging
+
+logger = logging.getLogger(__name__)
 
 _NOTIFY_USERNAME = lambda user_id: f"user_{user_id}"  # fallback
 
@@ -21,34 +24,43 @@ def _get_username(user_id: int, id_to_username: dict[int, str] | None = None) ->
 def _payer_payload(user_id: int, circle_id: int, amount_major: int,
                    turn: int, collector_id: int,
                    id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
     return {
-        "user_id": str(user_id),
-        "targetUsername": _get_username(user_id, id_to_username),
+        "targetedUserId": str(user_id),
+        "username": username,
         "type": "CIRCLE_PAYMENT",
-        "message": f"You paid ${amount_major} to circle {circle_id} "
-                   f"(turn {turn}) to collector {collector_id}.",
+        "title": "Circle Payment",
+        "body": f"{username} paid ${amount_major} to circle {circle_id} "
+                f"(turn {turn}) to collector {collector_id}.",
+        "link": "/circles",
     }
 
 
 def _collector_payload(user_id: int, circle_id: int, amount_major: int,
                        turn: int, payer_count: int,
                        id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
     return {
-        "user_id": str(user_id),
-        "targetUsername": _get_username(user_id, id_to_username),
+        "targetedUserId": str(user_id),
+        "username": username,
         "type": "CIRCLE_COLLECTION",
-        "message": f"You collected ${amount_major} from circle {circle_id} "
-                   f"(turn {turn}) from {payer_count} payers.",
+        "title": "Circle Collection",
+        "body": f"{username} collected ${amount_major} from circle {circle_id} "
+                f"(turn {turn}) from {payer_count} payers.",
+        "link": "/circles",
     }
 
 
 def _pause_payload(user_id: int, circle_id: int, reason: str,
                    id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
     return {
-        "user_id": str(user_id),
-        "targetUsername": _get_username(user_id, id_to_username),
+        "targetedUserId": str(user_id),
+        "username": username,
         "type": "CIRCLE_PAUSED",
-        "message": f"Circle {circle_id} is paused: {reason}.",
+        "title": "Circle Paused",
+        "body": f"{username}: Circle {circle_id} is paused: {reason}.",
+        "link": "/circles",
     }
 
 
@@ -84,6 +96,10 @@ def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: i
 
     db.commit()
     db.refresh(circle)
+    logger.info(
+        "Circle created: circle_id=%s members=%d amount_minor=%s cycle_time_days=%s",
+        circle.id, len(member_ids), circle.amount_minor, circle.cycle_time_days,
+    )
     return CircleOut.model_validate(circle)
 
 
@@ -102,6 +118,11 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
     # amount_minor = amount_major * 100
     now = datetime.utcnow()
 
+    logger.info(
+        "Running turn: circle_id=%s turn=%s collector=%s payers=%d amount_minor=%s",
+        circle.id, circle.current_turn, collector_id, len(payers), circle.amount_minor,
+    )
+
     try:
         # Send one transfer request to pool_svc with every payer in the list
         _transfer_to_pool_svc(
@@ -119,8 +140,17 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
             _pause_circle(db, circle, f"pool_svc transfer failed (turn {circle.current_turn}): {exc.detail}",
                           id_to_username=id_to_username)
             db.commit()
+        else:
+            logger.error(
+                "Turn failed (upstream/server error): circle_id=%s turn=%s status=%s detail=%s",
+                circle.id, circle.current_turn, exc.status_code, exc.detail,
+            )
         raise
     except Exception as exc:
+        logger.exception(
+            "Unexpected error running turn: circle_id=%s turn=%s",
+            circle.id, circle.current_turn,
+        )
         _pause_circle(db, circle, f"unexpected error: {exc}", id_to_username=id_to_username)
         db.commit()
         raise HTTPException(500, f"Circle turn failed: {exc}")
@@ -139,6 +169,12 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
         circle.completed_at = now
 
     db.flush()
+
+    logger.info(
+        "Turn completed: circle_id=%s turn=%s collector=%s payers=%d completed=%s",
+        circle.id, circle.current_turn - 1, collector_id, len(payers),
+        circle.status == CircleStatus.COMPLETED,
+    )
 
     return CircleRunResult(
         circle_id=circle.id,
@@ -159,6 +195,8 @@ def _pause_circle(db: Session, circle: Circle, reason: str,
     circle.paused_at = now
     db.flush()
 
+    logger.warning("Circle paused: circle_id=%s reason=%s", circle.id, reason)
+
     payloads = [_pause_payload(mid, circle.id, reason, id_to_username=id_to_username)
                 for mid in circle.member_ids]
     notify_users(payloads)
@@ -171,6 +209,7 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     if circle is None :
         return None
     if circle.current_turn == len(circle.member_ids):
+        logger.warning("Resume rejected: circle_id=%s already completed", circle_id)
         raise HTTPException(409, "Circle is already completed")
     now = datetime.utcnow()
     circle.status = CircleStatus.ACTIVE
@@ -186,6 +225,7 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     run_turn(db, circle, id_to_username=id_to_username)
     db.commit()
     db.refresh(circle)
+    logger.info("Circle resumed: circle_id=%s turn=%s", circle.id, circle.current_turn)
     return circle
 
 
@@ -200,11 +240,16 @@ def _transfer_to_pool_svc(from_user_id: list[int], to_user_id: int, amount_minor
         "idempotency_key": idempotency_key,
     }
     try:
+        logger.debug(
+            "Calling pool_svc transfer: from_user_id=%s to_user_id=%s amount_minor=%s idempotency_key=%s",
+            from_user_id, to_user_id, amount_minor, idempotency_key,
+        )
         with httpx.Client(timeout=10.0) as client:
             resp = client.post(url, json=payload)
             if resp.status_code >= 400:
                 raise HTTPException(resp.status_code, f"pool_svc transfer failed: {resp.text}")
     except httpx.RequestError as exc:
+        logger.error("pool_svc unreachable at %s: %s", url, exc)
         raise HTTPException(503, f"pool_svc unreachable: {exc}")
 
 
@@ -233,12 +278,14 @@ def run_due_circles(db: Session):
                 if exc.status_code < 500:
                     # Circle was paused inside run_turn (already committed).
                     # Continue with the next circle instead of stopping the loop.
+                    logger.info("Skipping paused circle: circle_id=%s", circle.id)
                     continue
                 raise
 
     if results:
         db.commit()
 
+    logger.info("run_due_circles: processed=%d", len(results))
     return results
 
 

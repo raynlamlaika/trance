@@ -9,5 +9,6 @@ class Settings:
     IS_DEV: str = os.environ.get("IS_DEV", "prod")
     NOTIFY_BASE_URL: str = os.environ.get("NOTIFY_BASE_URL", "http://localhost:8002")
     IS_TEST: str = os.environ.get("IS_TEST", "false")
+    LOG_LEVEL: str = os.environ.get("LOG_LEVEL", "INFO")
 
 settings = Settings()
