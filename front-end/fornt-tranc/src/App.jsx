@@ -19,8 +19,7 @@ import JoinCircle from "./features/circles/components/JoinCircle";
 import CircleRequests from "./features/circles/components/CircleRequests";
 import MyCircles from "./features/circles/components/MyCircles";
 import About from "./features/circles/components/About";
-import PublicProfilePage from "./pages/PublicProfilePage";
-
+import Loans from "./features/loan-svc/Loans";
 
 const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
 
@@ -54,7 +53,7 @@ export default function App() {
                 </Route>
                 <Route path="/wallet" element={<Wallet />} />
                 <Route path="/pool" element={<Pool />} />
-                <Route path="/loans" element={placeholder("Loans Component")} />
+                <Route path="/loans" element={<Loans />} />
 
                 {/* Admin routes */}
                 <Route path="/review" element={placeholder("Review Queue Component")} />
