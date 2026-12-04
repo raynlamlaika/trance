@@ -15,7 +15,7 @@ export default function Dashboard() {
 
   return (
     <div className="p-8">
-      {userRole !== "admin" ? <AdminDash /> : <UserDash />}
+      {userRole === "admin" ? <AdminDash /> : <UserDash />}
       <p className="mt-4 text-sm text-gray-400">
         Welcome back! You have full access to your role features.
       </p>

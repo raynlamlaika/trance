@@ -158,6 +158,8 @@ export default function RegisterPage() {
         throw new Error(data.message || "Registration failed");
       }
 
+      setAuth({ user: data.user, accessToken: data.accessToken });
+      setUserRole(data.user?.role || "user");
       toast.success("Account created. Check your email for the verification code.");
       setShowVerification(true); // separate step
     } catch (error) {
@@ -229,6 +231,9 @@ export default function RegisterPage() {
             <Button type="button" onClick={() => setShowVerification(false)} variant="outline" className="w-full border-slate-800 text-white hover:bg-slate-900">
               Back
             </Button>
+            <Button type="button" onClick={() => navigate("/dashboard", { replace: true })} variant="ghost" className="w-full text-slate-400 hover:text-white">
+              Skip verification and go to dashboard
+            </Button>
           </div>
         </div>
       </div>
@@ -295,14 +300,6 @@ export default function RegisterPage() {
               className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
             />
           </div>
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="confirm Email" className="text-slate-300 text-muted-foreground">Verification Code</Label>
-          <Button type="button" onClick={() => sendVerificationCode(formData.email)}
-           className="w-full bg-white text-black hover:bg-slate-200">
-            send code in Email
-          </Button>
         </div>
 
         <AuthBlock onRegister={handleRegister} />

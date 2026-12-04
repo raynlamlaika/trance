@@ -42,7 +42,7 @@ const cookieOptionsRef = {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path : '/auth/refresh'
+    path : '/auth'
 };
 
 export async function register(req, res, next) {
@@ -86,6 +86,7 @@ export async function logout(req, res, next) {
         res.clearCookie('accessToken', cookieOptions);
         res.status(204).send();
     } catch (err) {
+        console.error('Logout error:', err);
         res.status(400).json({ message: err.message });
     }
 }
@@ -198,19 +199,16 @@ export async function googleCallback(req, res, next) {
 
         await authService.createSession(user.id, refreshToken);
 
-        res.cookie('refreshToken', refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        });
+        res.cookie('refreshToken', refreshToken, cookieOptionsRef);
         res.cookie('accessToken', accessToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'strict',
-            maxAge: 15 * 60 * 1000
+            maxAge: 15 * 60 * 1000,
+            path: '/'
         });
-        res.redirect(`http://localhost:5173/dashboard`);
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        res.redirect(new URL('/dashboard', frontendUrl).toString());
     } catch (err) {
         next(err);
     }

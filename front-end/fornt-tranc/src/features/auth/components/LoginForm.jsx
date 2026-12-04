@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -96,25 +96,12 @@ export function AuthBlock({ onCreateAccount, onSignIn }) {
 }
 
 export default function LoginPage() {
-  const { setAuth, setAccessToken, setUserRole } = useAuth()
+  const { setAuth, setUserRole } = useAuth()
   const navigate = useNavigate()
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   })
-
-  useEffect(() => {
-  const params = new URLSearchParams(window.location.search)
-  const accessToken = params.get("accessToken")
-
-  if (!accessToken) return
-
-  setAccessToken(accessToken)
-  setUserRole("user")
-
-  window.history.replaceState({}, document.title, window.location.pathname)
-  navigate("/dashboard", { replace: true })
-}, [navigate, setAccessToken, setUserRole])
 
   const handleChange = (event) => {
     const { name, value } = event.target
