@@ -45,9 +45,9 @@ services:
       - MicroLend-network
     env_file:
       - ./backend/auth/.env
-    # depends_on:
-    #   auth-database:
-    #     condition: service_healthy
+    depends_on:
+      auth-database:
+        condition: service_healthy
 
   # 3. Notifications backend
   notif-api:
@@ -109,11 +109,11 @@ services:
       - MicroLend-network
     env_file:
       - ./backend/TrustCircl/.env
-    # depends_on:
-    #   auth-database:
-    #     condition: service_healthy
-    #   trustcircle-database:
-    #     condition: service_healthy
+    depends_on:
+      auth-backend:
+        condition: service_started
+      trustcircle-database:
+        condition: service_healthy
 
   trustcircle-database:
     build: ./backend/TrustCircl/trustcircl-database
