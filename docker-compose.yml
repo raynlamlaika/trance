@@ -189,6 +189,29 @@ services:
 
 
   # ============================================
+  # Loan Service (Node.js/Express)
+  # ============================================
+  loan_svc:
+    build:
+      context: ./backend/loan-svc
+      dockerfile: Dockerfile
+    container_name: loan_svc
+    env_file:
+      - ./backend/loan-svc/.env
+    environment:
+      DATABASE_URL: postgresql://loan_svc:7804@backend-postgresql:5432/loan_db?schema=public
+      POOL_SVC_URL: http://pool_svc:8000
+      NOTIFY_BASE_URL: http://notif-api:3001
+    expose:
+      - "8003"
+    networks:
+      - MicroLend-network
+    depends_on:
+      backend-postgresql:
+        condition: service_healthy
+    restart: on-failure
+  
+  # ============================================
   # TC_Scheduler (Python/FastAPI) - dev mode
   # ============================================
   tc_scheduler:
