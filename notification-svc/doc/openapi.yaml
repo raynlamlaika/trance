@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: Trance Notification Service API
+  version: 1.0.0
+  description: Handles real-time WebSocket delivery and persistent database storage for user notifications.
+servers:
+  - url: http://localhost:3001
+    description: Local Development Server
+
+paths:
+  # ==========================================
+  # INTERNAL APIS (Service-to-Service)
+  # ==========================================
+  /api/internal/notify:
+    post:
+      summary: Trigger a new notification
+      description: Called by other microservices (loan-svc, auth-svc) to dispatch an alert.
+      tags:
+        - Internal Event Triggers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyRequest'
+            example:
+              targetUsername: ayoub99
+              type: LOAN_APPROVED
+              message: Your loan request for $5,000 has been approved.
+      responses:
+        '200':
+          description: Notification stored and forwarded successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Missing required fields in the request body.
+
+  # ==========================================
+  # EXTERNAL APIS (React Frontend)
+  # ==========================================
+  /api/notifications:
+    get:
+      summary: Get notification history
+      description: Fetches a paginated list of notifications for the authenticated user.
+      tags:
+        - Client State
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: Page number for pagination
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+          description: Number of records to return
+      responses:
+        '200':
+          description: A list of notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+
+  /api/notifications/unread-count:
+    get:
+      summary: Get unread badge count
+      description: Returns the total number of unread notifications for the UI badge.
+      tags:
+        - Client State
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The unread count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                    example: 4
+
+  /api/notifications/{id}/read:
+    patch:
+      summary: Mark single notification as read
+      description: Updates the read status of a specific notification.
+      tags:
+        - Client Actions
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: The unique ID of the notification
+      responses:
+        '200':
+          description: Successfully marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/notifications/read-all:
+    patch:
+      summary: Mark all notifications as read
+      description: Bulk updates all unread notifications for the authenticated user to read.
+      tags:
+        - Client Actions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successfully marked all as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The M1 Access Token passed in the Authorization header.
+
+  schemas:
+    NotifyRequest:
+      type: object
+      required:
+        - targetUsername
+        - type
+        - message
+      properties:
+        targetUsername:
+          type: string
+          description: The username to receive the alert. Use "ALL" for global broadcasts.
+        type:
+          type: string
+          description: The category of the event (e.g., LOAN_APPROVED, PAYMENT_OVERDUE).
+        message:
+          type: string
+          description: The human-readable notification text.
+          
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        type:
+          type: string
+        message:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+          
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
