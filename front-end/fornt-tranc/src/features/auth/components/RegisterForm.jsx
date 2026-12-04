@@ -6,6 +6,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../hooks/useAuth"
 import { toast } from "sonner"
+import { AUTH_API_BASE_URL } from "@/lib/api"
 
 const registerSchema = z
   .object({
@@ -22,8 +23,7 @@ const registerSchema = z
 
 export function AuthBlock({ onRegister }) {
   const handleGoogleLogin = () => {
-    const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
-    window.location.href = `${apiBaseUrl}/auth/google`
+    window.location.href = `${AUTH_API_BASE_URL}/auth/google`
   }
 
   return (
@@ -91,8 +91,7 @@ export function AuthBlock({ onRegister }) {
 }
 
 export function sendVerificationCode(email) {
-  const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-  return fetch(`${apiBaseUrl}/auth/send-verification-code`, {
+  return fetch(`${AUTH_API_BASE_URL}/auth/send-verification-code`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -141,8 +140,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-      const res = await fetch(`${apiBaseUrl}/auth/register`, {
+      const res = await fetch(`${AUTH_API_BASE_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -160,6 +158,8 @@ export default function RegisterPage() {
         throw new Error(data.message || "Registration failed");
       }
 
+      setAuth({ user: data.user, accessToken: data.accessToken });
+      setUserRole(data.user?.role || "user");
       toast.success("Account created. Check your email for the verification code.");
       setShowVerification(true); // separate step
     } catch (error) {
@@ -174,10 +174,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const apiBaseUrl =
-        import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-
-      const res = await fetch(`${apiBaseUrl}/auth/verify-email`, {
+      const res = await fetch(`${AUTH_API_BASE_URL}/auth/verify-email`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -233,6 +230,9 @@ export default function RegisterPage() {
             </Button>
             <Button type="button" onClick={() => setShowVerification(false)} variant="outline" className="w-full border-slate-800 text-white hover:bg-slate-900">
               Back
+            </Button>
+            <Button type="button" onClick={() => navigate("/dashboard", { replace: true })} variant="ghost" className="w-full text-slate-400 hover:text-white">
+              Skip verification and go to dashboard
             </Button>
           </div>
         </div>
@@ -300,14 +300,6 @@ export default function RegisterPage() {
               className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
             />
           </div>
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="confirm Email" className="text-slate-300 text-muted-foreground">Verification Code</Label>
-          <Button type="button" onClick={() => sendVerificationCode(formData.email)}
-           className="w-full bg-white text-black hover:bg-slate-200">
-            send code in Email
-          </Button>
         </div>
 
         <AuthBlock onRegister={handleRegister} />

@@ -1,12 +1,18 @@
 // import { getAccessToken, setAuthTokens } from "./authStore";
 
-const API_URL = import.meta.env.VITE_M2_API_URL || "http://localhost:8000";
-const API_REFRESH_URL = import.meta.env.VITE_API_URL 
+const API_URL =  `http://${window.location.hostname}:8080/m2`;
+// export const AUTH_API_BASE_URL =
+//   import.meta.env.VITE_API_URL ||
+//   (import.meta.env.DEV
+//     ? `http://${window.location.hostname}:3000`
+//     : window.location.origin);
+
+export const AUTH_API_BASE_URL = window.location.origin;
 
 export async function refreshAccessToken() {
 
   try {
-    const res = await fetch(`${API_REFRESH_URL}/auth/refresh`, {
+    const res = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
       method: "POST",
       credentials: "include",
     });
@@ -32,7 +38,7 @@ export async function apiRequest(path, { method = "GET", body, retry = true } = 
       // console.log(`Access token expired, refreshing...  retrying request to ${path} rety = ${retry}`);
 
   if (res.status === 401 && retry) {
-    // console.log(`in retry`);
+    console.log(`in retry`);
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       return apiRequest(path, { method, body, retry: false });

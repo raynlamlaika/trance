@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { z } from "zod"
 import { useAuth } from "../hooks/useAuth"
+import { AUTH_API_BASE_URL } from "@/lib/api"
 
 
 const loginSchema = z.object({
@@ -16,8 +17,7 @@ const loginSchema = z.object({
 export function AuthBlock({ onCreateAccount, onSignIn }) {
 
   const handelgoogleLogin = () => {
-    const apiBaseUrl = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`
-    window.location.href = `${apiBaseUrl}/auth/google`
+    window.location.href = `${AUTH_API_BASE_URL}/auth/google`
   }
   return (
     <div className="flex flex-col items-center justify-center w-full">
@@ -96,25 +96,12 @@ export function AuthBlock({ onCreateAccount, onSignIn }) {
 }
 
 export default function LoginPage() {
-  const { setAuth, setAccessToken, setUserRole } = useAuth()
+  const { setAuth, setUserRole } = useAuth()
   const navigate = useNavigate()
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   })
-
-  useEffect(() => {
-  const params = new URLSearchParams(window.location.search)
-  const accessToken = params.get("accessToken")
-
-  if (!accessToken) return
-
-  setAccessToken(accessToken)
-  setUserRole("user")
-
-  window.history.replaceState({}, document.title, window.location.pathname)
-  navigate("/dashboard", { replace: true })
-}, [navigate, setAccessToken, setUserRole])
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -134,10 +121,7 @@ export default function LoginPage() {
     }
 
     try {
-      const apiBaseUrl =
-        import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
-
-      const res = await fetch(`${apiBaseUrl}/auth/login`, {
+      const res = await fetch(`${AUTH_API_BASE_URL}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

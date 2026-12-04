@@ -1,0 +1,303 @@
+import * as authService from '../services/auth.service.js';
+import * as FriendService from '../services/friend.service.js';
+import dotenv from 'dotenv';
+import jwt from 'jsonwebtoken';
+
+dotenv.config();
+
+// const cookieOptions = {
+//     httpOnly: true,
+//     secure: process.env.NODE_ENV === 'production',
+//     sameSite: 'strict',
+//     maxAge: 7 * 24 * 60 * 60 * 1000
+// };
+
+// const cookieOptions = {
+    // httpOnly: true,
+    // secure: process.env.NODE_ENV === 'production',
+    // sameSite: 'strict',
+    // maxAge: 7 * 24 * 60 * 60 * 1000,
+    // path: '/auth/refresh'
+// };
+
+// const cookieOptionsA = {
+//     httpOnly: true,
+//     secure: process.env.NODE_ENV === 'production',
+//     sameSite: 'strict',
+//     maxAge: 7 * 24 * 60 * 60 * 1000,
+//     path: '/'
+// };
+
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 24 * 60 * 60 * 1000,
+    path : '/'
+};
+
+const cookieOptionsRef = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path : '/auth'
+};
+
+export async function register(req, res, next) {
+    try {
+        const result = await authService.register(req.body);
+
+        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
+        res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
+        res.cookie('accessToken', result.accessToken, cookieOptions);
+
+        res.status(200).json({
+            user: result.user,
+            accessToken: result.accessToken
+        });
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function login(req, res, next) {
+    try {
+        const result = await authService.login(req.body);
+
+        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
+        res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
+        res.cookie('accessToken', result.accessToken, cookieOptions);
+
+        res.status(200).json({
+            user: result.user,
+            accessToken: result.accessToken
+        });
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function logout(req, res, next) {
+    try {
+        await authService.logout(req.cookies.refreshToken);
+        res.clearCookie('refreshToken', cookieOptionsRef);
+        res.clearCookie('accessToken', cookieOptions);
+        res.status(204).send();
+    } catch (err) {
+        console.error('Logout error:', err);
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function refresh(req, res, next) {
+    try {
+        const result = await authService.refresh(req);
+        const accessToken = generateAccessToken(result);
+
+        res.cookie('accessToken', accessToken, cookieOptions);
+        
+        res.status(200).json({
+            accessToken
+        });
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function logoutAll(req, res, next) {
+    try {
+        await authService.logoutAll(req.user, req.cookies.refreshToken);
+        res.status(204).send();
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getMe(req, res, next) {
+    try {
+        const result = await authService.getMe(req.user);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function updateMe(req, res, next) {
+    try {
+        const result = await authService.updateMe(req.user, req.body);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function deleteMe(req, res, next) {
+    try {
+        await authService.deleteMe(req.user);
+        res.status(204).send();
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function verifyEmail(req, res, next) {
+    try {
+        const { email, code } = req.body;
+        const result = await authService.verifyEmail(email, code);
+
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+export async function sendVerificationCode(req, res, next) {
+    try {
+        const { email } = req.body;
+        const result = await authService.sendVerificationCode(email);
+
+        res.status(200).json(result);
+    } catch (err) {
+        next(err);
+    }
+}
+
+export function generateJWT(user, expiresIn) {
+    const payload = {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        tokenType: user.tokenType,
+        role: user.role
+    };
+
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
+    return accessToken;
+}
+
+export function generateAccessToken(user) {
+    return generateJWT(
+        { ...user, tokenType: 'access' },
+        `15m`
+    );
+}
+
+export function generateRefreshToken(user) {
+    return generateJWT(
+        { ...user, tokenType: 'refresh' },
+        `7d`
+    );
+}
+
+export async function googleCallback(req, res, next) {
+    try {
+        const user = req.user;
+        const accessToken = generateAccessToken(user);
+        const refreshToken = generateRefreshToken(user);
+
+        await authService.createSession(user.id, refreshToken);
+
+        res.cookie('refreshToken', refreshToken, cookieOptionsRef);
+        res.cookie('accessToken', accessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: 15 * 60 * 1000,
+            path: '/'
+        });
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        res.redirect(new URL('/dashboard', frontendUrl).toString());
+    } catch (err) {
+        next(err);
+    }
+}
+
+export async function forgotPassword(req, res) {
+    try {
+        const result = await authService.forgotPassword(req.body);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+
+export async function sendFriendRequest(req, res) {
+    try {
+        const result = await FriendService.sendFriendRequest(req.user.id, req.body.friendId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(err.statusCode || 400).json({ message: err.message });
+    }
+}
+
+
+export async function acceptFriendRequest(req, res) {
+    try {
+        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function rejectFriendRequest(req, res) {
+    try {
+        const result = await FriendService.rejectFriendRequest(req.user.id, req.body.requestId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getFriendsListRequested(req, res) {
+    try {
+        const result = await FriendService.getFriendsListRequested(req.user.id);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getFriendsList(req, res) {
+    try {
+        const result = await FriendService.getFriendsList(req.user.id);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+export async function getFriendStatus(req, res) {
+    const friendId = Number(req.params.friendId);
+    if (!Number.isInteger(friendId) || friendId <= 0) {
+        return res.status(400).json({ message: 'A valid friend ID is required' });
+    }
+
+    try {
+        const relationship = await FriendService.getFriendStatus(req.user.id, friendId);
+        return res.status(200).json({
+            status: relationship?.status.toLowerCase() || 'none'
+        });
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+// export async function rejectFriendRequest(req, res) {
+//     try {
+//         const result = await authService.rejectFriendRequest(req.user.id, req.body.requestId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }
+// export async function removeFriend(req, res) {
+//     try {
+//         const result = await authService.removeFriend(req.user.id, req.body.friendId);
+//         return res.status(200).json(result);
+//     } catch (err) {
+//         return res.status(400).json({ message: err.message });
+//     }
+// }

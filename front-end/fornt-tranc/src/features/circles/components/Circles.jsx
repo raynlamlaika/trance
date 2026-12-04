@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Plus, LogIn, Inbox, Users, BookOpen } from "lucide-react";
+import { Plus, LogIn, Inbox, Users, BookOpen, MessagesSquare } from "lucide-react";
 
 const tabs = [
   {name: "About", path: "about", icon: BookOpen },
@@ -8,18 +8,21 @@ const tabs = [
   { name: "Join", path: "join", icon: LogIn },
   { name: "Requests", path: "requests", icon: Inbox },
   { name: "Circles", path: "circles", icon: Users },
+  { name: "Chats", path: "chats", icon: MessagesSquare },
 ];
 
 export default function Circles() {
   const { pathname } = useLocation();
   const activeIndex = tabs.findIndex((t) => pathname.endsWith(`/${t.path}`));
 
+  const isChatTab = tabs[activeIndex]?.path === "chats";
+
   return (
-    <div className="flex min-h-full flex-col p-4 md:p-8 md:pb-4">
+    <div className={`flex flex-col p-4 md:p-8 md:pb-4 [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden ${isChatTab ? "h-full" : "min-h-full"}`}>
       {/* Tab strip */}
       <div
         role="tablist"
-        className="flex items-end rounded-t-xl bg-[#06080e] pt-2 px-2"
+        className="flex shrink-0 items-end rounded-t-xl bg-[#06080e] pt-2 px-2"
       >
         {tabs.map((tab, i) => {
           const isActive = i === activeIndex;
@@ -33,7 +36,7 @@ export default function Circles() {
                 to={tab.path}
                 role="tab"
                 aria-selected={isActive}
-                className={`peer relative flex min-w-0 flex-1 basis-0 items-center gap-2 px-3 text-[13px] transition-colors ${                  isActive
+                className={`peer relative flex min-w-0 flex-1 basis-0 items-center gap-1 px-1 text-[11px] sm:gap-2 sm:px-3 sm:text-[13px] transition-colors ${                  isActive
                     ? "z-10 h-9 rounded-t-xl bg-surface text-white"
                     : "mb-1 h-7 rounded-lg text-gray-400 hover:bg-white/10 hover:text-white"
                 }`}
@@ -45,7 +48,7 @@ export default function Circles() {
                     <span className="absolute bottom-0 -right-2 h-2 w-2 bg-surface [mask-image:radial-gradient(circle_at_100%_0,transparent_8px,#000_8px)]" />
                   </>
                 )}
-                <tab.icon size={14} className="shrink-0" />
+                <tab.icon size={14} className="hidden shrink-0 sm:block" />
                 <span className="truncate">{tab.name}</span>
               </NavLink>
 
@@ -63,7 +66,7 @@ export default function Circles() {
       </div>
 
       {/* Panel: same bg as the active tab */}
-      <div className="flex-1 rounded-b-xl bg-surface p-6">
+      <div className={`flex-1 rounded-b-xl bg-surface ${isChatTab ? "flex min-h-0 flex-col p-2" : "p-6"}`}>
         <Outlet />
       </div>
     </div>

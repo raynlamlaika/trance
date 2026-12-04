@@ -5,6 +5,18 @@ import { defineConfig } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const notificationProxy = {
+  "/m5": {
+    target: "http://127.0.0.1:3001",
+    ws: true,
+    rewrite: (path) => path.replace(/^\/m5(?=\/|$)/, ""),
+  },
+};
+
+const loanProxy = {
+  "/api/v1/loans": "http://localhost:8003",
+};
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -15,7 +27,14 @@ export default defineConfig({
   server: {
     allowedHosts: true, // Allows dynamic Pinggy/Localtunnel URLs
     proxy: {
-      "/api/v1/loans": "http://localhost:8003",
+      ...notificationProxy,
+      ...loanProxy,
+    },
+  },
+  preview: {
+    proxy: {
+      ...notificationProxy,
+      ...loanProxy,
     },
   },
 });

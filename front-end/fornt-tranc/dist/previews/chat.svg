@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 340" font-family="system-ui, sans-serif">
+    <rect x="0" y="0" width="560" height="340" rx="0" fill="#0b0f19"/>
+    <rect x="16" y="16" width="528" height="308" rx="18" fill="#111827"/>
+    <text x="36" y="53" fill="#f8fafc" font-size="22" font-weight="650">Weekend circle</text>
+    <text x="36" y="78" fill="#a3afc2" font-size="15" font-weight="400">Circle chat · Live</text>
+    <rect x="36" y="103" width="310" height="67" rx="12" fill="#192438"/><text x="51" y="128" fill="#bfdbfe" font-size="15" font-weight="650">Samira</text><text x="51" y="152" fill="#f8fafc" font-size="15" font-weight="400">I’ve sent this month’s contribution.</text><rect x="212" y="182" width="312" height="66" rx="12" fill="#192c49"/><text x="227" y="206" fill="#bfdbfe" font-size="15" font-weight="650">Youssef</text><text x="227" y="230" fill="#f8fafc" font-size="15" font-weight="400">Thanks! I’ll send mine tonight.</text><rect x="36" y="266" width="438" height="37" rx="12" fill="#192438"/><text x="51" y="290" fill="#a3afc2" font-size="15" font-weight="400">Message Weekend circle</text><rect x="482" y="266" width="42" height="37" rx="12" fill="#2563eb"/><path d="M492 283l22-8-7 20-4-8z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>

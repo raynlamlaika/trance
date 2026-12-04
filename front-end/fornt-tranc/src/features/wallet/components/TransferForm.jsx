@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { transferWallet } from "../wallet";
+import { createIdem } from "@/lib/idem";
 
 const QUICK_AMOUNTS = [10, 25, 50];
 
@@ -11,7 +12,8 @@ export default function TransferForm({ onSuccess, frozen = false, available = 0 
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
-  const idemKey = useRef(crypto.randomUUID());
+  // const idemKey = useRef(crypto.randomUUID());
+  const idemKey = createIdem();
   const disabled = frozen || loading;
 
   const closeDialog = () => {
@@ -46,7 +48,7 @@ export default function TransferForm({ onSuccess, frozen = false, available = 0 
       toast.success(`Sent ${numericAmount.toFixed(2)} MLC to user #${numericUserId}`, {
         description: `New balance: ${Number(data.balance_minor).toFixed(2)} MLC`,
       });
-      idemKey.current = crypto.randomUUID();
+      idemKey.current = createIdem(); // Generate a new idem key for the next transfer
       setToUserId("");
       setAmount("");
       onSuccess?.(data);

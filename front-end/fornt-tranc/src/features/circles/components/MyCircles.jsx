@@ -1,233 +1,116 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronRight, MessagesSquare, Search } from "lucide-react";
+import { Navigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket";
+import { circleApi } from "./CircleApi.jsx";
+import CircleChat from "./CircleChat.jsx";
+import CircleDirectory from "./CircleDirectory.jsx";
 
-import React, { useEffect, useState } from "react";
-import { useAuth } from "../../auth/hooks/useAuth";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-
-const TRUSTCIRCLE_API_BASE_URL =
-  import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
-  `http://${window.location.hostname}:8080`;
-
-function MyCircle({ circle, accessToken }) {
-  const [members, setMembers] = useState([]);
-  const [loadingMembers, setLoadingMembers] = useState(false);
-  const [membersError, setMembersError] = useState(null);
-  const [showMembers, setShowMembers] = useState(false);
-
-  async function handleViewMembers() {
-    // If already displayed, just hide the list
-    if (showMembers) {
-      setShowMembers(false);
-      return;
-    }
-
-    try {
-      setLoadingMembers(true);
-      setMembersError(null);
-
-      const response = await fetch(
-        `${TRUSTCIRCLE_API_BASE_URL}/trustcircle/${circle.id}/members`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      );
-
-      const result = await response.json();
-
-      // if (!response.ok || !result.success) {
-      //   throw new Error(result.message || "Failed to fetch members");
-      // }
-
-      console.log(`Members of circle ${circle.id}:`, result.data);
-
-      setMembers(result.data || []);
-      setShowMembers(true);
-
-    } catch (err) {
-      console.error("Error fetching members:", err);
-      setMembersError(err.message);
-    } finally {
-      setLoadingMembers(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col items-center justify-center">
-      <Card className="w-96 p-4 m-4">
-        <CardHeader>
-          <CardTitle>{circle.name}</CardTitle>
-
-          <CardDescription>
-            {circle.description || "No description available"}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <div className="space-y-3">
-
-            <p className="text-sm text-gray-500">
-              Circle ID: {circle.id}
-            </p>
-
-            <p className="text-sm text-gray-500">
-              Members: {members.length}
-            </p>
-
-            <button
-              onClick={handleViewMembers}
-              disabled={loadingMembers}
-              className="w-full bg-gray-700 hover:bg-gray-900 disabled:opacity-50 text-white font-bold py-2 px-4 rounded"
-            >
-              {loadingMembers
-                ? "Loading members..."
-                : showMembers
-                  ? "Hide Members"
-                  : "View Members"}
-            </button>
-
-            {membersError && (
-              <p className="text-sm text-red-500">
-                {membersError}
-              </p>
-            )}
-
-            {showMembers && (
-              <div className="border rounded-lg p-3 space-y-3">
-                <h3 className="font-semibold">
-                  Circle Members
-                </h3>
-
-                {members.length === 0 ? (
-                  <p className="text-sm text-gray-500">
-                    No members found.
-                  </p>
-                ) : (
-                  members.map((member) => (
-                    <div
-                      key={member.id}
-                      className="flex justify-between items-center border-b pb-2 last:border-0"
-                    >
-                      <div>
-                        <p className="font-medium">
-                          {member.user?.username || `User ${member.userId}`}
-                        </p>
-
-                        <p className="text-xs text-gray-500">
-                          ID: {member.userId}
-                        </p>
-                      </div>
-
-                      <span className="text-xs text-green-600 font-semibold">
-                        {member.status || "ACTIVE"}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-              >
-                Go to Circle
-              </button>
-
-              <button
-                className="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
-              >
-                DELETE Circle
-              </button>
-            </div>
-
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-export default function MyCircles() {
-  const { accessToken } = useAuth();
-
+export default function MyCircles({ directory = false }) {
+  const { accessToken, user } = useAuth();
+  const { lastEvent } = useWebSocketContext();
   const [circles, setCircles] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = Number(searchParams.get("circleId"));
+  const requestId = useRef(0);
 
-  useEffect(() => {
-    async function fetchMyCircles() {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await fetch(
-          `${TRUSTCIRCLE_API_BASE_URL}/trustcircle/circles`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
-          }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(result.message || "Failed to fetch circles");
-        }
-
-        console.log("My circles:", result);
-
-        setCircles(result.data || []);
-
-      } catch (err) {
-        console.error("Error fetching circles:", err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    if (accessToken) {
-      fetchMyCircles();
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    try {
+      const { data } = await circleApi("/circles", accessToken);
+      if (id === requestId.current) setCircles([...(data ?? [])].sort((a, b) => b.id - a.id));
+    } catch (error) {
+      if (id === requestId.current) toast.error(error.message);
+    } finally {
+      if (id === requestId.current) setLoading(false);
     }
   }, [accessToken]);
 
+  useEffect(() => {
+    if (accessToken) load();
+    return () => { requestId.current++; };
+  }, [accessToken, load]);
+
+  useEffect(() => {
+    if (accessToken && lastEvent?.type === "CIRCLE_DELETED") load();
+  }, [accessToken, lastEvent, load]);
+
+  const markChatStarted = useCallback((circleId) => {
+    setCircles((current) => current.map((circle) =>
+      circle.id === circleId && !circle._count?.messages
+        ? { ...circle, _count: { ...circle._count, messages: 1 } }
+        : circle
+    ));
+  }, []);
+
+  const selected = circles.find((circle) => circle.id === selectedId);
+  const filteredCircles = circles.filter((circle) =>
+    circle._count?.messages > 0 && circle.name.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  if (directory && selectedId) return <Navigate to={`/circles/chats?circleId=${selectedId}`} replace />;
+  if (loading) return <p className="p-4 text-muted-foreground">Loading circles…</p>;
+  if (directory) return <CircleDirectory circles={circles.filter((circle) => !circle.deletedAt)} userId={user?.id} />;
+  if (!circles.length) return <p className="p-8 text-center text-muted-foreground">Create or join a circle to start chatting.</p>;
+
   return (
-    <div className="p-4">
-      <h2 className="text-2xl font-bold mb-6">
-        My Circles
-      </h2>
-
-      {loading && <p>Loading circles...</p>}
-
-      {error && (
-        <p className="text-red-500">{error}</p>
-      )}
-
-      {!loading && !error && circles.length === 0 && (
-        <p className="text-gray-500">
-          You haven't joined any circles yet.
-        </p>
-      )}
-
-      {!loading && !error && circles.length > 0 && (
-        <div className="flex flex-wrap">
-          {circles.map((circle) => (
-            <MyCircle
+    <div className="flex min-h-0 w-full flex-1 overflow-hidden rounded-2xl bg-surface">
+      <aside className={`w-full shrink-0 flex-col md:flex md:w-64 lg:w-72 ${selected ? "hidden" : "flex"}`}>
+        <h1 className="flex items-center gap-2 px-5 py-5 text-sm font-semibold text-white">
+          <MessagesSquare size={17} className="text-primary" />
+          Chats
+        </h1>
+        <label className="relative mx-auto mb-3 w-[90%] shrink-0">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            aria-label="Search chats"
+            placeholder="Search chats"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="w-full rounded-xl bg-background py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          />
+        </label>
+        <nav aria-label="Circle chats" className="space-y-2 overflow-y-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {filteredCircles.length === 0 && <p className="px-5 py-3 text-sm text-muted-foreground">{query.trim() ? "No matching chats." : "No chats with messages yet."}</p>}
+          {filteredCircles.map((circle) => (
+            <button
+              type="button"
               key={circle.id}
-              circle={circle}
-              accessToken={accessToken}
-            />
+              onClick={() => setSearchParams({ circleId: String(circle.id) })}
+              aria-current={circle.id === selectedId ? "true" : undefined}
+              className={`mx-auto flex w-[90%] items-center gap-3 rounded-xl px-3 py-3 text-left ${circle.id === selectedId ? "bg-primary/15 text-foreground" : "bg-background text-foreground hover:bg-muted"}`}
+            >
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-sm font-semibold text-primary">
+                {circle.name.trim().slice(0, 2).toUpperCase()}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{circle.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{circle.deletedAt ? "Circle deleted" : `${circle.members?.length ?? 0} members`}</span>
+              </span>
+              <ChevronRight size={14} className="shrink-0 text-muted-foreground" />
+            </button>
           ))}
+        </nav>
+      </aside>
+      {selected ? (
+        <CircleChat
+          key={selected.id}
+          circle={selected}
+          userId={user?.id}
+          token={accessToken}
+          onBack={() => setSearchParams({})}
+          onCircleChanged={load}
+          onFirstMessage={markChatStarted}
+        />
+      ) : (
+        <div className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-background p-6 md:my-2 md:mr-2 text-center text-sm text-muted-foreground md:flex">
+          <MessagesSquare size={28} className="text-primary" aria-hidden="true" />
+          <p>Choose a chat, or open a circle from the Circles tab.</p>
         </div>
       )}
     </div>

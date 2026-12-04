@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, DateTime, JSON, Index
+from sqlalchemy import Column, Integer, String, DateTime, JSON, Index, Numeric
 from sqlalchemy.orm import declarative_base
 
 from app.models.base import base
@@ -17,7 +17,8 @@ class Circle(base):
     id = Column(Integer, primary_key=True)
     member_ids = Column(JSON, nullable=False)
     member_usernames = Column(JSON, nullable=False)
-    amount_minor = Column(Integer, nullable=False)
+    # The existing scheduler and Pool transfer API both use major units.
+    amount_minor = Column(Numeric(12, 2), nullable=False)
     cycle_time_days = Column(Integer, nullable=False)
     current_turn = Column(Integer, nullable=False, default=0)
     status = Column(String, nullable=False, default=CircleStatus.ACTIVE)
