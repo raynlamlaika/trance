@@ -25,7 +25,7 @@ services:
 
   auth-backend:
     build:
-      context: ./auth/auth-src
+      context: ./backend/auth/auth-src
       target: buildstage
     container_name: node_backend
     ports:
@@ -221,6 +221,60 @@ services:
       - pool_svc
     restart: on-failure
 
+
+  loan-db:
+    image: postgres:16-alpine
+    container_name: loan-db
+    environment:
+      POSTGRES_DB: loan
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: password
+    # ports:
+    #   - "${POSTGRES_HOST_PORT:-5434}:5432"
+    volumes:
+      - backend_loandata:/var/lib/postgresql/data
+    networks:
+      - MicroLend-network
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d loan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  loan-svc:
+    build:
+      context: ./backend/loan-svc
+      dockerfile: Dockerfile
+    container_name: loan-svc
+    restart: on-failure
+    command: sh -c "npm run prisma:migrate && npm start"
+    environment:
+      DATABASE_URL: postgresql://root:password@loan-db:5432/loan?schema=public
+      POOL_SVC_URL: http://pool_svc:8000
+      NOTIFY_BASE_URL: http://notif-api:3001
+    depends_on:
+      loan-db:
+        condition: service_healthy
+      auth-backend:
+        condition: service_started
+      trustcircle-backend:
+        condition: service_started
+      pool_svc:
+        condition: service_started
+      notif-api:
+        condition: service_started
+    env_file:
+      - ./backend/loan-svc/.env
+    # expose:
+    #   - "8003"
+    networks:
+      - MicroLend-network
+    # volumes:
+      # - ./backend/loan-svc:/usr/src/app
+      # - /usr/src/app/node_modules
+
   # ============================================
   # Frontend (Vite + React served by Nginx)
   # ============================================
@@ -243,6 +297,7 @@ services:
       - trustcircle-backend
       - pool_svc
       - tc_scheduler
+      - loan-svc
     networks:
       - MicroLend-network
     restart: on-failure
@@ -252,6 +307,7 @@ volumes:
   notif_db_data:
   trustcircle_pgdata:
   backend_pgdata:
+  backend_loandata:
 
 networks:
   MicroLend-network:

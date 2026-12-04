@@ -37,6 +37,7 @@ model TrustCircle {
   members CircleMember[]
   requests requestJoinCircle[]
   messages CircleMessage[]
+  cricleTruen  CtlTurns[]
 
   @@unique([creatorId, name])
 }
