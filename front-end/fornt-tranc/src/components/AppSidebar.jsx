@@ -6,10 +6,12 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { AUTH_API_BASE_URL } from "@/lib/api";
 
 const memberNavItems = [
   { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { name: "Wallet", path: "/wallet", icon: Wallet },
+  { name: "Friends", path: "/friends", icon: Users },
   { name: "Pool", path: "/pool", icon: PiggyBank },
   { name: "Loans", path: "/loans", icon: CreditCard },
   { name: "Analytics", path: "/analytics", icon: BarChart },
@@ -19,7 +21,7 @@ const memberNavItems = [
 
 const adminNavItems = [
   { name: "System Status", path: "/dashboard", icon: LayoutDashboard },
-  { name: "Review Queue", path: "/review", icon: ShieldAlert },
+  { name: "Manage Pool", path: "/adminpool/sammury", icon: ShieldAlert },
   { name: "Manage Users", path: "/admin/users", icon: Users },
   { name: "Loan Policies", path: "/admin/policies", icon: Settings },
   { name: "Demo Clock", path: "/admin/time", icon: Clock },
@@ -31,7 +33,7 @@ const adminNavItems = [
 export default function AppSidebar({ isOpen, setIsOpen }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { userRole, setUserRole } = useAuth();
+  const { userRole, accessToken, logoutLocal } = useAuth();
 
   const isVisitor = userRole === "visitor";
   const navItems = userRole === "admin" ? adminNavItems : memberNavItems;
@@ -46,11 +48,28 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
     setIsOpen(false);
   };
 
-  const handleLogout = () => {
-    setUserRole("visitor");
-    navigate("/");
-    toast.info("Logged out.");
-    setIsOpen(false);
+  const handleLogout = async () => {
+    try {
+      const response = await fetch(`${AUTH_API_BASE_URL}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout request failed");
+      }
+
+      logoutLocal();
+      navigate("/");
+      toast.info("Logged out.");
+    } catch {
+      toast.error("Logout failed. Please try again.");
+    } finally {
+      setIsOpen(false);
+    }
   };
 
   return (

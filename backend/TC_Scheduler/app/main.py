@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy import inspect, text
+from sqlalchemy.types import Integer
 
 from app.config import settings
 from app.logging_config import setup_logging
@@ -47,13 +49,18 @@ async def lifespan(app: FastAPI):
         scheduler.add_job(_run_due_job, CronTrigger(second="*/1", timezone="UTC"))
     else:
         scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
-    scheduler.start()
-
     base.metadata.create_all(bind=engine)
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as connection:
+            columns = inspect(connection).get_columns("circles")
+            amount = next(column for column in columns if column["name"] == "amount_minor")
+            if isinstance(amount["type"], Integer):
+                connection.execute(text("ALTER TABLE circles ALTER COLUMN amount_minor TYPE NUMERIC(12, 2)"))
     logger.info(
         "Trust Circle scheduler started (is_test=%s, cadence=%s)",
         is_test, "every second" if is_test else "daily at 00:00 UTC",
     )
+    scheduler.start()
 
     try:
         yield

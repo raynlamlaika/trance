@@ -4,10 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket";
 
 export default function Notification() {
-  // Grab the GLOBAL notifications array instead of making a local one
-  const { isConnected, notifications } = useWebSocketContext();
+  const { isConnected, notifications, markAllAsRead } = useWebSocketContext();
+  const unreadCount = notifications.filter((notification) => !notification.readAt).length;
   const [isOpen, setIsOpen] = useState(false);
-  // const [isChecked, setIt] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
@@ -34,17 +33,18 @@ export default function Notification() {
   return (
     <div className="relative inline-block" ref={dropdownRef}>
       <button 
+        aria-label="Notifications"
+        aria-expanded={isOpen}
         onClick={() => {
+          if (!isOpen) void markAllAsRead();
           setIsOpen(!isOpen);
-          // setIt(true);
-        }
-        } 
+        }}
         className="relative p-2 text-gray-400 hover:text-white transition-colors focus:outline-none"
       >
         <Bell size={24} />
-        {notifications.length > 0&& (
+        {unreadCount > 0 && (
           <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-            {notifications.length > 99 ? '99+' : notifications.length}
+            {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>

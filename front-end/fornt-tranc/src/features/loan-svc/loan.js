@@ -1,3 +1,5 @@
+const API_BASE_URL_LOANS = `${window.location.origin}/api/v1/loans`;
+
 function errorMessage(detail, status) {
   if (typeof detail === "string") {
     return detail;
@@ -31,11 +33,11 @@ async function request(path, token, { method = "GET", body } = {}) {
 }
 
 export function getEligibility(token) {
-  return request("/api/v1/loans/eligibility", token);
+  return request(`${API_BASE_URL_LOANS}/eligibility`, token);
 }
 
 export function applyForLoan(token, { amount, installments, purpose, idempotencyKey }) {
-  return request("/api/v1/loans/apply", token, {
+  return request(`${API_BASE_URL_LOANS}/apply`, token, {
     method: "POST",
     body: {
       amount: Number(amount),
@@ -47,15 +49,15 @@ export function applyForLoan(token, { amount, installments, purpose, idempotency
 }
 
 export function getLoans(token, skip = 0, limit = 10) {
-  return request(`/api/v1/loans?skip=${skip}&limit=${limit}`, token);
+  return request(`${API_BASE_URL_LOANS}?skip=${skip}&limit=${limit}`, token);
 }
 
 export function getLoan(token, loanId) {
-  return request(`/api/v1/loans/${loanId}`, token);
+  return request(`${API_BASE_URL_LOANS}/${loanId}`, token);
 }
 
 export function repayLoan(token, loanId, idempotencyKey) {
-  return request(`/api/v1/loans/${loanId}/repay`, token, {
+  return request(`${API_BASE_URL_LOANS}/${loanId}/repay`, token, {
     method: "POST",
     body: { idempotency_key: idempotencyKey },
   });

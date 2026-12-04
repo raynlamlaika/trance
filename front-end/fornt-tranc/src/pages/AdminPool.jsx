@@ -19,7 +19,7 @@ import { TokenForm } from "./Wallet"
 export default function AdminPool() {
   const { initTab } = useParams();
 
-  const [activeTab, setActiveTab] = useState(initTab || "summary");
+  const [activeTab, setActiveTab] = useState(initTab);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -123,7 +123,7 @@ export default function AdminPool() {
         </div>
       )}
 
-      {!loading && !error && activeTab === "summary" && (
+      {!loading && !error && activeTab === "sammury" && (
         <>
           <PoolSummary summary={summary} loading={false} error={null} />
 
