@@ -21,7 +21,7 @@ const memberNavItems = [
 
 const adminNavItems = [
   { name: "System Status", path: "/dashboard", icon: LayoutDashboard },
-  { name: "Review Queue", path: "/review", icon: ShieldAlert },
+  { name: "Manage Pool", path: "/adminpool/sammury", icon: ShieldAlert },
   { name: "Manage Users", path: "/admin/users", icon: Users },
   { name: "Loan Policies", path: "/admin/policies", icon: Settings },
   { name: "Demo Clock", path: "/admin/time", icon: Clock },

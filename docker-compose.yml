@@ -1,6 +1,6 @@
 services:
   auth-database:
-    build: ./auth/auth-database
+    build: ./backend/auth/auth-database
     image: auth-database:latest
     # ports:
     #   - "5432:5432"
@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     env_file:
-      - ./auth/.env
+      - ./backend/auth/.env
     networks:
       - MicroLend-network
     volumes:
@@ -31,7 +31,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
-      - ./auth/auth-src:/usr/src/app
+      - ./backend/auth/auth-src:/usr/src/app
       - /usr/src/app/node_modules
     working_dir: /usr/src/app
     # environment:
@@ -44,7 +44,7 @@ services:
     networks:
       - MicroLend-network
     env_file:
-      - ./auth/.env
+      - ./backend/auth/.env
     # depends_on:
     #   auth-database:
     #     condition: service_healthy
@@ -52,7 +52,7 @@ services:
   # 3. Notifications backend
   notif-api:
     build:
-      context: ./notification-svc
+      context: ./backend/notification-svc
       dockerfile: Dockerfile
     container_name: notification-svc
     restart: on-failure
@@ -63,23 +63,23 @@ services:
     depends_on:
       - notif-db
     env_file:
-      - ./notification-svc/.env
+      - ./backend/notification-svc/.env
     networks:
       - MicroLend-network
     volumes:
-      - ./notification-svc:/usr/src/app
+      - ./backend/notification-svc:/usr/src/app
       - /usr/src/app/node_modules
 
   # 4. Notifications PostgreSQL database
   notif-db:
     build:
-      context: ./notification-svc
+      context: ./backend/notification-svc
       dockerfile: Dockerfile.db
     container_name: notification-db
     networks:
       - MicroLend-network
     env_file:
-      - ./notification-svc/.env
+      - ./backend/notification-svc/.env
     environment:
       POSTGRES_USER: root
       POSTGRES_PASSWORD: password
@@ -91,13 +91,13 @@ services:
 
   trustcircle-backend:
     build:
-      context: ./TrustCircl/trustcircl-src
+      context: ./backend/TrustCircl/trustcircl-src
       target: buildstage
     container_name: trustcircle_backend
     # ports:
     #   - "8080:8080"
     volumes:
-      - ./TrustCircl/trustcircl-src:/usr/src/app
+      - ./backend/TrustCircl/trustcircl-src:/usr/src/app
       - /usr/src/app/node_modules
     working_dir: /usr/src/app
     command: sh -c "npm install && npm run prisma:generate && npm run db:deploy && npm run dev"
@@ -108,7 +108,7 @@ services:
     networks:
       - MicroLend-network
     env_file:
-      - ./TrustCircl/.env
+      - ./backend/TrustCircl/.env
     # depends_on:
     #   auth-database:
     #     condition: service_healthy
@@ -116,7 +116,7 @@ services:
     #     condition: service_healthy
 
   trustcircle-database:
-    build: ./TrustCircl/trustcircl-database
+    build: ./backend/TrustCircl/trustcircl-database
     image: trustcircle-database:latest
     # ports:
     #   - "5434:5432"
@@ -127,7 +127,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     env_file:
-      - ./TrustCircl/.env
+      - ./backend/TrustCircl/.env
     networks:
       - MicroLend-network
     volumes:

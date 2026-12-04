@@ -61,7 +61,7 @@ export default function App() {
                 <Route path="/loans" element={<Loans />} />
 
                 {/* Admin routes */}
-                <Route path="/adminpool" element={<AdminPool />} />
+                <Route path="/adminpool/:initTab" element={<AdminPool />} />
                 <Route path="/admin/users" element={placeholder("Manage Users Component")} />
                 <Route path="/admin/policies" element={placeholder("Loan Policies Component")} />
                 <Route path="/admin/time" element={placeholder("Demo Clock Component")} />
