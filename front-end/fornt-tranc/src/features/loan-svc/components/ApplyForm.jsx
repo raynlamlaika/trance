@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { applyForLoan } from "../loan";
+import { createIdem } from "@/lib/idem";
 
 const DEFAULT_INSTALLMENTS = [3, 6, 12];
 
@@ -15,7 +16,7 @@ export default function ApplyForm({ eligibility, onSuccess }) {
   const [purpose, setPurpose] = useState("");
   const [loading, setLoading] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() =>
-    crypto.randomUUID()
+    createIdem()
   );
 
   const options = eligibility?.installment_options ?? DEFAULT_INSTALLMENTS;
@@ -48,7 +49,7 @@ export default function ApplyForm({ eligibility, onSuccess }) {
 
       setAmount("");
       setPurpose("");
-      setIdempotencyKey(crypto.randomUUID());
+      setIdempotencyKey(createIdem());
       onSuccess?.();
     } catch (error) {
       if (error.message.startsWith("Duplicate idempotency key")) {
@@ -57,7 +58,7 @@ export default function ApplyForm({ eligibility, onSuccess }) {
         });
         setAmount("");
         setPurpose("");
-        setIdempotencyKey(crypto.randomUUID());
+        setIdempotencyKey(createIdem());
         onSuccess?.();
         return;
       }
