@@ -20,6 +20,7 @@ import CircleRequests from "./features/circles/components/CircleRequests";
 import MyCircles from "./features/circles/components/MyCircles";
 import About from "./features/circles/components/About";
 import Loans from "./features/loan-svc/Loans";
+import PublicProfilePage from "./pages/PublicProfilePage";
 
 const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
 
