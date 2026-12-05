@@ -139,7 +139,8 @@ export function getFriendsListRequested(userId) {
       requester: {
         select: {
           id: true,
-          username: true
+          username: true,
+          avatar_url: true
         }
       }
     }
@@ -164,13 +165,15 @@ export async function getFriendsList(userId) {
       requester: {
         select: {
           id: true,
-          username: true
+          username: true,
+          avatar_url: true
         }
       },
       addressee: {
         select: {
           id: true,
-          username: true
+          username: true,
+          avatar_url: true
         }
       }
     }

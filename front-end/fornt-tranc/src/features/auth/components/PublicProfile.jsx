@@ -279,7 +279,7 @@ export default function PublicProfile() {
       <div className="flex flex-col items-center justify-center gap-4 rounded-lg p-6">
         <Avatar className="h-40 w-40 items-center justify-center">
           <AvatarImage
-            src={profile.avatar || undefined}
+            src={profile.avatar_url || undefined}
             alt={`${profile.username}'s profile picture`}
           />
           <AvatarFallback className="text-4xl">

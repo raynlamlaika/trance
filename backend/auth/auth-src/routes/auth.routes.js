@@ -6,6 +6,8 @@ import { functionimplemetation } from '../services/auth.service.js';
 import { forgotPassword } from '../controllers/auth.controller.js';
 import { getPublicProfile, searchUsers } from '../services/auth.service.public.js';
 import passport from '../lib/passport.js';
+import { uploadAvatar } from '../middleware/avatarUpload.js';
+import { removeAvatar, setAvatar } from '../controllers/avatar.controller.js';
 
 const authRoutes = Router();
 
@@ -47,6 +49,9 @@ authRoutes.post('/password/forgot',middelewareFP, forgotPassword); // Implement 
 // requiest for handging rolem
 
 // authRoutes.post('/save-logs', saveLoges); // Implement middlewareFunction to handle the request
+
+authRoutes.post('/users/me/avatar', authenticate, uploadAvatar, setAvatar);
+authRoutes.delete('/users/me/avatar', authenticate, removeAvatar);
 
 //oauth routes
 authRoutes.get(

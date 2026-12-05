@@ -297,7 +297,20 @@ export function Friends() {
                                                 }}
                                                 className="w-full px-3 py-2 text-left text-sm text-white hover:bg-background"
                                             >
-                                                {user.username}
+                                                <span className="flex items-center gap-2">
+                                                    {user.avatar_url ? (
+                                                        <img
+                                                            src={user.avatar_url}
+                                                            alt=""
+                                                            className="h-7 w-7 rounded-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-xs text-primary">
+                                                            {(user.username || "U").slice(0, 2).toUpperCase()}
+                                                        </span>
+                                                    )}
+                                                    {user.username}
+                                                </span>
                                             </button>
                                         </li>
                                     ))
@@ -436,9 +449,17 @@ export function Friends() {
                                             }
                                             className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition hover:border-primary hover:bg-background"
                                         >
-                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-                                                <UserRound size={21} />
-                                            </div>
+                                            {friend.avatar_url ? (
+                                                <img
+                                                    src={friend.avatar_url}
+                                                    alt=""
+                                                    className="h-11 w-11 shrink-0 rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+                                                    <UserRound size={21} />
+                                                </div>
+                                            )}
 
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate font-medium text-white">
