@@ -28,3 +28,35 @@ export async function getPublicProfile(req, res) {
     res.status(500).json({ error: 'Internal server error' });
   }
 }
+
+export async function searchUsers(req, res) {
+  const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+
+  if (query.length < 2) {
+    return res.json([]);
+  }
+
+  try {
+    const users = await prisma.users.findMany({
+      where: {
+        username: {
+          startsWith: query,
+          mode: 'insensitive'
+        }
+      },
+      select: {
+        id: true,
+        username: true
+      },
+      orderBy: {
+        username: 'asc'
+      },
+      take: 6
+    });
+
+    return res.json(users);
+  } catch (error) {
+    console.error('Error searching users:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}

@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate, middelewareFP  } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, getFriendsListRequested, getFriendsList, getFriendStatus} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
 import { forgotPassword } from '../controllers/auth.controller.js';
-import { getPublicProfile} from '../services/auth.service.public.js';
+import { getPublicProfile, searchUsers } from '../services/auth.service.public.js';
 import passport from '../lib/passport.js';
 
 const authRoutes = Router();
@@ -37,6 +37,7 @@ authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe
 authRoutes.delete('/users/me', authenticate, deleteMe);
 
 
+authRoutes.get('/users/search', searchUsers);
 authRoutes.get('/users/:username', getPublicProfile); // Add this line to handle fetching public profile by username
 
 // forget password routes send link to email and reset password with token
@@ -70,6 +71,7 @@ authRoutes.get(
 
 
 
+authRoutes.put('/user/role', changeUserRole); // Add this line to handle Google OAuth callback
 
 // // friend system routes
 authRoutes.get('/friends/listrequested', authenticate, getFriendsListRequested);
