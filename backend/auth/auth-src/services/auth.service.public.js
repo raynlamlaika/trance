@@ -14,7 +14,8 @@ export async function getPublicProfile(req, res) {
         username: true,
         email: true,
         bio: true,
-        next_surf: true
+        next_surf: true,
+        avatar_url: true
       }
     });
 
@@ -46,7 +47,8 @@ export async function searchUsers(req, res) {
       },
       select: {
         id: true,
-        username: true
+        username: true,
+        avatar_url: true
       },
       orderBy: {
         username: 'asc'

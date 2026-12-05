@@ -128,20 +128,84 @@ export function ProfileInformationForm({ setOpen }) {
 }
 
 export function PutInformation({ info, setInfo }) {
-    
-    const handleImageChange = (event) => {
-    const file = event.target.files?.[0];
+  const { auth, setAuth, setAccessToken } = useAuth();
+  const fileInputRef = useRef(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
-    if (file) {
-      console.log("Selected image:", file);
-      // Update the profile image here.
+  const handleImageChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error("Choose a JPG, PNG, or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Avatar images must be 2 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("avatar", file);
+    setIsUploadingAvatar(true);
+
+    try {
+      const upload = (token) => fetch(`${AUTH_API_BASE_URL}/auth/users/me/avatar`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: "include",
+        body: formData,
+      });
+
+      let token = auth?.accessToken;
+      let response = token ? await upload(token) : null;
+
+      if (!response || response.status === 401) {
+        const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (!refreshResponse.ok) {
+          throw new Error("Your session has expired. Please log in again.");
+        }
+
+        const refreshData = await refreshResponse.json();
+        token = refreshData.accessToken;
+        setAccessToken(token);
+        response = await upload(token);
+      }
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        throw new Error(errorBody?.message || "Failed to upload profile picture.");
+      }
+
+      const updatedUser = await response.json();
+      setAuth((previous) => ({
+        ...previous,
+        user: { ...(previous?.user ?? {}), ...updatedUser },
+      }));
+      toast.success("Profile picture updated.");
+    } catch (error) {
+      toast.error(error.message || "Failed to upload profile picture.");
+    } finally {
+      setIsUploadingAvatar(false);
+      event.target.value = "";
     }
   };
-  const fileInputRef = useRef(null);
+
   const handleClick = () => {
     fileInputRef.current?.click();
   };
-
+  const initials = (info.username || "U")
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <Card className="w-full h-full border-none text-lg">
@@ -155,6 +219,7 @@ export function PutInformation({ info, setInfo }) {
               accept="image/*"
               className="hidden"
               onChange={handleImageChange}
+              disabled={isUploadingAvatar}
             />
             <button
               type="button"
@@ -163,8 +228,11 @@ export function PutInformation({ info, setInfo }) {
               aria-label="Change profile picture"
             >
               <Avatar className="m-1 h-20 w-20 p-0 sm:h-24 sm:w-24 lg:h-40 lg:w-40">
-                <AvatarImage src="rrr" alt="Profile picture" />
-                <AvatarFallback className="text-3xl">RL</AvatarFallback>
+                <AvatarImage
+                  src={auth?.user?.avatar_url || undefined}
+                  alt={`${info.username || "User"}'s profile picture`}
+                />
+                <AvatarFallback className="text-3xl">{initials}</AvatarFallback>
               </Avatar>
             </button>
           </div>

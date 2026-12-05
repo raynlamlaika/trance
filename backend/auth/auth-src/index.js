@@ -3,6 +3,7 @@ import authRoutes from './routes/auth.routes.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'node:path';
 
 dotenv.config();
 
@@ -25,6 +26,7 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept']
 }));
 
+app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 app.use('/auth', authRoutes);
 
 
