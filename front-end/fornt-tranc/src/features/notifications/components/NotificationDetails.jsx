@@ -56,7 +56,9 @@ export default function NotificationDetails() {
                     <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${notif.readAt ? 'bg-transparent' : 'bg-primary'}`} />
                     <div>
                       <h3 className="text-white font-medium">{notif.title}</h3>
-                      <p className="text-gray-400 text-sm mt-1">{notif.body}</p>
+                      <p className="text-gray-400 text-sm mt-1">
+                        {notif.messageCount > 1 ? `${notif.messageCount} messages. ${notif.body}` : notif.body}
+                      </p>
                       <span className="text-xs text-gray-500 mt-2 block">
                         {notif.createdAt ? new Date(notif.createdAt).toLocaleString() : 'Just now'}
                       </span>
