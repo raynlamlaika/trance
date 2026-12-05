@@ -31,6 +31,19 @@ export default async function socketRoutes(fastify, options) {
           req.log.warn({ err: error, userId }, 'Could not record WebSocket session');
           return null;
         });
+
+      let awaitingPong = false;
+      connection.on('pong', () => { awaitingPong = false; });
+      const heartbeat = setInterval(() => {
+        if (connection.readyState !== connection.OPEN) return;
+        if (awaitingPong) {
+          connection.terminate();
+          return;
+        }
+        awaitingPong = true;
+        connection.ping();
+      }, 30000);
+      heartbeat.unref();
       
       connection.on('message', (message) => {
         try {
@@ -43,6 +56,7 @@ export default async function socketRoutes(fastify, options) {
       });
       
       connection.on('close', async () => {
+        clearInterval(heartbeat);
         // --- FIX 2: Only remove this specific tab. ---
         const userSockets = activeSockets.get(userId);
         if (userSockets) {
