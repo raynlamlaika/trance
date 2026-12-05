@@ -8,6 +8,48 @@ servers:
     description: Local Development Server
 
 paths:
+  /api/internal/presence:
+    post:
+      summary: Get online status for a batch of users
+      description: |
+        Auth calls this endpoint with the IDs from the signed-in user's friend list.
+        In Docker Compose, use http://notif-api:3001/api/internal/presence.
+        Send the shared NOTIFICATION_PRESENCE_KEY as an Authorization bearer token.
+        A user is online when at least one notification WebSocket is open.
+      security:
+        - presenceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userIds]
+              properties:
+                userIds:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: integer
+                    minimum: 1
+                    maximum: 2147483647
+            example:
+              userIds: [12, 34]
+      responses:
+        '200':
+          description: One status per distinct ID in request order.
+          content:
+            application/json:
+              example:
+                users:
+                  - { userId: 12, online: true }
+                  - { userId: 34, online: false }
+        '400':
+          description: Invalid user ID list.
+        '401':
+          description: Missing or invalid service key.
+        '503':
+          description: Presence key is unconfigured.
   # ==========================================
   # INTERNAL APIS (Service-to-Service)
   # ==========================================
@@ -132,6 +174,10 @@ paths:
 
 components:
   securitySchemes:
+    presenceKey:
+      type: http
+      scheme: bearer
+      description: Shared service key configured as NOTIFICATION_PRESENCE_KEY.
     bearerAuth:
       type: http
       scheme: bearer
