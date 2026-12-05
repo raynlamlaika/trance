@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, useRef } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
-export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhost:3001";
+export const NOTIF_API_URL = `${window.location.origin}/m5`
+// export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhost:3001";
 
 const WebSocketContext = createContext(null);
 
