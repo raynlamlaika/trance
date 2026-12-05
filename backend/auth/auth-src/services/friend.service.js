@@ -146,8 +146,8 @@ export function getFriendsListRequested(userId) {
   });
 }
 
-export function getFriendsList(userId) {
-  return prisma.friendships.findMany({
+export async function getFriendsList(userId) {
+  const friendships = await prisma.friendships.findMany({
     where: {
       OR: [
         { requester_id: userId, status: 'ACCEPTED' },
@@ -175,6 +175,10 @@ export function getFriendsList(userId) {
       }
     }
   });
+
+  return friendships.map((friendship) =>
+    friendship.requester_id === userId ? friendship.addressee : friendship.requester
+  );
 }
 
 export function getFriendStatus(userId, friendId) {
