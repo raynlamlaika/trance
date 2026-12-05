@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AUTH_API_BASE_URL } from "@/lib/api"
 
 export default function ForgetPassD() {
   const [state, setState] = useState({ email: "" });
@@ -15,7 +16,7 @@ export default function ForgetPassD() {
     e.preventDefault();
 
     try {
-      const response = await fetch("http://localhost:3000/auth/password/forgot", {
+      const response = await fetch(`${AUTH_API_BASE_URL}/auth/password/forgot`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
