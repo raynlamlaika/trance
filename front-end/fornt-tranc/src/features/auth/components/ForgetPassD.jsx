@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AUTH_API_BASE_URL } from "@/lib/api"
 
 export default function ForgetPassD() {
   const [state, setState] = useState({ email: "" });
