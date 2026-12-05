@@ -15,6 +15,9 @@ class Circle(base):
     __tablename__ = "circles"
 
     id = Column(Integer, primary_key=True)
+    circle_name = Column(String(255), nullable=True)
+    # Ordered roster used by the turn rotation. Membership lookups for the
+    # user-facing API go through the ``circle_members`` index instead.
     member_ids = Column(JSON, nullable=False)
     member_usernames = Column(JSON, nullable=False)
     # The existing scheduler and Pool transfer API both use major units.
