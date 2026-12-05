@@ -70,4 +70,5 @@ def get_pool_balance(db: Session =  Depends(get_db)):
 def get_member_balance(user_id: int, db: Session = Depends(get_db)):
     member = svc_get_member_balance(db, user_id)
 
-    return {"total_contributions": member.contribution_active / 100}
+    print({"total_contributions": member.contribution_active / 100, "member_since" :  member.member_since })
+    return {"total_contributions": member.contribution_active / 100, "member_since" : member.member_since }
