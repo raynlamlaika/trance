@@ -1,18 +1,13 @@
 from datetime import datetime
 from decimal import Decimal
 from pydantic import BaseModel, Field, field_serializer
-from typing import Literal, Optional
-
-
-class CircleStartData(BaseModel):
-    members: list[str]
-    turn: Literal[1]
+from typing import Optional
 
 
 class CircleCreateRequest(BaseModel):
     circle_id: int
     name: str
-    data: CircleStartData | list[dict]
+    data: list[dict]
     cycle_time: int = Field(..., ge=1, description="Days between turns")
     amount: Decimal = Field(..., ge=1, max_digits=12, decimal_places=2)
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
