@@ -98,7 +98,7 @@ export async function getMember(userId) {
 }
 
 export async function getPoolBalance() {
-    const { response, data } = await request("GET", "/api/v1/pool");
+    const { response, data } = await request("GET", "/internal/v1/pool");
 
     if (!response.ok) {
         throw new HttpError(502, `Pool service balance lookup failed: ${detailOf(data)}`);

@@ -23,6 +23,8 @@ export default function ApplyForm({ eligibility, onSuccess }) {
   const eligible = eligibility?.eligible === true;
   const disabled = loading || !eligible;
 
+  console.log("toototootottokk loan", accessToken);
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (disabled) return;
