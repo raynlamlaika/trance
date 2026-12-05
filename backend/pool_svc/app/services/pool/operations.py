@@ -46,6 +46,8 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
 
         if wallet.contribution_active == 0:
             new_contribution = True
+            if not wallet.member_since:
+                wallet.member_since =  datetime.utcnow()
         else:
             new_contribution = False
         if wallet.balance_minor < amount:
@@ -84,8 +86,11 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
 
         result = ContributionOut.model_validate(c)
 
+    # print(f"00000000 if it t55555555555 {new_contribution}")
     if new_contribution == True:
+        # print(f"11111111 {wallet.member_since}")
         try:
+
             send_add_contribution_role(user_id)
         except Exception:
             logger.exception("Failed to send first contribution notification")

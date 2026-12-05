@@ -28,8 +28,8 @@ services:
       context: ./backend/auth/auth-src
       target: buildstage
     container_name: node_backend
-    ports:
-      - "127.0.0.1:3000:3000"
+    # ports:
+    #   - "127.0.0.1:3000:3000"
     volumes:
       - ./backend/auth/auth-src:/usr/src/app
       - /usr/src/app/node_modules
@@ -56,8 +56,8 @@ services:
       dockerfile: Dockerfile
     container_name: notification-svc
     restart: on-failure
-    ports:
-      - "127.0.0.1:3001:3001"
+    # ports:
+    #   - "127.0.0.1:3001:3001"
     environment:
       DATABASE_URL: postgresql://root:password@notif-db:5432/microlend_notifications?schema=public
     depends_on:
@@ -229,8 +229,7 @@ services:
       POSTGRES_DB: loan
       POSTGRES_USER: root
       POSTGRES_PASSWORD: password
-    # ports:
-    #   - "${POSTGRES_HOST_PORT:-5434}:5432"
+
     volumes:
       - backend_loandata:/var/lib/postgresql/data
     networks:
@@ -266,7 +265,7 @@ services:
       notif-api:
         condition: service_started
     env_file:
-      - ./backend/loan-svc/.env
+      - ./backend/loan-svc/.env.example
     # expose:
     #   - "8003"
     networks:
