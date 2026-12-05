@@ -80,6 +80,20 @@ def test_rejects_non_numeric_user_id(client: TestClient):
     assert response.status_code == 422
 
 
+def test_rejects_legacy_members_payload(client: TestClient):
+    response = client.post(
+        "/internal/v1/circles",
+        json={
+            "circle_id": 901,
+            "name": "Legacy",
+            "data": {"members": ["user_1", "user_2"], "turn": 1},
+            "cycle_time": 30,
+            "amount": 100,
+        },
+    )
+    assert response.status_code == 422
+
+
 def test_list_circles(client: TestClient):
     _create(client, 2, members=2, cycle_time=7, amount=50)
     response = client.get("/internal/v1/circles")

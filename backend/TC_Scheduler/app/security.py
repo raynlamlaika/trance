@@ -6,9 +6,12 @@ needs: the authenticated user's id, username and role.
 """
 
 import jwt
-from fastapi import Header, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import settings
+
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -19,20 +22,20 @@ def _unauthorized(detail: str) -> HTTPException:
     )
 
 
-def get_current_user(authorization: str | None = Header(default=None)) -> dict:
-    """FastAPI dependency that resolves the caller from a Bearer access token."""
+def get_current_user(
+    cookie_token: str | None = Cookie(default=None, alias="accessToken"),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict:
+    """Resolve the caller from the accessToken cookie or a Bearer header."""
     if not settings.JWT_SECRET:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="JWT_SECRET is not configured",
         )
 
-    if not authorization or not authorization.startswith("Bearer "):
-        raise _unauthorized("Missing bearer token")
-
-    token = authorization[len("Bearer ") :].strip()
+    token = cookie_token or (credentials.credentials if credentials else None)
     if not token:
-        raise _unauthorized("Missing bearer token")
+        raise _unauthorized("Missing token")
 
     try:
         payload = jwt.decode(

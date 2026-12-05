@@ -53,6 +53,22 @@ def test_rejects_refresh_token(client: TestClient):
     assert response.status_code == 401
 
 
+def test_accepts_access_token_cookie(client: TestClient):
+    _create_circle(client, 601, [1, 2])
+    client.cookies.set("accessToken", _token(1))
+
+    response = client.get("/api/v1/circles/me")
+
+    assert response.status_code == 200
+    assert 601 in [circle["id"] for circle in response.json()]
+
+
+def test_rejects_refresh_token_cookie(client: TestClient):
+    client.cookies.set("accessToken", _token(1, "refresh"))
+
+    assert client.get("/api/v1/circles/me").status_code == 401
+
+
 def test_lists_only_circles_the_user_belongs_to(client: TestClient):
     _create_circle(client, 101, [1, 2, 3])
     _create_circle(client, 102, [4, 5])
