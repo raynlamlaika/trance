@@ -41,18 +41,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.middleware("http")
-async def log_body(request: Request, call_next):
-    for name, value in request.headers.items():
-        print(f"{name}: {value}")
-    body = await request.body()
-    print(f"REQUEST {request.method} {request.url.path} BODY:", body)
-    # re-create request with body so downstream can read it
-    async def receive():
-        return {"type": "http.request", "body": body}
-    request._receive = receive
-    response = await call_next(request)
-    return response
+# @app.middleware("http")
+# async def log_body(request: Request, call_next):
+#     for name, value in request.headers.items():
+#         print(f"{name}: {value}")
+#     body = await request.body()
+#     print(f"REQUEST {request.method} {request.url.path} BODY:", body)
+#     # re-create request with body so downstream can read it
+#     async def receive():
+#         return {"type": "http.request", "body": body}
+#     request._receive = receive
+#     response = await call_next(request)
+#     return response
 
 app.include_router(auth.router) # , include_in_schema=False
 
