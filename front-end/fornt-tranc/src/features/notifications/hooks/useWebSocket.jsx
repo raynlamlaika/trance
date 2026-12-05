@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState, useRef } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useRef } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { groupNotifications } from "../groupNotifications";
 
 export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhost:3001";
 
@@ -19,6 +20,7 @@ export function WebSocketProvider({ children }) {
   
   const [lastEvent, setLastEvent] = useState(null);
   const [notifications, setNotifications] = useState([]);
+  const groupedNotifications = useMemo(() => groupNotifications(notifications), [notifications]);
   
   const reconnectTimeoutRef = useRef(null);
   const pingIntervalRef = useRef(null);
@@ -191,7 +193,7 @@ export function WebSocketProvider({ children }) {
     socket,
     isConnected,
     lastEvent,
-    notifications,
+    notifications: groupedNotifications,
     markAllAsRead
   };
 
