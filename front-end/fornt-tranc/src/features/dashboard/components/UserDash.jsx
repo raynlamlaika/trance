@@ -132,7 +132,7 @@ export default function UserDash() {
 
       {/* Row 1: Summary cards  g ballance + pool sammurt +  BalanceDonut*/}
       <div className="grid lg:justify-items sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card className="flex flex-col h-full ">
+        <Card className="flex flex-col h-full">
           <CardHeader>
             <CardTitle className="text-xs text-gray-400 uppercase tracking-wider">
               Pool Available Cash
