@@ -35,6 +35,7 @@ model users {
   phone                    String?
   bio                      String?
   next_surf                String?
+  avatar_url               String?
   role                     String                     @default("user")
   email_verified           Boolean                    @default(false)
   created_at               DateTime                   @default(now())

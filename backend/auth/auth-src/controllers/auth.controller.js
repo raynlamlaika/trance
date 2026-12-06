@@ -1,5 +1,6 @@
 import * as authService from '../services/auth.service.js';
 import * as FriendService from '../services/friend.service.js';
+import { getUsersPresence, notifyUser } from '../services/notification.service.js';
 import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 
@@ -78,6 +79,18 @@ export async function login(req, res, next) {
         res.status(400).json({ message: err.message });
     }
 }
+
+
+export async function changeUserRole(req, res, next) {
+    try {
+        const { userId, newRole } = req.body;
+        const result = await authService.changeUserRole(userId, newRole);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
 
 export async function logout(req, res, next) {
     try {
@@ -226,7 +239,17 @@ export async function forgotPassword(req, res) {
 
 export async function sendFriendRequest(req, res) {
     try {
+        const existingStatus = await FriendService.getFriendStatus(req.user.id, req.body.friendId);
         const result = await FriendService.sendFriendRequest(req.user.id, req.body.friendId);
+        if (existingStatus?.status !== 'PENDING') {
+            notifyUser(req.body.friendId, {
+                type: 'FRIEND_REQUEST',
+                title: 'New friend request',
+                body: 'You have received a friend request.',
+                link: '/friends',
+                senderId: req.user.id
+            }).catch((error) => console.warn('Could not send friend request notification:', error.message));
+        }
         return res.status(200).json(result);
     } catch (err) {
         return res.status(err.statusCode || 400).json({ message: err.message });
@@ -237,6 +260,13 @@ export async function sendFriendRequest(req, res) {
 export async function acceptFriendRequest(req, res) {
     try {
         const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);
+        notifyUser(result.requester_id, {
+            type: 'FRIEND_REQUEST_ACCEPTED',
+            title: 'Friend request accepted',
+            body: 'Your friend request has been accepted.',
+            link: '/friends',
+            senderId: req.user.id
+        }).catch((error) => console.warn('Could not send friend acceptance notification:', error.message));
         return res.status(200).json(result);
     } catch (err) {
         return res.status(400).json({ message: err.message });
@@ -252,6 +282,20 @@ export async function rejectFriendRequest(req, res) {
     }
 }
 
+export async function removeFriend(req, res) {
+    const friendId = Number(req.params.friendId);
+    if (!Number.isInteger(friendId) || friendId <= 0) {
+        return res.status(400).json({ message: 'A valid friend ID is required' });
+    }
+
+    try {
+        const result = await FriendService.removeFriend(req.user.id, friendId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(err.statusCode || 400).json({ message: err.message });
+    }
+}
+
 export async function getFriendsListRequested(req, res) {
     try {
         const result = await FriendService.getFriendsListRequested(req.user.id);
@@ -264,7 +308,12 @@ export async function getFriendsListRequested(req, res) {
 export async function getFriendsList(req, res) {
     try {
         const result = await FriendService.getFriendsList(req.user.id);
-        return res.status(200).json(result);
+        const presence = await getUsersPresence(result.map((friend) => friend.id));
+        res.set('Cache-Control', 'no-store');
+        return res.status(200).json(result.map((friend) => ({
+            ...friend,
+            online: presence.get(friend.id) === true
+        })));
     } catch (err) {
         return res.status(400).json({ message: err.message });
     }

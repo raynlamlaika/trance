@@ -10,6 +10,9 @@ export function Friends() {
     const [username, setUsername] = useState("");
     const [friendRequests, setFriendRequests] = useState([]);
     const [list, setList] = useState([]);
+    const [userSuggestions, setUserSuggestions] = useState([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [suggestionsLoading, setSuggestionsLoading] = useState(false);
 
     const [requestsLoading, setRequestsLoading] = useState(true);
     const [friendsLoading, setFriendsLoading] = useState(true);
@@ -22,6 +25,51 @@ export function Friends() {
 
     const navigate = useNavigate();
     const { accessToken } = useAuth();
+
+    useEffect(() => {
+        const query = username.trim();
+
+        if (query.length < 2 || !accessToken) {
+            setUserSuggestions([]);
+            setSuggestionsLoading(false);
+            return;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(async () => {
+            setSuggestionsLoading(true);
+
+            try {
+                const response = await fetch(
+                    `${AUTH_API_BASE_URL}/auth/users/search?q=${encodeURIComponent(query)}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${accessToken}`,
+                        },
+                        credentials: "include",
+                        signal: controller.signal,
+                    }
+                );
+
+                const data = await response.json().catch(() => null);
+
+                if (!response.ok || !Array.isArray(data)) {
+                    throw new Error("Failed to search users.");
+                }
+
+                setUserSuggestions(data);
+            } catch (error) {
+                if (error.name !== "AbortError") setUserSuggestions([]);
+            } finally {
+                if (!controller.signal.aborted) setSuggestionsLoading(false);
+            }
+        }, 250);
+
+        return () => {
+            clearTimeout(timeoutId);
+            controller.abort();
+        };
+    }, [username, accessToken]);
 
     // Load friend requests
     useEffect(() => {
@@ -45,6 +93,7 @@ export function Friends() {
                         headers: {
                             Authorization: `Bearer ${accessToken}`,
                         },
+                        cache: "no-store",
                         credentials: "include",
                     }
                 );
@@ -79,17 +128,24 @@ export function Friends() {
     // Load accepted friends
     useEffect(() => {
         let cancelled = false;
+        let requestInFlight = false;
 
-        async function loadFriends() {
+        async function loadFriends(initialLoad = false) {
+            if (requestInFlight) return;
+            requestInFlight = true;
+
             if (!accessToken) {
                 setList([]);
                 setFriendsError("Sign in to view your friends.");
                 setFriendsLoading(false);
+                requestInFlight = false;
                 return;
             }
 
-            setFriendsLoading(true);
-            setFriendsError(null);
+            if (initialLoad) {
+                setFriendsLoading(true);
+                setFriendsError(null);
+            }
 
             try {
                 const response = await fetch(
@@ -98,6 +154,7 @@ export function Friends() {
                         headers: {
                             Authorization: `Bearer ${accessToken}`,
                         },
+                        cache: "no-store",
                         credentials: "include",
                     }
                 );
@@ -112,20 +169,26 @@ export function Friends() {
                     throw new Error("Invalid friends list.");
                 }
 
-                if (!cancelled) setList(data);
-            } catch (error) {
                 if (!cancelled) {
+                    setList(data);
+                    setFriendsError(null);
+                }
+            } catch (error) {
+                if (!cancelled && initialLoad) {
                     setFriendsError(error.message || "Failed to load friends.");
                 }
             } finally {
-                if (!cancelled) setFriendsLoading(false);
+                requestInFlight = false;
+                if (!cancelled && initialLoad) setFriendsLoading(false);
             }
         }
 
-        loadFriends();
+        loadFriends(true);
+        const pollTimer = setInterval(() => loadFriends(), 5000);
 
         return () => {
             cancelled = true;
+            clearInterval(pollTimer);
         };
     }, [accessToken]);
 
@@ -134,11 +197,6 @@ export function Friends() {
 
         const query = username.trim();
         if (!query) return;
-
-        if (query.toLowerCase() === "friends") {
-            navigate("/friends");
-            return;
-        }
 
         navigate(`/users/${encodeURIComponent(query)}`);
     };
@@ -214,18 +272,69 @@ export function Friends() {
                 </header>
 
                 {/* Search */}
-                <form onSubmit={handleSearch} role="search" className="mb-8 flex gap-2">
-                    <Input
-                        type="search"
-                        value={username}
-                        onChange={(event) => setUsername(event.target.value)}
-                        placeholder="Search username or type friends"
-                        aria-label="Search usernames or open the Friends page"
-                        autoComplete="off"
-                        required
-                        minLength={3}
-                        className="h-10 border-border bg-surface text-white"
-                    />
+                <form onSubmit={handleSearch} role="search" className="relative mb-8 flex gap-2">
+                    <div className="relative min-w-0 flex-1">
+                        <Input
+                            type="search"
+                            value={username}
+                            onChange={(event) => {
+                                setUsername(event.target.value);
+                                setShowSuggestions(true);
+                            }}
+                            onFocus={() => setShowSuggestions(true)}
+                            placeholder="Search username"
+                            aria-label="Search usernames"
+                            aria-controls="user-search-suggestions"
+                            aria-expanded={showSuggestions && username.trim().length >= 2}
+                            autoComplete="off"
+                            required
+                            minLength={2}
+                            className="h-10 border-border bg-surface text-white"
+                        />
+
+                        {showSuggestions && username.trim().length >= 2 && (
+                            <ul
+                                id="user-search-suggestions"
+                                className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-md border border-border bg-surface shadow-lg"
+                            >
+                                {suggestionsLoading ? (
+                                    <li className="px-3 py-2 text-sm text-gray-400">Searching...</li>
+                                ) : userSuggestions.length > 0 ? (
+                                    userSuggestions.map((user) => (
+                                        <li key={user.id}>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setUsername(user.username);
+                                                    setUserSuggestions([]);
+                                                    setShowSuggestions(false);
+                                                    navigate(`/users/${encodeURIComponent(user.username)}`);
+                                                }}
+                                                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-background"
+                                            >
+                                                <span className="flex items-center gap-2">
+                                                    {user.avatar_url ? (
+                                                        <img
+                                                            src={user.avatar_url}
+                                                            alt=""
+                                                            className="h-7 w-7 rounded-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-xs text-primary">
+                                                            {(user.username || "U").slice(0, 2).toUpperCase()}
+                                                        </span>
+                                                    )}
+                                                    {user.username}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))
+                                ) : (
+                                    <li className="px-3 py-2 text-sm text-gray-400">No users found.</li>
+                                )}
+                            </ul>
+                        )}
+                    </div>
 
                     <button
                         type="submit"
@@ -236,95 +345,8 @@ export function Friends() {
                     </button>
                 </form>
 
-                {/* My Friends */}
-                <section aria-labelledby="my-friends-heading" className="mb-10">
-                    <div className="mb-4 flex items-center justify-between">
-                        <div>
-                            <h2 id="my-friends-heading" className="text-lg font-medium">
-                                My Friends
-                            </h2>
-                            <p className="mt-1 text-sm text-gray-400">
-                                {list.length} friend(s)
-                            </p>
-                        </div>
-                    </div>
-
-                    {friendsLoading && (
-                        <p className="text-sm text-gray-400">Loading friends...</p>
-                    )}
-
-                    {friendsError && (
-                        <p role="alert" className="text-sm text-red-400">
-                            {friendsError}
-                        </p>
-                    )}
-
-                    {!friendsLoading && !friendsError && list.length === 0 && (
-                        <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center">
-                            <Users size={32} className="mb-3 text-gray-400" />
-                            <p className="font-medium">No friends yet</p>
-                            <p className="mt-1 text-sm text-gray-400">
-                                Search for people and start connecting.
-                            </p>
-                        </div>
-                    )}
-
-                    {!friendsLoading && !friendsError && list.length > 0 && (
-                        <>
-                            <ul className="space-y-3">
-                                {visibleFriends.map((friend) => (
-                                    <li key={friend.id}>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                navigate(`/users/${encodeURIComponent(friend.username)}`)
-                                            }
-                                            className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition hover:border-primary hover:bg-background"
-                                        >
-                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-                                                <UserRound size={21} />
-                                            </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate font-medium text-white">
-                                                    {friend.username || "Unknown user"}
-                                                </p>
-                                                <p className="text-xs text-gray-400">
-                                                    Friend
-                                                </p>
-                                            </div>
-
-                                            <span className="text-xs text-gray-400">
-                                                View profile
-                                            </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            {list.length > 5 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowAllFriends(!showAllFriends)}
-                                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-border py-3 text-sm font-medium text-gray-300 transition hover:bg-surface hover:text-white"
-                                >
-                                    {showAllFriends ? (
-                                        <>
-                                            Show less <ChevronUp size={16} />
-                                        </>
-                                    ) : (
-                                        <>
-                                            View more ({list.length - 5}) <ChevronDown size={16} />
-                                        </>
-                                    )}
-                                </button>
-                            )}
-                        </>
-                    )}
-                </section>
-
                 {/* Friend Requests */}
-                <section aria-labelledby="friend-requests-heading">
+                <section aria-labelledby="friend-requests-heading" className="mb-10">
                     <h2 id="friend-requests-heading" className="mb-4 text-lg font-medium">
                         Friend requests
                     </h2>
@@ -396,6 +418,106 @@ export function Friends() {
                         </ul>
                     )}
                 </section>
+
+                {/* My Friends */}
+                <section aria-labelledby="my-friends-heading" className="mb-10">
+                    <div className="mb-4 flex items-center justify-between">
+                        <div>
+                            <h2 id="my-friends-heading" className="text-lg font-medium">
+                                My Friends
+                            </h2>
+                            <p className="mt-1 text-sm text-gray-400">
+                                {list.length} friend(s)
+                            </p>
+                        </div>
+                    </div>
+
+                    {friendsLoading && (
+                        <p className="text-sm text-gray-400">Loading friends...</p>
+                    )}
+
+                    {friendsError && (
+                        <p role="alert" className="text-sm text-red-400">
+                            {friendsError}
+                        </p>
+                    )}
+
+                    {!friendsLoading && !friendsError && list.length === 0 && (
+                        <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center">
+                            <Users size={32} className="mb-3 text-gray-400" />
+                            <p className="font-medium">No friends yet</p>
+                            <p className="mt-1 text-sm text-gray-400">
+                                Search for people and start connecting.
+                            </p>
+                        </div>
+                    )}
+
+                    {!friendsLoading && !friendsError && list.length > 0 && (
+                        <>
+                            <ul className="space-y-3">
+                                {visibleFriends.map((friend) => (
+                                    <li key={friend.id}>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                navigate(`/users/${encodeURIComponent(friend.username)}`)
+                                            }
+                                            className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition hover:border-primary hover:bg-background"
+                                        >
+                                            {friend.avatar_url ? (
+                                                <img
+                                                    src={friend.avatar_url}
+                                                    alt=""
+                                                    className="h-11 w-11 shrink-0 rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+                                                    <UserRound size={21} />
+                                                </div>
+                                            )}
+
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate font-medium text-white">
+                                                    {friend.username || "Unknown user"}
+                                                </p>
+                                                <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className={`h-2 w-2 rounded-full ${friend.online === true ? "bg-emerald-500" : friend.online === false ? "bg-gray-500" : "animate-pulse bg-gray-400"}`}
+                                                    />
+                                                    {friend.online === true ? "Online" : friend.online === false ? "Offline" : "Checking..."}
+                                                </p>
+                                            </div>
+
+                                            <span className="text-xs text-gray-400">
+                                                View profile
+                                            </span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+
+                            {list.length > 5 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAllFriends(!showAllFriends)}
+                                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-border py-3 text-sm font-medium text-gray-300 transition hover:bg-surface hover:text-white"
+                                >
+                                    {showAllFriends ? (
+                                        <>
+                                            Show less <ChevronUp size={16} />
+                                        </>
+                                    ) : (
+                                        <>
+                                            View more ({list.length - 5}) <ChevronDown size={16} />
+                                        </>
+                                    )}
+                                </button>
+                            )}
+                        </>
+                    )}
+                </section>
+
             </div>
         </section>
     );

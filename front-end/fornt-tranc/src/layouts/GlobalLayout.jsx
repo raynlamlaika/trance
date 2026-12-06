@@ -3,13 +3,14 @@ import { useState } from "react";
 import { Toaster } from "sonner";
 import { Menu } from "lucide-react";
 import AppSidebar from "@/components/AppSidebar";
+import MicroLendBrand from "@/components/MicroLendBrand";
 import Notification from "@/features/notifications/components/Notifications";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
 export default function GlobalLayout() {
   const { isAuthenticated, userRole } = useAuth();
   const { pathname } = useLocation();
-  const hideScrollbar = pathname === "/" || /^\/(data|circles)(\/|$)/.test(pathname);
+  const hideScrollbar = pathname === "/" || /^\/(circles|login|register)(\/|$)/.test(pathname);
   const showNotifications = isAuthenticated && userRole !== "visitor";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -33,9 +34,7 @@ export default function GlobalLayout() {
               >
                 <Menu size={24} />
               </button>
-              <h1 className="text-lg font-bold text-white tracking-wider">
-                <span className="text-primary">Micro</span>Lend
-              </h1>
+              <MicroLendBrand />
             </div>
             <Notification />
           </div>
