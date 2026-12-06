@@ -1,7 +1,7 @@
 import prisma from "../db/client.js";
 import { activeSockets } from "../sockets/socket.manager.js";
 
-export async function processNotification(targetUserId, type, title, body, link) {
+export async function processNotification(targetUserId, type, title, body, link, senderId) {
   try {
     // . BROADCAST
     if (targetUserId === 'ALL'){
@@ -24,6 +24,7 @@ export async function processNotification(targetUserId, type, title, body, link)
         title: title,
         body: body,
         link: link,
+        senderId,
       }
     });
     

@@ -109,6 +109,23 @@ export async function register(data) {
 }
 
 
+export async function changeUserRole(userId, newRole) {
+    const user = await prisma.users.findUnique({
+        where: { id: userId }
+    });
+
+    if (!user) {
+        throw new Error('User not found');
+    }
+
+    const updatedUser = await prisma.users.update({
+        where: { id: userId },
+        data: { role: newRole }
+    });
+
+    return updatedUser;
+}
+
 export async function login(data) {
     const user = await prisma.users.findUnique({
         where: {
