@@ -16,6 +16,7 @@ model Notification {
   title     String
   body      String
   link      String?
+  senderId  Int?      @map("sender_id")
   readAt    DateTime? @map("read_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
