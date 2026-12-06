@@ -145,6 +145,7 @@ exports.Prisma.UsersScalarFieldEnum = {
   phone: 'phone',
   bio: 'bio',
   next_surf: 'next_surf',
+  avatar_url: 'avatar_url',
   role: 'role',
   email_verified: 'email_verified',
   created_at: 'created_at'

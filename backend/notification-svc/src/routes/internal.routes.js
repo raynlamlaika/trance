@@ -1,10 +1,38 @@
+import { timingSafeEqual } from "node:crypto";
 import { processNotification } from "../services/notification.service.js";
+import { activeSockets } from "../sockets/socket.manager.js";
 
 export default async function internalRoutes(fastify, option) {
+  fastify.post('/presence', async (request, reply) => {
+    const secret = process.env.NOTIFICATION_PRESENCE_KEY;
+    if (!secret) return reply.code(503).send({ error: 'Presence service is not configured' });
+
+    const expected = Buffer.from(`Bearer ${secret}`);
+    const provided = Buffer.from(request.headers.authorization ?? '');
+    if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+      return reply.code(401).send({ error: 'Unauthorized' });
+    }
+
+    const { userIds } = request.body ?? {};
+    if (!Array.isArray(userIds) || userIds.length > 200 ||
+        userIds.some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647)) {
+      return reply.code(400).send({ error: 'userIds must contain up to 200 positive integer user IDs' });
+    }
+
+    reply.header('Cache-Control', 'no-store');
+    return {
+      users: [...new Set(userIds)].map((userId) => ({
+        userId,
+        online: [...(activeSockets.get(String(userId)) ?? [])].some(
+          (socket) => socket.readyState === socket.OPEN
+        ),
+      })),
+    };
+  });
   
   fastify.post('/notify', async (request, reply) => {
     console.log("RECEIVED BODY:", request.body);
-    const { targetedUserId, type, title, body, link} = request.body;
+    const { targetedUserId, type, title, body, link, senderId } = request.body;
     if (!targetedUserId || !type || !title || !body || !link) {
       if (!targetedUserId)
         return reply.status(400).send({ error: 'Missing required id' });
@@ -18,7 +46,10 @@ export default async function internalRoutes(fastify, option) {
         return reply.status(400).send({ error: 'Missing required fields link' });
       
     }
-    const notification = await processNotification(targetedUserId, type, title, body, link);
+    if (senderId != null && (!Number.isInteger(senderId) || senderId < 1 || senderId > 2147483647)) {
+      return reply.status(400).send({ error: 'Invalid sender ID' });
+    }
+    const notification = await processNotification(targetedUserId, type, title, body, link, senderId);
     return reply.status(200).send({ success: true, data: notification });
   });
 }
