@@ -76,6 +76,9 @@ export async function getMember(userId) {
         throw new HttpError(502, `Pool service member lookup failed: ${detailOf(data)}`);
        
     try {
+        if (data.member_since === null && Number(data.total_contributions) === 0) {
+            return null;
+        }
         if (typeof data.member_since !== "string") {
             throw new Error("member_since is missing");
         }
