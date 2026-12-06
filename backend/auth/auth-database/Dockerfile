@@ -1,1 +1,1 @@
-FROM postgres:19
+FROM postgres:18

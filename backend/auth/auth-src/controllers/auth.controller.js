@@ -79,6 +79,18 @@ export async function login(req, res, next) {
     }
 }
 
+
+export async function changeUserRole(req, res, next) {
+    try {
+        const { userId, newRole } = req.body;
+        const result = await authService.changeUserRole(userId, newRole);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
+
+
 export async function logout(req, res, next) {
     try {
         await authService.logout(req.cookies.refreshToken);
