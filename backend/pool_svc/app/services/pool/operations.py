@@ -10,7 +10,8 @@ from app.schemas.pool import ContributionOut, PoolSummary, WithdrawalOut
 from app.schemas.transactions import DisbursementOut, RepaymentOut
 from app.db.session import transaction
 from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key, require_active_wallet
-from app.services.notifications.client import notify_users, send_add_contribution_role, send_delete_contribution_role
+# from app.services.notifications.client import notify_users, send_add_contribution_role, send_delete_contribution_role
+from app.services.notifications.client import notify_users
 
 from fastapi import HTTPException
 import logging
@@ -86,14 +87,11 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
 
         result = ContributionOut.model_validate(c)
 
-    # print(f"00000000 if it t55555555555 {new_contribution}")
-    if new_contribution == True:
-        # print(f"11111111 {wallet.member_since}")
-        try:
-
-            send_add_contribution_role(user_id)
-        except Exception:
-            logger.exception("Failed to send first contribution notification")
+    # if new_contribution == True:
+    #     try:
+    #         send_add_contribution_role(user_id)
+    #     except Exception:
+    #         logger.exception("Failed to send first contribution notification")
     try:
         notify_users([{
             "targetedUserId": str(user_id),
@@ -121,7 +119,7 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
     if wallet is None:
         raise HTTPException(404, "Wallet not found")
 
-    revoke_role = False
+    # revoke_role = False
 
     with transaction(db):
         key = reject_duplicate_key(db, Withdrawal, user_id=user_id,
@@ -162,8 +160,8 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
                 amount_minor=amount,
                 reference_id=w.id
             ))
-            if wallet.contribution_active == 0:
-                revoke_role = True
+            # if wallet.contribution_active == 0:
+            #     revoke_role = True
         else:
             wallet.total_withdrawal_queued += amount
             w.status = WithdrawalStatus.QUEUED
@@ -172,11 +170,11 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
 
         result = WithdrawalOut.model_validate(w)
 
-    if revoke_role:
-        try:
-            send_delete_contribution_role(user_id)
-        except Exception:
-            logger.exception("Failed to send delete contribution notification")
+    # if revoke_role:
+    #     try:
+    #         send_delete_contribution_role(user_id)
+    #     except Exception:
+    #         logger.exception("Failed to send delete contribution notification")
 
     tx_type = "WITHDRAWAL"
     if result.status == WithdrawalStatus.QUEUED:
