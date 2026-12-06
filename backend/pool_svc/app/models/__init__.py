@@ -3,6 +3,7 @@ from app.models.pool import Pool, PoolTransaction
 from app.models.wallet import Wallet, WalletTransaction
 from app.models.contribution import Contribution
 from app.models.withdrawal import Withdrawal
+from app.models.notification import Notification
 
 # Type enums and constants
 from enum import Enum
@@ -53,4 +54,5 @@ __all__ = [
     "Contribution", "Withdrawal",
     "PoolTransactionType", "WithdrawalStatus", "WalletStatus",
     "ContributionStatus", "WalletTransactionType",
+    "Notification",
 ]
