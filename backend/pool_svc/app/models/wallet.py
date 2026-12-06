@@ -17,6 +17,7 @@ class Wallet(base):
     username = Column(String, nullable=True)
     balance_minor = Column(Integer, nullable=False, default=0)
     contribution_active = Column(Integer, default=0)
+    member_since = Column(DateTime, nullable=True, default=None)
     total_withdrawal_queued = Column(Integer, default=0)
     status = Column(String, nullable=False, default="ACTIVE")
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
