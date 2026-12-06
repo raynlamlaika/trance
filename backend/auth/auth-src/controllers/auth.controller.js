@@ -282,6 +282,20 @@ export async function rejectFriendRequest(req, res) {
     }
 }
 
+export async function removeFriend(req, res) {
+    const friendId = Number(req.params.friendId);
+    if (!Number.isInteger(friendId) || friendId <= 0) {
+        return res.status(400).json({ message: 'A valid friend ID is required' });
+    }
+
+    try {
+        const result = await FriendService.removeFriend(req.user.id, friendId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(err.statusCode || 400).json({ message: err.message });
+    }
+}
+
 export async function getFriendsListRequested(req, res) {
     try {
         const result = await FriendService.getFriendsListRequested(req.user.id);
