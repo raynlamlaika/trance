@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { 
   LayoutDashboard, Wallet, PiggyBank, CreditCard, Bell, BarChart, 
-  User, LogOut, ShieldAlert, Users, Settings, Clock, X 
+  User, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, ShieldAlert, Users, Settings, Clock, X
 } from "lucide-react";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -31,12 +32,15 @@ const adminNavItems = [
 ];
 
 export default function AppSidebar({ isOpen, setIsOpen }) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { userRole, accessToken, logoutLocal } = useAuth();
 
   const isVisitor = userRole === "visitor";
   const navItems = userRole === "admin" ? adminNavItems : memberNavItems;
+  const sidebarAction = isCollapsed ? "Expand sidebar" : "Collapse sidebar";
+  const SidebarIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
 
   const handleLinkClick = (e, path) => {
     if (isVisitor) {
@@ -82,64 +86,84 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
       )}
 
       <aside 
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-surface border-r border-border flex flex-col justify-between transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-surface border-r border-border flex flex-col justify-between transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${isCollapsed ? "md:w-16" : ""} ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex flex-col shrink-0">
           {/* Changed padding and added h-16 to perfectly match the GlobalLayout header */}
-          <div className="px-6 h-16 border-b border-border flex items-center justify-between">
-            <h1 className="text-xl font-bold text-white tracking-wider">
+          <div className={`px-6 h-16 border-b border-border flex items-center justify-between ${isCollapsed ? "md:justify-center md:px-0" : ""}`}>
+            <h1 className={`text-xl font-bold text-white tracking-wider ${isCollapsed ? "md:hidden" : ""}`}>
               <span className="text-primary">Micro</span>Lend
             </h1>
+            <button
+              type="button"
+              aria-label={sidebarAction}
+              aria-expanded={!isCollapsed}
+              aria-controls="sidebar-navigation"
+              title={sidebarAction}
+              className="hidden size-8 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-background hover:text-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:inline-flex"
+              onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+            >
+              <SidebarIcon size={14} aria-hidden="true" />
+            </button>
             <button className="md:hidden text-gray-400 hover:text-white" onClick={() => setIsOpen(false)}>
               <X size={20} />
             </button>
           </div>
           
           {isVisitor && (
-            <div className="px-4 pt-6">
-              <div className="bg-background p-4 rounded-lg border border-border flex flex-col gap-3">
-                <p className="text-sm text-gray-400">Join the lending pool</p>
+            <div className={`px-4 pt-6 ${isCollapsed ? "md:px-2" : ""}`}>
+              <div className={`bg-background p-4 rounded-lg border border-border flex flex-col gap-3 ${isCollapsed ? "md:border-0 md:bg-transparent md:p-0" : ""}`}>
+                <p className={`text-sm text-gray-400 ${isCollapsed ? "md:hidden" : ""}`}>Join the lending pool</p>
                 <button 
+                  type="button"
+                  aria-label="Sign in"
+                  title="Sign in"
                   onClick={() => {
                     setIsOpen(false);
                     navigate("/login");
                   }}
-                  className="w-full bg-primary text-white text-sm py-2.5 rounded hover:bg-blue-600 transition font-medium"
+                  className="flex w-full items-center justify-center bg-primary text-white text-sm py-2.5 rounded hover:bg-blue-600 transition font-medium"
                 >
-                  Sign In
+                  <span className={isCollapsed ? "md:sr-only" : ""}>Sign In</span>
+                  {isCollapsed && <LogIn size={18} className="hidden md:block" aria-hidden="true" />}
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto mt-2">
+        <nav id="sidebar-navigation" aria-label="Main navigation" className={`flex-1 p-4 space-y-1 overflow-y-auto mt-2 ${isCollapsed ? "md:px-2 md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden" : ""}`}>
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
               <Link
                 key={item.name}
                 to={item.path}
+                title={isCollapsed ? item.name : undefined}
+                aria-current={isActive && !isVisitor ? "page" : undefined}
                 onClick={(e) => handleLinkClick(e, item.path)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                   isActive && !isVisitor
                     ? "bg-primary/10 text-primary border border-primary/20" 
                     : "text-gray-400 hover:text-white hover:bg-background"
-                } ${isVisitor ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+                } ${isVisitor ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${isCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
               >
-                <item.icon size={18} />
-                {item.name}
+                <item.icon size={18} className="shrink-0" aria-hidden="true" />
+                <span className={isCollapsed ? "md:sr-only" : ""}>{item.name}</span>
               </Link>
             );
           })}
         </nav>
 
-              <div className="p-4 border-t border-border shrink-0">
-                  <div className="flex items-center justify-between px-2">
+              <div className={`p-4 border-t border-border shrink-0 ${isCollapsed ? "md:px-2" : ""}`}>
+                  <div className={`flex items-center justify-between px-2 ${isCollapsed ? "md:flex-col md:gap-3 md:px-0" : ""}`}>
                     <div className="flex items-center gap-3">
                       <button
+                  type="button"
+                  aria-label="Profile"
+                  title="Profile"
                   onClick={() => {
                     setIsOpen(false);
                     navigate("/profile");
@@ -150,7 +174,7 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
                         <User size={18} />
                       </div>
                 </button>
-                <div className="flex flex-col">
+                <div className={`flex flex-col ${isCollapsed ? "md:hidden" : ""}`}>
                   <span className="text-sm font-medium text-white capitalize">{userRole}</span>
                   {!isVisitor && <span className="text-xs text-gray-500">Settings</span>}
                 </div>
