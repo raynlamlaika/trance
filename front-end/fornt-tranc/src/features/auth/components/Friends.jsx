@@ -93,6 +93,7 @@ export function Friends() {
                         headers: {
                             Authorization: `Bearer ${accessToken}`,
                         },
+                        cache: "no-store",
                         credentials: "include",
                     }
                 );
@@ -127,17 +128,24 @@ export function Friends() {
     // Load accepted friends
     useEffect(() => {
         let cancelled = false;
+        let requestInFlight = false;
 
-        async function loadFriends() {
+        async function loadFriends(initialLoad = false) {
+            if (requestInFlight) return;
+            requestInFlight = true;
+
             if (!accessToken) {
                 setList([]);
                 setFriendsError("Sign in to view your friends.");
                 setFriendsLoading(false);
+                requestInFlight = false;
                 return;
             }
 
-            setFriendsLoading(true);
-            setFriendsError(null);
+            if (initialLoad) {
+                setFriendsLoading(true);
+                setFriendsError(null);
+            }
 
             try {
                 const response = await fetch(
@@ -146,6 +154,7 @@ export function Friends() {
                         headers: {
                             Authorization: `Bearer ${accessToken}`,
                         },
+                        cache: "no-store",
                         credentials: "include",
                     }
                 );
@@ -160,20 +169,26 @@ export function Friends() {
                     throw new Error("Invalid friends list.");
                 }
 
-                if (!cancelled) setList(data);
-            } catch (error) {
                 if (!cancelled) {
+                    setList(data);
+                    setFriendsError(null);
+                }
+            } catch (error) {
+                if (!cancelled && initialLoad) {
                     setFriendsError(error.message || "Failed to load friends.");
                 }
             } finally {
-                if (!cancelled) setFriendsLoading(false);
+                requestInFlight = false;
+                if (!cancelled && initialLoad) setFriendsLoading(false);
             }
         }
 
-        loadFriends();
+        loadFriends(true);
+        const pollTimer = setInterval(() => loadFriends(), 5000);
 
         return () => {
             cancelled = true;
+            clearInterval(pollTimer);
         };
     }, [accessToken]);
 
@@ -465,8 +480,12 @@ export function Friends() {
                                                 <p className="truncate font-medium text-white">
                                                     {friend.username || "Unknown user"}
                                                 </p>
-                                                <p className="text-xs text-gray-400">
-                                                    Friend
+                                                <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className={`h-2 w-2 rounded-full ${friend.online === true ? "bg-emerald-500" : friend.online === false ? "bg-gray-500" : "animate-pulse bg-gray-400"}`}
+                                                    />
+                                                    {friend.online === true ? "Online" : friend.online === false ? "Offline" : "Checking..."}
                                                 </p>
                                             </div>
 
