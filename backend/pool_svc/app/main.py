@@ -7,7 +7,7 @@ from app import auth
 from app.auth import CurrentUser, UserPublic
 from app.models.base import base
 from app.db.session import get_db, session
-from app.db.database import engine
+from app.db.database import engine, migrate_wallet_member_since
 from app.services.pool.operations import check_pool_start
 from app.routers import pool, internal, wallet, health, admin
 
@@ -107,6 +107,7 @@ def read_me(user: CurrentUser) -> UserPublic:
 
 
 base.metadata.create_all(bind=engine)
+migrate_wallet_member_since()
 check_pool_start(session())
 
 

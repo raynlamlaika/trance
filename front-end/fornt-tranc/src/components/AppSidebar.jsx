@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { 
-  LayoutDashboard, Wallet, PiggyBank, CreditCard, Bell, BarChart, 
+  Wallet, PiggyBank, CreditCard, Bell, BarChart,
   User, LogOut, ShieldAlert, Users, Settings, Clock, X 
 } from "lucide-react";
 
@@ -9,23 +9,21 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 
 const memberNavItems = [
-  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { name: "Data", path: "/data", icon: BarChart },
   { name: "Wallet", path: "/wallet", icon: Wallet },
   { name: "Friends", path: "/friends", icon: Users },
   { name: "Pool", path: "/pool", icon: PiggyBank },
   { name: "Loans", path: "/loans", icon: CreditCard },
-  { name: "Analytics", path: "/analytics", icon: BarChart },
   { name: "Notifications", path: "/notifications", icon: Bell },
   { name: "Trust Circles", path: "/circles", icon: Users},
 ];
 
 const adminNavItems = [
-  { name: "System Status", path: "/dashboard", icon: LayoutDashboard },
+  { name: "Data", path: "/data", icon: BarChart },
   { name: "Manage Pool", path: "/adminpool/sammury", icon: ShieldAlert },
   { name: "Manage Users", path: "/admin/users", icon: Users },
   { name: "Loan Policies", path: "/admin/policies", icon: Settings },
   { name: "Demo Clock", path: "/admin/time", icon: Clock },
-  { name: "System Analytics", path: "/analytics", icon: BarChart },
   { name: "Notifications", path: "/notifications", icon: Bell },
 
 ];

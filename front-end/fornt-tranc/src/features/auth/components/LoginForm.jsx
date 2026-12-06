@@ -150,7 +150,7 @@ export default function LoginPage() {
       setUserRole(user.role ?? "user");
 
       toast.success("Login successful!");
-      navigate("/dashboard");
+      navigate("/data");
     } catch (error) {
       console.error("Login failed:", error);
       toast.error(error.message || "Login failed. Please try again.");
