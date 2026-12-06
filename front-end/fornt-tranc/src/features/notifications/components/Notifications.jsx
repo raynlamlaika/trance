@@ -62,7 +62,7 @@ export default function Notification() {
             </div>
           </div>
 
-          <ul className="max-h-[350px] overflow-y-auto m-0 p-0 list-none">
+          <ul className="max-h-[350px] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden m-0 p-0 list-none">
             {notifications.length === 0 ? (
               <li className="px-6 py-8 text-center text-gray-400 text-sm">
                 No new notifications
@@ -75,7 +75,9 @@ export default function Notification() {
                   className="p-4 border-b border-border/50 hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   <div className="font-medium text-sm text-white">{notif.title}</div>
-                  <div className="text-xs text-gray-400 mt-1 line-clamp-2">{notif.body}</div>
+                  <div className="text-xs text-gray-400 mt-1 line-clamp-2">
+                    {notif.messageCount > 1 ? `${notif.messageCount} messages. ${notif.body}` : notif.body}
+                  </div>
                 </li>
               ))
             )}

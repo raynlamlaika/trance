@@ -112,10 +112,10 @@ export default function UserDash() {
   // const walletStatus = "FROZEN";
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col  sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Personal Dashboard</h1>
+          <h2 className="text-xl font-semibold text-white">Personal overview</h2>
           <p className="text-sm text-gray-400">
             Welcome back, {userRole}. Here is your financial overview.
           </p>
@@ -132,7 +132,7 @@ export default function UserDash() {
 
       {/* Row 1: Summary cards  g ballance + pool sammurt +  BalanceDonut*/}
       <div className="grid lg:justify-items sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card className="flex flex-col h-full ">
+        <Card className="flex flex-col h-full">
           <CardHeader>
             <CardTitle className="text-xs text-gray-400 uppercase tracking-wider">
               Pool Available Cash

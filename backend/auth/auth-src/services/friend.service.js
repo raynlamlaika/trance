@@ -113,6 +113,20 @@ export async function rejectFriendRequest(userId, requestId) {
   });
 }
 
+export async function removeFriend(userId, friendId) {
+  const relationship = await findRelationship(userId, friendId);
+  if (!relationship || relationship.status !== 'ACCEPTED') {
+    const error = new Error('Friendship not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return prisma.friendships.update({
+    where: { id: relationship.id },
+    data: { status: 'REJECTED' }
+  });
+}
+
 export function getFriendRequests(userId) {
   return prisma.friendships.findMany({
     where: {
@@ -139,15 +153,16 @@ export function getFriendsListRequested(userId) {
       requester: {
         select: {
           id: true,
-          username: true
+          username: true,
+          avatar_url: true
         }
       }
     }
   });
 }
 
-export function getFriendsList(userId) {
-  return prisma.friendships.findMany({
+export async function getFriendsList(userId) {
+  const friendships = await prisma.friendships.findMany({
     where: {
       OR: [
         { requester_id: userId, status: 'ACCEPTED' },
@@ -164,17 +179,23 @@ export function getFriendsList(userId) {
       requester: {
         select: {
           id: true,
-          username: true
+          username: true,
+          avatar_url: true
         }
       },
       addressee: {
         select: {
           id: true,
-          username: true
+          username: true,
+          avatar_url: true
         }
       }
     }
   });
+
+  return friendships.map((friendship) =>
+    friendship.requester_id === userId ? friendship.addressee : friendship.requester
+  );
 }
 
 export function getFriendStatus(userId, friendId) {

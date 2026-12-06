@@ -145,8 +145,13 @@ export default function Profile() {
         {/* Profile picture */}
           <div className="flex flex-col items-center justify-center gap-4">
             <Avatar className="h-40 w-40 items-center justify-center ">
-            <AvatarImage src="rrr" alt="Profile picture" />
-            <AvatarFallback className="text-4xl">RL</AvatarFallback>
+            <AvatarImage
+              src={user?.avatar_url || undefined}
+              alt={`${user?.username || "User"}'s profile picture`}
+            />
+            <AvatarFallback className="text-4xl">
+              {(user?.username || "U").slice(0, 2).toUpperCase()}
+            </AvatarFallback>
           </Avatar>
           {user?.role === "admin" && (
           <button

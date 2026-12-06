@@ -150,7 +150,7 @@ export default function LoginPage() {
       setUserRole(user.role ?? "user");
 
       toast.success("Login successful!");
-      navigate("/dashboard");
+      navigate("/data");
     } catch (error) {
       console.error("Login failed:", error);
       toast.error(error.message || "Login failed. Please try again.");
@@ -158,7 +158,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid h-screen w-screen place-items-center p-4">
+    <div className="grid w-full place-items-center">
       <div className="w-full max-w-md shadow-lg rounded-2xl border border-slate-800 bg-black p-6 flex flex-col space-y-6">
         <div className="space-y-1 text-center">
           <h2 className="text-2xl font-bold text-white">Welcome Back</h2>
