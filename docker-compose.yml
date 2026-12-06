@@ -33,6 +33,7 @@ services:
     volumes:
       - ./backend/auth/auth-src:/usr/src/app
       - /usr/src/app/node_modules
+      - auth_avatar_uploads:/usr/src/app/uploads
     working_dir: /usr/src/app
     # environment:
     #   - NODE_ENV=development
@@ -302,6 +303,7 @@ services:
     restart: on-failure
 
 volumes:
+  auth_avatar_uploads:
   pgdata:
   notif_db_data:
   trustcircle_pgdata:
