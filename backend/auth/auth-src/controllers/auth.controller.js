@@ -259,7 +259,7 @@ export async function sendFriendRequest(req, res) {
 
 export async function acceptFriendRequest(req, res) {
     try {
-        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);
+        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);+
         notifyUser(result.requester_id, {
             type: 'FRIEND_REQUEST_ACCEPTED',
             title: 'Friend request accepted',
