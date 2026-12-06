@@ -106,10 +106,10 @@ export default function AdmineDash() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Admin System Dashboard</h1>
+          <h2 className="text-xl font-semibold text-white">System overview</h2>
           <p className="text-sm text-gray-400">
             System overview for pool operations.
           </p>

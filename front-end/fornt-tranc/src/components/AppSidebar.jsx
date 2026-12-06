@@ -11,12 +11,11 @@ import { AUTH_API_BASE_URL } from "@/lib/api";
 import MicroLendBrand from "./MicroLendBrand";
 
 const memberNavItems = [
-  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { name: "Data", path: "/data", icon: BarChart },
   { name: "Wallet", path: "/wallet", icon: Wallet },
   { name: "Friends", path: "/friends", icon: Users },
   { name: "Pool", path: "/pool", icon: PiggyBank },
   { name: "Loans", path: "/loans", icon: CreditCard },
-  { name: "Analytics", path: "/analytics", icon: BarChart },
   { name: "Notifications", path: "/notifications", icon: Bell },
   { name: "Trust Circles", path: "/circles", icon: Users},
 ];
@@ -24,12 +23,11 @@ const memberNavItems = [
 const visitorNavItems = [{ name: "Overview", path: "/", icon: House }, ...memberNavItems];
 
 const adminNavItems = [
-  { name: "System Status", path: "/dashboard", icon: LayoutDashboard },
+  { name: "Data", path: "/data", icon: BarChart },
   { name: "Manage Pool", path: "/adminpool/sammury", icon: ShieldAlert },
   { name: "Manage Users", path: "/admin/users", icon: Users },
   { name: "Loan Policies", path: "/admin/policies", icon: Settings },
   { name: "Demo Clock", path: "/admin/time", icon: Clock },
-  { name: "System Analytics", path: "/analytics", icon: BarChart },
   { name: "Notifications", path: "/notifications", icon: Bell },
 
 ];
