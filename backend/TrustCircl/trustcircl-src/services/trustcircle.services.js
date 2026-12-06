@@ -17,7 +17,7 @@ function notifyCircleOwner(circle, type, title, body) {
     type,
     title,
     body,
-    link: `/circles/chats?circleId=${circle.id}`,
+    link: type === 'CIRCLE_CREATED' ? '/circles/circles' : `/circles/chats?circleId=${circle.id}`,
   }).catch((error) => console.error('Could not send circle lifecycle notification', { circleId: circle.id, type, error }));
 }
 

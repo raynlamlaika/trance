@@ -16,7 +16,7 @@ export default function ForgetPassD() {
     e.preventDefault();
 
     try {
-      const response = await fetch(`${AUTH_API_BASE_URL}/auth/password/forgot`, {
+      const response = await fetch(`https://${window.location.host}/auth/password/forgot`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
