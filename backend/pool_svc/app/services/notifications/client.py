@@ -71,10 +71,10 @@ import logging
 from typing import List, Dict, Any
 
 import httpx
-from sqlalchemy.orm import Session
+# from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db import SessionLocal
+from app.db import session
 from app.models import Notification
 
 logger = logging.getLogger(__name__)
@@ -98,7 +98,7 @@ def _send() -> List[int]:
     Returns the list of notification IDs that were successfully sent
     (and therefore deleted) in this call.
     """
-    db: Session = SessionLocal()
+    db = session()
     sent_ids: List[int] = []
     try:
         pending = (
@@ -151,7 +151,7 @@ def _persist(payloads: List[Dict[str, Any]]) -> List[int]:
     if not payloads:
         return []
 
-    db: Session = SessionLocal()
+    db = session()
     try:
         rows = [
             Notification(user_id=p.get("user_id"), payload=p)
@@ -210,6 +210,37 @@ def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
         logger.warning("Flush after bulk persist failed: %s", exc)
         
 
+
+# def send_add_contribution_role(user_id: int) -> bool:
+#     payload = {
+#         "user_id": str(user_id),
+#         "type": "ADD_CONTRIBUTION_ROLE",
+#         "message": "You have been granted the contribution role.",
+#     }
+#     # return _send(payload, client=auth_client, endpoint=AUTH_ENDPOINT)
+
+#     try:
+#         response = auth_client.post(AUTH_ENDPOINT, json=payload)
+#         # response.raise_for_status()
+#         logger.info(
+#             "Notification sent to %s (%s -> %s)",
+#             payload.get("user_id"), endpoint, response.status_code,
+#         )
+#         return True
+#     except httpx.HTTPStatusError as exc:
+#         logger.warning(
+#             "Notification rejected by %s for %s: %s %s",
+#             endpoint, payload.get("user_id"),
+#             exc.response.status_code, exc.response.text,
+#         )
+#         return False
+#     except httpx.RequestError as exc:
+#         logger.warning("Notification request failed for %s: %s", payload.get("user_id"), exc)
+#         return False
+#     except Exception as exc:
+#         logger.warning("Unexpected error sending notification for %s: %s", payload.get("user_id"), exc)
+#         return False
+#     return True  # Temporarily bypassing the notification for adding contribution role
 
 
 # def flush_pending() -> int:

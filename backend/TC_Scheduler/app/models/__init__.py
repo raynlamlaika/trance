@@ -1,3 +1,3 @@
 from app.models.circle import Circle, CircleStatus
-
-__all__ = ["Circle", "CircleStatus"]
+from app.models.notification import Notification
+__all__ = ["Circle", "CircleStatus", "Notification"]

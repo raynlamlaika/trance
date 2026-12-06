@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, JSON, DateTime
 from sqlalchemy.sql import func
 
-import base
+from . import base
 
 
 class Notification(base):

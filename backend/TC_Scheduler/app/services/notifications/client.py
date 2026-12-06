@@ -5,7 +5,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db import SessionLocal
+from app.db.database import session
 from app.models import Notification
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ def _send() -> List[int]:
     Returns the list of notification IDs that were successfully sent
     (and therefore deleted) in this call.
     """
-    db: Session = SessionLocal()
+    db: Session = session()
     sent_ids: List[int] = []
     try:
         pending = (
@@ -80,7 +80,7 @@ def _persist(payloads: List[Dict[str, Any]]) -> List[int]:
     if not payloads:
         return []
 
-    db: Session = SessionLocal()
+    db: Session = session()
     try:
         rows = [
             Notification(user_id=p.get("user_id"), payload=p)

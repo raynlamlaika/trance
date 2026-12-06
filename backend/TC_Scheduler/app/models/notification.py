@@ -1,10 +1,11 @@
 from sqlalchemy import Column, Integer, String, JSON, DateTime
 from sqlalchemy.sql import func
 
-import base
+from sqlalchemy.orm import declarative_base
+Base = declarative_base()
 
 
-class Notification(base):
+class Notification(Base):
     __tablename__ = "notification"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
