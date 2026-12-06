@@ -8,7 +8,7 @@ import LandingPage from "./pages/LandingPage";
 import LoginForm from "./pages/Login";
 import RegisterForm from "./pages/Register";
 import ProfilePage from "./pages/Profile";
-import Dashboard from "./pages/Dashboard";
+import Data from "./pages/Data";
 import Wallet from "./pages/Wallet";
 import Pool from "./pages/Pool";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
@@ -41,9 +41,10 @@ export default function App() {
               <Route element={<ProtectedRoute />}>
                 {/* Shared routes */}
                 <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/data" element={<Data />} />
+                <Route path="/dashboard" element={<Navigate to="/data" replace />} />
                 <Route path="/notifications" element={<NotificationDetails />} />
-                <Route path="/analytics" element={placeholder("Analytics Component")} />
+                <Route path="/analytics" element={<Navigate to="/data" replace />} />
 
                 {/* Member routes */}
                 <Route path="/circles" element={<Circles />}>
