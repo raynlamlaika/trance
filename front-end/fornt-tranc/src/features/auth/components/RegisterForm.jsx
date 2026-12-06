@@ -193,7 +193,7 @@ export default function RegisterPage() {
       }
 
       toast.success("Email verified successfully");
-      navigate("/dashboard");
+      navigate("/data");
     } catch (error) {
       console.error("Verification failed:", error);
       toast.error(error.message || "Verification failed. Please try again.");
@@ -231,8 +231,8 @@ export default function RegisterPage() {
             <Button type="button" onClick={() => setShowVerification(false)} variant="outline" className="w-full border-slate-800 text-white hover:bg-slate-900">
               Back
             </Button>
-            <Button type="button" onClick={() => navigate("/dashboard", { replace: true })} variant="ghost" className="w-full text-slate-400 hover:text-white">
-              Skip verification and go to dashboard
+            <Button type="button" onClick={() => navigate("/data", { replace: true })} variant="ghost" className="w-full text-slate-400 hover:text-white">
+              Skip verification and go to Data
             </Button>
           </div>
         </div>
