@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import Column, Integer, String, DateTime, JSON, Index, Numeric
-from sqlalchemy.orm import declarative_base
+# from sqlalchemy.orm import declarative_base
 
 from app.models.base import base
 
