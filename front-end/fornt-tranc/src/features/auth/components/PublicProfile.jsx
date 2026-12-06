@@ -22,6 +22,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { toast } from "sonner";
 
 const CONTRIBUTION_AMOUNTS = [50, 100, 200, 300];
+const POOL_API_BASE_URL = import.meta.env.VITE_M2_API_URL || `${window.location.origin}/m2`;
 
 export function getPublicProfile(username) {
   return fetch(
@@ -100,7 +101,7 @@ export default function PublicProfile() {
           `${AUTH_API_BASE_URL}/auth/friends/status/${profile.id}`,
           {
             headers: {
-              Authorization: `******`
+              Authorization: `Bearer ${accessToken}`
             },
             credentials: "include",
           }
@@ -141,7 +142,6 @@ export default function PublicProfile() {
         throw new Error("Sign in to send a friend request.");
       }
 
-      console.log("Sending friend request to:", profile.username);
       const response = await fetch(
         `${AUTH_API_BASE_URL}/auth/friends/request`,
         {
@@ -189,7 +189,7 @@ export default function PublicProfile() {
       }
 
       const response = await fetch(
-        `${AUTH_API_BASE_URL}/auth/contributions/send`,
+        `${POOL_API_BASE_URL.replace(/\/+$/, "")}/api/v1/wallet/transfer`,
         {
           method: "POST",
           headers: {
@@ -198,9 +198,9 @@ export default function PublicProfile() {
           },
           credentials: "include",
           body: JSON.stringify({
-            senderId: user.id,
-            receiverId: profile.id,
+            to_user_id: profile.id,
             amount: contributionAmount,
+            idempotency_key: crypto.randomUUID(),
           }),
         }
       );
@@ -208,7 +208,7 @@ export default function PublicProfile() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.message || "Failed to send contribution");
+        throw new Error(data.detail || data.message || "Failed to send contribution");
       }
 
       toast.success(`Sent ${contributionAmount} MLC to ${profile.username}`);
@@ -236,7 +236,7 @@ export default function PublicProfile() {
 
     try {
       const response = await fetch(
-        `${AUTH_API_BASE_URL}/auth/friends/${encodeURIComponent(profile.username)}`,
+        `${AUTH_API_BASE_URL}/auth/friends/${profile.id}`,
         {
           method: "DELETE",
           headers: {

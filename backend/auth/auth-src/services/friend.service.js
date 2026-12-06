@@ -113,6 +113,20 @@ export async function rejectFriendRequest(userId, requestId) {
   });
 }
 
+export async function removeFriend(userId, friendId) {
+  const relationship = await findRelationship(userId, friendId);
+  if (!relationship || relationship.status !== 'ACCEPTED') {
+    const error = new Error('Friendship not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return prisma.friendships.update({
+    where: { id: relationship.id },
+    data: { status: 'REJECTED' }
+  });
+}
+
 export function getFriendRequests(userId) {
   return prisma.friendships.findMany({
     where: {
