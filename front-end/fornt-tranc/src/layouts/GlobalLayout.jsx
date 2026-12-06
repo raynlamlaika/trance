@@ -3,12 +3,14 @@ import { useState } from "react";
 import { Toaster } from "sonner";
 import { Menu } from "lucide-react";
 import AppSidebar from "@/components/AppSidebar";
+import MicroLendBrand from "@/components/MicroLendBrand";
 import Notification from "@/features/notifications/components/Notifications";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
 export default function GlobalLayout() {
   const { isAuthenticated, userRole } = useAuth();
   const { pathname } = useLocation();
+  const hideScrollbar = pathname === "/" || /^\/(circles|login|register)(\/|$)/.test(pathname);
   const showNotifications = isAuthenticated && userRole !== "visitor";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -32,9 +34,7 @@ export default function GlobalLayout() {
               >
                 <Menu size={24} />
               </button>
-              <h1 className="text-lg font-bold text-white tracking-wider">
-                <span className="text-primary">Micro</span>Lend
-              </h1>
+              <MicroLendBrand />
             </div>
             <Notification />
           </div>
@@ -62,7 +62,7 @@ export default function GlobalLayout() {
           
         </header>
         {/* Scrollable Page Content */}
-        <div className={`flex-1 overflow-y-auto ${(pathname === "/" || pathname.startsWith("/circles/") || pathname === "/circles") ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
+        <div className={`flex-1 overflow-y-auto ${hideScrollbar ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
           <Outlet />
         </div>
 
