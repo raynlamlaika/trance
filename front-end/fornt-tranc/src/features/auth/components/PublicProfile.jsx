@@ -51,7 +51,12 @@ export default function PublicProfile() {
   const [contributionAmount, setContributionAmount] = useState(null);
   const [contributionLoading, setContributionLoading] = useState(false);
   const [contributionError, setContributionError] = useState(null);
-  const isItYou = user?.id === profile?.id;
+  const isItYou = Boolean(
+    user && profile && (
+      (user.id != null && profile.id != null && String(user.id) === String(profile.id)) ||
+      (user.username && profile.username && user.username.toLowerCase() === profile.username.toLowerCase())
+    )
+  );
 
   useEffect(() => {
     let cancelled = false;
