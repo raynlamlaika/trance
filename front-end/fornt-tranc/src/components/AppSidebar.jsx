@@ -36,7 +36,7 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { userRole, accessToken, logoutLocal } = useAuth();
+  const { user, userRole, accessToken, logoutLocal } = useAuth();
 
   const isVisitor = userRole === "visitor";
   const navItems = isVisitor ? visitorNavItems : userRole === "admin" ? adminNavItems : memberNavItems;
@@ -158,8 +158,12 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
                       </div>
                 </button>
                 <div className={`flex flex-col ${isCollapsed ? "md:hidden" : ""}`}>
-                  <span className="text-sm font-medium text-white capitalize">{userRole}</span>
-                  {!isVisitor && <span className="text-xs text-gray-500">Settings</span>}
+                  <span className="text-sm font-medium text-white capitalize">
+                    {user?.username ?? "Guest"}
+                  </span>
+                  {!isVisitor && user?.role && (
+                    <span className="text-xs text-gray-500">{user.role}</span>
+                  )}
                 </div>
               </div>
               
