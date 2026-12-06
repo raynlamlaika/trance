@@ -42,6 +42,8 @@ services:
     command: sh -c "npm install && sh ./start.sh"
     environment:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      NOTIFY_BASE_URL: ${NOTIFY_BASE_URL:-http://notif-api:3001}
+      NOTIFICATION_PRESENCE_KEY: ${NOTIFICATION_PRESENCE_KEY:?Set NOTIFICATION_PRESENCE_KEY in the root .env}
     networks:
       - MicroLend-network
     env_file:
@@ -61,6 +63,7 @@ services:
     #   - "127.0.0.1:3001:3001"
     environment:
       DATABASE_URL: postgresql://root:password@notif-db:5432/microlend_notifications?schema=public
+      NOTIFICATION_PRESENCE_KEY: ${NOTIFICATION_PRESENCE_KEY:?Set NOTIFICATION_PRESENCE_KEY in the root .env}
     depends_on:
       - notif-db
     env_file:
