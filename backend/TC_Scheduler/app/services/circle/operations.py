@@ -1,106 +1,80 @@
-from app.models.circle import Circle, CircleStatus
-from app.schemas.circle import CircleOut, CircleRunResult
-from fastapi import HTTPException
-from datetime import datetime, timedelta, timezone
+
+from datetime import datetime, timedelta
 from decimal import Decimal
+import logging
+
+import httpx
+from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-import httpx
+
 from app.config import settings
+from app.models.circle import Circle, CircleStatus
+from app.schemas.circle import CircleOut, CircleRunResult
+from app.services.circle.payloads import (
+    _collector_payload,
+    _payer_payload,
+    _pause_payload,
+)
+from app.services.circle.serializers import to_circle_out
+from app.services.circle.users import _index_circle_members
 from app.services.notifications.client import notify_users
-import logging
 
 logger = logging.getLogger(__name__)
 
-_NOTIFY_USERNAME = lambda user_id: f"user_{user_id}"  # fallback
 
 def gen_idempotency_key(id, turn):
     return f"circle:{id}:turn:{turn}"
 
-def _get_username(user_id: int, id_to_username: dict[int, str] | None = None) -> str:
-    if id_to_username:
-        return id_to_username.get(user_id, _NOTIFY_USERNAME(user_id))
-    return _NOTIFY_USERNAME(user_id)
 
+def _parse_roster(data: list[dict]) -> tuple[list[int], list[str]]:
+    """Validate the ordered roster and return ``(member_ids, member_usernames)``."""
+    if not 2 <= len(data) <= 20:
+        raise HTTPException(422, "A circle needs between 2 and 20 members")
 
-def _payer_payload(user_id: int, circle_id: int, amount_major: int,
-                   turn: int, collector_id: int,
-                   id_to_username: dict[int, str] | None = None) -> dict:
-    username = _get_username(user_id, id_to_username)
-    return {
-        "targetedUserId": str(user_id),
-        "username": username,
-        "type": "CIRCLE_PAYMENT",
-        "title": "Circle Payment",
-        "body": f"{username} paid ${amount_major} to circle {circle_id} "
-                f"(turn {turn}) to collector {collector_id}.",
-        "link": "/circles",
-    }
-
-
-def _collector_payload(user_id: int, circle_id: int, amount_major: int,
-                       turn: int, payer_count: int,
-                       id_to_username: dict[int, str] | None = None) -> dict:
-    username = _get_username(user_id, id_to_username)
-    return {
-        "targetedUserId": str(user_id),
-        "username": username,
-        "type": "CIRCLE_COLLECTION",
-        "title": "Circle Collection",
-        "body": f"{username} collected ${amount_major} from circle {circle_id} "
-                f"(turn {turn}) from {payer_count} payers.",
-        "link": "/circles",
-    }
-
-
-def _pause_payload(user_id: int, circle_id: int, reason: str,
-                   id_to_username: dict[int, str] | None = None) -> dict:
-    username = _get_username(user_id, id_to_username)
-    return {
-        "targetedUserId": str(user_id),
-        "username": username,
-        "type": "CIRCLE_PAUSED",
-        "title": "Circle Paused",
-        "body": f"{username}: Circle {circle_id} is paused: {reason}.",
-        "link": "/circles",
-    }
-
-
-def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: Decimal,
-                  cycle_time_days: int, idempotency_key=None, started_at=None) -> CircleOut:
-
-    # Parse data: [{"3": "bob"}, {"4": "joe"}] -> member_ids + member_usernames
     member_ids: list[int] = []
     member_usernames: list[str] = []
     for entry in data:
-        user_id_str, username = next(iter(entry.items()))
-        member_ids.append(int(user_id_str))
-        member_usernames.append(username)
+        if not isinstance(entry, dict) or len(entry) != 1:
+            raise HTTPException(422, "Each data entry must be a single-key dict: {user_id: username}")
 
-    id_to_username = dict(zip(member_ids, member_usernames))
-    start = started_at.astimezone(timezone.utc).replace(tzinfo=None) if started_at else datetime.utcnow()
+        raw_id, raw_name = next(iter(entry.items()))
+        try:
+            user_id = int(raw_id)
+        except (TypeError, ValueError):
+            raise HTTPException(422, f"User id must be numeric: {raw_id!r}") from None
+        
+        if user_id < 1:
+            raise HTTPException(422, f"User id must be positive: {user_id}")
+        
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            raise HTTPException(422, f"Username must be a non-empty string for user {user_id}")
+        
+        member_ids.append(user_id)
+        member_usernames.append(raw_name.strip())
 
-    def existing_result(existing):
-        if (
-            started_at is not None
-            and idempotency_key in {
-                f"circle:{circle_id}:start",
-                f"circle:{circle_id}:start:{round(started_at.timestamp() * 1000)}",
-            }
-            and existing.created_at == start
-            and existing.member_ids == member_ids
-            and existing.amount_minor == amount_minor
-            and existing.cycle_time_days == cycle_time_days
-        ):
-            return CircleOut.model_validate(existing)
+    if len(set(member_ids)) != len(member_ids):
+        raise HTTPException(422, "Members must be distinct")
+    return member_ids, member_usernames
+
+
+def create_circle(db: Session, circle_id: int, name: str, data: list[dict], amount_minor: Decimal,
+                  cycle_time_days: int) -> CircleOut:
+
+    if db.get(Circle, circle_id) is not None:
         raise HTTPException(409, "Circle has already been scheduled")
 
-    existing = db.get(Circle, circle_id)
-    if existing is not None:
-        return existing_result(existing)
+    name = name.strip()
+    if not name or len(name) > 255:
+        raise HTTPException(422, "Circle name must be between 1 and 255 characters")
+
+    member_ids, member_usernames = _parse_roster(data)
+    id_to_username = dict(zip(member_ids, member_usernames))
+    start = datetime.utcnow()
 
     circle = Circle(
         id=circle_id,
+        circle_name=name,
         member_ids=member_ids,
         member_usernames=member_usernames,
         amount_minor=amount_minor,
@@ -115,17 +89,16 @@ def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: D
         db.flush()
     except IntegrityError:
         db.rollback()
-        existing = db.get(Circle, circle_id)
-        if existing is None:
-            raise
-        return existing_result(existing)
+        raise HTTPException(409, "Circle has already been scheduled") from None
     db.refresh(circle)
+
+    _index_circle_members(db, circle.id, member_ids, member_usernames)
 
     # Run turn 0 immediately (day 0 per spec)
     try:
         run_turn(db, circle, id_to_username=id_to_username)
     except HTTPException:
-        if not started_at or circle.status != CircleStatus.PAUSED:
+        if circle.status != CircleStatus.PAUSED:
             raise
 
     db.commit()
@@ -134,7 +107,7 @@ def create_circle(db: Session, circle_id: int, data: list[dict], amount_minor: D
         "Circle created: circle_id=%s members=%d amount_minor=%s cycle_time_days=%s",
         circle.id, len(member_ids), circle.amount_minor, circle.cycle_time_days,
     )
-    return CircleOut.model_validate(circle)
+    return to_circle_out(circle)
 
 
 def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None = None) -> CircleRunResult:
@@ -164,7 +137,7 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
             to_user_id=collector_id,
             amount_minor=circle.amount_minor,
             idempotency_key=gen_idempotency_key(id=circle.id, turn=circle.current_turn)
-            
+
         )
         # idempotency_key=f"circle:{circle.id}:turn:{circle.current_turn}"
     except HTTPException as exc:
