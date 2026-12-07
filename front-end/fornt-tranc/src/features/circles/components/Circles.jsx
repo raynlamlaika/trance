@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Plus, LogIn, Inbox, Users, BookOpen, MessagesSquare } from "lucide-react";
+import { Plus, LogIn, Inbox, Users, BookOpen, MessagesSquare, CalendarClock } from "lucide-react";
 
 const tabs = [
   {name: "About", path: "about", icon: BookOpen },
@@ -8,6 +8,7 @@ const tabs = [
   { name: "Join", path: "join", icon: LogIn },
   { name: "Requests", path: "requests", icon: Inbox },
   { name: "Circles", path: "circles", icon: Users },
+  { name: "Schedule", path: "schedule", icon: CalendarClock },
   { name: "Chats", path: "chats", icon: MessagesSquare },
 ];
 

@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { contributePool } from "../pool";
 import { createIdem } from "@/lib/idem";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const QUICK_AMOUNTS = [10, 25, 50];
 
 export default function ContributeForm({ onSuccess, frozen = false, setShowContributeDialog }) {
+  const { initializeAuth } = useAuth();
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
   const disabled = frozen || loading;
@@ -25,6 +27,8 @@ export default function ContributeForm({ onSuccess, frozen = false, setShowContr
       });
       setAmount("");
       onSuccess?.(data);
+      await initializeAuth();
+      window.location.reload();
     } catch (err) {
       toast.error("Contribution failed", { description: err.message });
     } finally {

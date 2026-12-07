@@ -66,6 +66,8 @@ export async function closeTrustCircle(req, res, next) {
 
 export async function startTrustCircle(req, res, next) {
     try {
+    console.log('Requestǘ  thi si th frst middelle ewareeee we are in the conteooleeer'  );
+
         const result = await trustCircleService.startTrustCircle(req.user, req.params.id,req.body);
         res.status(200).json(result);
     } catch (err) {

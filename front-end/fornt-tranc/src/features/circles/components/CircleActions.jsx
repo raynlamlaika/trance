@@ -29,7 +29,6 @@ export default function CircleActions({ circle, userId, token, onChanged, onLeft
   const [action, setAction] = useState(null);
   const [busy, setBusy] = useState(false);
   const dialog = useRef(null);
-  const startClick = useRef(null);
   const owner = String(circle.creatorId) === String(userId);
   const open = circle.status === "OPEN";
   const pending = circle.status === "STARTING";
@@ -50,7 +49,6 @@ export default function CircleActions({ circle, userId, token, onChanged, onLeft
       toast.error("All member slots must be filled before starting.");
       return;
     }
-    if (nextAction === "start") startClick.current = new Date().toISOString();
     setAction(nextAction);
   }
 
@@ -61,7 +59,7 @@ export default function CircleActions({ circle, userId, token, onChanged, onLeft
       if (action === "start") {
         const { data } = await circleApi(`/${circle.id}/start`, token, {
           method: "POST",
-          body: { startedAt: startClick.current },
+          body: { startedAt: new Date().toISOString() },
         });
         if (data?.schedulerStatus === "paused") toast.warning("Circle started. Payouts are paused.");
         else toast.success("Circle started");
