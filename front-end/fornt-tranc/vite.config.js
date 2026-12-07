@@ -13,6 +13,11 @@ const notificationProxy = {
   },
 };
 
+const authProxy = {
+  "/auth": "http://127.0.0.1:3000",
+  "/uploads": "http://127.0.0.1:3000",
+};
+
 const loanProxy = {
   "/api/v1/loans": "http://localhost:8003",
 };
@@ -27,12 +32,14 @@ export default defineConfig({
   server: {
     allowedHosts: true, // Allows dynamic Pinggy/Localtunnel URLs
     proxy: {
+      ...authProxy,
       ...notificationProxy,
       ...loanProxy,
     },
   },
   preview: {
     proxy: {
+      ...authProxy,
       ...notificationProxy,
       ...loanProxy,
     },

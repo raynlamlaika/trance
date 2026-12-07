@@ -10,7 +10,8 @@ from app.schemas.pool import ContributionOut, PoolSummary, WithdrawalOut
 from app.schemas.transactions import DisbursementOut, RepaymentOut
 from app.db.session import transaction
 from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key, require_active_wallet
-from app.services.notifications.client import notify_users, send_add_contribution_role, send_delete_contribution_role
+# from app.services.notifications.client import notify_users, send_add_contribution_role, send_delete_contribution_role
+from app.services.notifications.client import notify_users, send_add_contribution_role
 
 from fastapi import HTTPException
 import logging
@@ -37,63 +38,64 @@ def get_pool_summary(db: Session) -> PoolSummary:
 
 def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, username: str = "") -> ContributionOut:
 
-    with transaction(db):
-        key = reject_duplicate_key(db, Contribution, user_id=user_id,
-                                   idem_key=idempotency_key)
+    new_contribution = False
+    try:
+        with transaction(db):
+            key = reject_duplicate_key(db, Contribution, user_id=user_id,
+                                       idem_key=idempotency_key)
 
-        wallet = ensure_wallets(db=db, user_ids=[user_id])[user_id]
-        require_active_wallet(wallet)
+            wallet = ensure_wallets(db=db, user_ids=[user_id])[user_id]
+            require_active_wallet(wallet)
 
-        if wallet.contribution_active == 0:
-            new_contribution = True
-            if not wallet.member_since:
-                wallet.member_since =  datetime.utcnow()
-        else:
-            new_contribution = False
-        if wallet.balance_minor < amount:
-            raise HTTPException(409, "Insufficient wallet balance")
+            if wallet.contribution_active == 0:
+                new_contribution = True
+                if not wallet.member_since:
+                    wallet.member_since =  datetime.utcnow()
 
-        pool = lock_pool(db)
-        pool.available_cash_minor += amount
-        wallet.balance_minor -= amount
-        wallet.contribution_active += amount
+            if wallet.balance_minor < amount:
+                raise HTTPException(409, "Insufficient wallet balance")
 
-        c = Contribution(
-            user_id=user_id,
-            username=username,
-            amount_minor=amount,
-            status=ContributionStatus.ACTIVE,
-            idem_key=key,
-        )
-        db.add(c)
-        db.flush()
+            pool = lock_pool(db)
+            pool.available_cash_minor += amount
+            wallet.balance_minor -= amount
+            wallet.contribution_active += amount
 
-        db.add(PoolTransaction(
-            type=PoolTransactionType.CONTRIBUTION,
-            amount_minor=amount,
-            reference_id=c.id,
-            user_id=user_id,
-            username=username,
-        ))
+            c = Contribution(
+                user_id=user_id,
+                username=username,
+                amount_minor=amount,
+                status=ContributionStatus.ACTIVE,
+                idem_key=key,
+            )
+            db.add(c)
+            db.flush()
 
-        db.add(WalletTransaction(
-            user_id=user_id,
-            username=username,
-            type=WalletTransactionType.CONTRIBUTION,
-            amount_minor=-amount,
-            reference_id=c.id
-        ))
+            db.add(PoolTransaction(
+                type=PoolTransactionType.CONTRIBUTION,
+                amount_minor=amount,
+                reference_id=c.id,
+                user_id=user_id,
+                username=username,
+            ))
 
-        result = ContributionOut.model_validate(c)
+            db.add(WalletTransaction(
+                user_id=user_id,
+                username=username,
+                type=WalletTransactionType.CONTRIBUTION,
+                amount_minor=-amount,
+                reference_id=c.id
+            ))
 
-    # print(f"00000000 if it t55555555555 {new_contribution}")
-    if new_contribution == True:
-        # print(f"11111111 {wallet.member_since}")
-        try:
+            result = ContributionOut.model_validate(c)
 
-            send_add_contribution_role(user_id)
-        except Exception:
-            logger.exception("Failed to send first contribution notification")
+            if new_contribution:
+                send_add_contribution_role(user_id)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Contribution role update failed for user=%s", user_id)
+        raise HTTPException(500, "Contribution failed, try later") from exc
+
     try:
         notify_users([{
             "targetedUserId": str(user_id),
@@ -121,7 +123,7 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
     if wallet is None:
         raise HTTPException(404, "Wallet not found")
 
-    revoke_role = False
+    # revoke_role = False
 
     with transaction(db):
         key = reject_duplicate_key(db, Withdrawal, user_id=user_id,
@@ -162,8 +164,8 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
                 amount_minor=amount,
                 reference_id=w.id
             ))
-            if wallet.contribution_active == 0:
-                revoke_role = True
+            # if wallet.contribution_active == 0:
+            #     revoke_role = True
         else:
             wallet.total_withdrawal_queued += amount
             w.status = WithdrawalStatus.QUEUED
@@ -172,11 +174,11 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
 
         result = WithdrawalOut.model_validate(w)
 
-    if revoke_role:
-        try:
-            send_delete_contribution_role(user_id)
-        except Exception:
-            logger.exception("Failed to send delete contribution notification")
+    # if revoke_role:
+    #     try:
+    #         send_delete_contribution_role(user_id)
+    #     except Exception:
+    #         logger.exception("Failed to send delete contribution notification")
 
     tx_type = "WITHDRAWAL"
     if result.status == WithdrawalStatus.QUEUED:

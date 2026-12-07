@@ -49,7 +49,7 @@ export async function listMessages(req, res) {
   res.json({ messages, nextCursor: rows.length > limit ? messages.at(-1).id : null });
 }
 
-async function notifyCircleMembers({ circleId, senderId }, circleName) {
+async function notifyCircleMembers({ circleId, senderId, senderName }, circleName) {
   const recipients = await prisma.circleMember.findMany({
     where: { circleId, userId: { not: senderId } },
     select: { userId: true },
@@ -58,7 +58,8 @@ async function notifyCircleMembers({ circleId, senderId }, circleName) {
     try {
       await notifyUser(userId, {
         type: 'CIRCLE_MESSAGE',
-        title: `You have a new message from "${circleName}"`,
+        senderId,
+        title: `Message from "${senderName}" in "${circleName}"`,
         body: 'Open the circle chat to read it.',
         link: `/circles/chats?circleId=${circleId}`,
       });

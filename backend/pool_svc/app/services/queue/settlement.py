@@ -19,7 +19,8 @@ from app.models import (
 
 from app.schemas.transactions import SettlementResult, SettlementStatus
 from app.services.money import lock_pool, ensure_wallets
-from app.services.notifications.client import notify_users, send_delete_contribution_role
+# from app.services.notifications.client import notify_users, send_delete_contribution_role
+from app.services.notifications.client import notify_users
 
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                     "user_id": wd_q.user_id,
                     "username": username,
                     "amount": amount,
-                    "revoke_role": wallets[wd_q.user_id].contribution_active == 0,
+                    # "revoke_role": wallets[wd_q.user_id].contribution_active == 0,
                 })
 
                 db.add(WalletTransaction(user_id=wd_q.user_id,
@@ -111,8 +112,8 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
 
     for event in pending_notifications:
         try:
-            if event["revoke_role"]:
-                send_delete_contribution_role(event["user_id"])
+            # if event["revoke_role"]:
+            #     send_delete_contribution_role(event["user_id"])
 
             notify_users([{
                 "targetedUserId": str(event["user_id"]),
