@@ -84,6 +84,7 @@ export async function login(req, res, next) {
 export async function changeUserRole(req, res, next) {
     try {
         const { userId, newRole } = req.body;
+        console.log("thiis tehi sthe TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT", userId, newRole);
         const result = await authService.changeUserRole(userId, newRole);
         res.status(200).json(result);
     } catch (err) {

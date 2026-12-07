@@ -450,26 +450,35 @@ const trustCircleService = {
     }
     broadcastCircleChange(circleId);
     const memberNames = await Promise.all(prepared.members.map(schedulerMemberName));
+    const nameById = new Map(prepared.members.map((member, index) => [member.userId, memberNames[index]]));
+    const creatorName = nameById.get(prepared.creatorId)
+      || await schedulerMemberName({ userId: prepared.creatorId });
     const payload = {
       circle_id: circleId,
-      data: { members: memberNames, turn: 1 },
+      name: prepared.name,
+      creator_id: prepared.creatorId,
+      creator_name: creatorName,
+      data: prepared.members.map(({ userId }, index) => ({
+        [userId]: memberNames[index],
+      })),
       cycle_time: prepared.cycleTimeDays,
+      rounds: prepared.NumberOfRounds || 1,
       amount: Number(prepared.monthlyAmount),
       idempotency_key: `circle:${circleId}:start:${prepared.startedAt.getTime()}`,
     };
-    const schedulerUrl = process.env.TC_SCHEDULER_URL || 'http://localhost:8001';
+    console.log(`The payload is: ${JSON.stringify(payload)}`);
+
+    const schedulerUrl = process.env.TC_SCHEDULER_URL;
     let response;
     try {
       response = await fetch(new URL('/internal/v1/circles', schedulerUrl), {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Circle-Member-Ids': prepared.members.map(({ userId }) => userId).join(','),
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(20000),
       });
     } catch {
+      console.log("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY(*((((((((((((((((((Ybr")
       throw new Error('The scheduler is unavailable. Retry start to confirm the original request');
     }
     if (!response.ok) {
