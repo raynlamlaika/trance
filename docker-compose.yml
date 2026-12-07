@@ -156,8 +156,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-pool_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-12345678}
       POSTGRES_DB: ${POSTGRES_DB:-mlend}
-    # ports:
-    #   - "${POSTGRES_HOST_PORT:-5434}:5432"
+    ports:
+      - "${POSTGRES_HOST_PORT:-5434}:5432"
     volumes:
       - backend_pgdata:/var/lib/postgresql/data
       - ./backend/postgresql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
