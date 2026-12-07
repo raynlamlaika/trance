@@ -6,15 +6,15 @@ from fastapi.responses import JSONResponse
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy import inspect, text
-from sqlalchemy.types import Integer
+
 
 from app.config import settings
 from app.logging_config import setup_logging
 from app.models.base import base
-from app.db.database import engine, session, get_db
+from app.db.database import engine, session
 from app.services.circle.operations import run_due_circles
-from app.routers import circles, health
+
+from app.routers import circles, circles_user, health, users
 import logging
 
 setup_logging()
@@ -30,7 +30,7 @@ scheduler = BackgroundScheduler()
 
 
 def _run_due_job():
-    # print("sch")
+
     db = session()
     try:
         run_due_circles(db)
@@ -44,18 +44,14 @@ is_test = settings.IS_TEST.lower() == "true"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # print(is_test)
+
     if is_test:
-        scheduler.add_job(_run_due_job, CronTrigger(second="*/1", timezone="UTC"))
+        scheduler.add_job(_run_due_job, CronTrigger(second="*/20", timezone="UTC"))
     else:
         scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
     base.metadata.create_all(bind=engine)
-    if engine.dialect.name == "postgresql":
-        with engine.begin() as connection:
-            columns = inspect(connection).get_columns("circles")
-            amount = next(column for column in columns if column["name"] == "amount_minor")
-            if isinstance(amount["type"], Integer):
-                connection.execute(text("ALTER TABLE circles ALTER COLUMN amount_minor TYPE NUMERIC(12, 2)"))
+
+
     logger.info(
         "Trust Circle scheduler started (is_test=%s, cadence=%s)",
         is_test, "every second" if is_test else "daily at 00:00 UTC",
@@ -68,8 +64,8 @@ async def lifespan(app: FastAPI):
         scheduler.shutdown()
         logger.info("Trust Circle scheduler stopped")
 
-# is_dev = settings.IS_DEV == "dev"
-is_dev = True
+is_dev = settings.IS_DEV == "dev"
+# is_dev = True
 
 app = FastAPI(
     title         = "Trust Circle Scheduler Service",
@@ -90,6 +86,8 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(circles.router)
+app.include_router(circles_user.router)
+app.include_router(users.router)
 
 
 @app.exception_handler(IntegrityError)
