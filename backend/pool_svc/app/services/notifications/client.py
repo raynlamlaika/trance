@@ -211,36 +211,36 @@ def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
         
 
 
-# def send_add_contribution_role(user_id: int) -> bool:
-#     payload = {
-#         "user_id": str(user_id),
-#         "type": "ADD_CONTRIBUTION_ROLE",
-#         "message": "You have been granted the contribution role.",
-#     }
-#     # return _send(payload, client=auth_client, endpoint=AUTH_ENDPOINT)
+def send_add_contribution_role(user_id: int) -> bool:
+    """
+    Grant the contributor role to a user via the auth service.
 
-#     try:
-#         response = auth_client.post(AUTH_ENDPOINT, json=payload)
-#         # response.raise_for_status()
-#         logger.info(
-#             "Notification sent to %s (%s -> %s)",
-#             payload.get("user_id"), endpoint, response.status_code,
-#         )
-#         return True
-#     except httpx.HTTPStatusError as exc:
-#         logger.warning(
-#             "Notification rejected by %s for %s: %s %s",
-#             endpoint, payload.get("user_id"),
-#             exc.response.status_code, exc.response.text,
-#         )
-#         return False
-#     except httpx.RequestError as exc:
-#         logger.warning("Notification request failed for %s: %s", payload.get("user_id"), exc)
-#         return False
-#     except Exception as exc:
-#         logger.warning("Unexpected error sending notification for %s: %s", payload.get("user_id"), exc)
-#         return False
-#     return True  # Temporarily bypassing the notification for adding contribution role
+    Raises on any failure (HTTP error, network error, or unexpected error)
+    so the caller can roll back its transaction.
+    """
+    payload = {"userId": user_id, "newRole": "contributor"}
+
+    try:
+        response = auth_client.post(AUTH_ENDPOINT, json=payload)
+        response.raise_for_status()
+        logger.info(
+            "Contribution role added for user=%s (%s -> %s)",
+            user_id, AUTH_ENDPOINT, response.status_code,
+        )
+        return True
+    except httpx.HTTPStatusError as exc:
+        logger.warning(
+            "Role update rejected by %s for user=%s: %s %s",
+            AUTH_ENDPOINT, user_id,
+            exc.response.status_code, exc.response.text,
+        )
+        raise
+    except httpx.RequestError as exc:
+        logger.warning("Role update request failed for user=%s: %s", user_id, exc)
+        raise
+    except Exception as exc:
+        logger.warning("Unexpected error updating role for user=%s: %s", user_id, exc)
+        raise
 
 
 # def flush_pending() -> int:

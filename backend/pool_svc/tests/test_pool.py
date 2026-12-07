@@ -85,6 +85,36 @@ def test_get_contributions(client: TestClient, auth_headers):
     assert len(response.json()) >= 1
 
 
+def test_contribute_rolls_back_when_role_update_fails(
+    client: TestClient, auth_headers, monkeypatch
+):
+    from app.services.pool import operations
+
+    def _fail(user_id):
+        raise RuntimeError("auth service unavailable")
+
+    monkeypatch.setattr(operations, "send_add_contribution_role", _fail)
+
+    _topup(client, auth_headers, 5000, "role-fail-topup-001")
+    response = client.post(
+        "/api/v1/pool/contribute",
+        json={"amount": 1000, "idempotency_key": "role-fail-contrib-001"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Contribution failed, try later"
+
+    summary = client.get("/api/v1/pool", headers=auth_headers).json()
+    assert summary["available_cash_minor"] == 0
+
+    contributions = client.get("/api/v1/pool/contribute", headers=auth_headers).json()
+    assert contributions == []
+
+    wallet = client.get("/api/v1/wallet", headers=auth_headers).json()
+    assert wallet["balance_minor"] == 5000
+    assert wallet["contribution_active"] == 0
+
+
 # def test_contribution_role_events(client: TestClient, auth_headers, monkeypatch):
 #     from app.services.pool import operations
 
