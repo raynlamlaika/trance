@@ -17,6 +17,7 @@ import Circles from "./features/circles/components/Circles";
 import CreateCircle from "./features/circles/components/CreateCircle";
 import JoinCircle from "./features/circles/components/JoinCircle";
 import CircleRequests from "./features/circles/components/CircleRequests";
+import SchedulerCircles from "./features/circles/scheduler/SchedulerCircles";
 import MyCircles from "./features/circles/components/MyCircles";
 import About from "./features/circles/components/About";
 import PublicProfilePage from "./pages/PublicProfilePage";
@@ -53,6 +54,7 @@ export default function App() {
                   <Route path="join" element={<JoinCircle />} />
                   <Route path="requests" element={<CircleRequests />} />
                   <Route path="circles" element={<MyCircles directory />} />
+                  <Route path="schedule" element={<SchedulerCircles />} />
                   <Route path="chats" element={<MyCircles />} />
                   <Route path="about" element={<About />} />
                 </Route>
