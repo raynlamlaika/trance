@@ -156,8 +156,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-pool_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-12345678}
       POSTGRES_DB: ${POSTGRES_DB:-mlend}
-    ports:
-      - "${POSTGRES_HOST_PORT:-5434}:5432"
+    # ports:
+    #   - "${POSTGRES_HOST_PORT:-5434}:5432"
     volumes:
       - backend_pgdata:/var/lib/postgresql/data
       - ./backend/postgresql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -200,6 +200,26 @@ services:
   # ============================================
   # Loan Service (Node.js/Express)
   # ============================================
+  loan-db:
+    image: postgres:16-alpine
+    container_name: loan-db
+    environment:
+      POSTGRES_DB: loan_db
+      POSTGRES_USER: loan_svc
+      POSTGRES_PASSWORD: 12345678
+
+    volumes:
+      - backend_loandata:/var/lib/postgresql/data
+    networks:
+      - MicroLend-network
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loan_svc -d loan_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   loan-svc:
     build:
       context: ./backend/loan-svc
@@ -210,7 +230,6 @@ services:
     env_file:
       - ./backend/loan-svc/.env
     environment:
-      DATABASE_URL: postgresql://loan_svc:7804@backend-postgresql:5432/loan_db?schema=public
       POOL_SVC_URL: http://pool_svc:8000
       NOTIFY_BASE_URL: http://notif-api:3001
     expose:
@@ -218,7 +237,7 @@ services:
     networks:
       - MicroLend-network
     depends_on:
-      backend-postgresql:
+      loan-db:
         condition: service_healthy
       pool_svc:
         condition: service_started
@@ -243,7 +262,7 @@ services:
       PYTHONUNBUFFERED: "1"
     volumes:
       - ./backend/TC_Scheduler:/TC_Scheduler
-      - /TC_Scheduler/.venv
+      # - /TC_Scheduler/.venv
     working_dir: /TC_Scheduler
     expose:
       - "8001"
@@ -285,6 +304,7 @@ volumes:
   notif_db_data:
   trustcircle_pgdata:
   backend_pgdata:
+  backend_loandata:
 
 networks:
   MicroLend-network:
