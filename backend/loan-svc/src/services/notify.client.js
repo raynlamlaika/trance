@@ -1,37 +1,71 @@
 import { config } from "../config.js";
 import { logger } from "../lib/logger.js";
+import { prisma } from "../lib/prisma.js";
 
 const ENDPOINT = "/api/internal/notify";
 const TIMEOUT_MS = 5_000;
 
+async function persistNotification(userId, type, title, body, link) {
+    await prisma.notificationOutbox.create({
+        data: {
+            targetedUserId: String(userId),
+            type,
+            title,
+            body,
+            link,
+        },
+    });
+}
+
+async function sendPendingNotifications() {
+    const messages = await prisma.notificationOutbox.findMany({
+        orderBy: { createdAt: "asc" },
+    });
+
+    for (const message of messages) {
+        try {
+            const response = await fetch(
+                `${config.NOTIFY_BASE_URL.replace(/\/+$/, "")}${ENDPOINT}`,
+                {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({
+                        targetedUserId: message.targetedUserId,
+                        type: message.type,
+                        title: message.title,
+                        body: message.body,
+                        link: message.link,
+                    }),
+                    signal: AbortSignal.timeout(TIMEOUT_MS),
+                },
+            );
+
+            if (!response.ok) {
+                logger.warn(
+                    { status: response.status },
+                    "notification not sent; keeping it queued",
+                );
+                break;
+            }
+
+            await prisma.notificationOutbox.delete({
+                where: { id: message.id },
+            });
+        } catch (error) {
+            logger.warn(
+                { err: error },
+                "notification send failed; keeping it queued",
+            );
+            break;
+        }
+    }
+}
+
 export async function notify(userId, type, title, body, link) {
     try {
-        const response = await fetch(
-            `${config.NOTIFY_BASE_URL.replace(/\/+$/, "")}${ENDPOINT}`,
-            {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({
-                    targetedUserId: String(userId),
-                    type,
-                    title,
-                    body,
-                    link,
-                }),
-                signal: AbortSignal.timeout(TIMEOUT_MS),
-            },
-        );
-
-        if (!response.ok) {
-            logger.warn(
-                { userId, type, status: response.status },
-                "notification rejected",
-            );
-        }
+        await persistNotification(userId, type, title, body, link);
+        await sendPendingNotifications();
     } catch (error) {
-        logger.warn(
-            { userId, type, error: error.message },
-            "notification failed",
-        );
+        logger.warn({ userId, type, err: error }, "notification queue failed");
     }
 }

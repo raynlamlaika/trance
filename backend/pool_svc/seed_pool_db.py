@@ -181,6 +181,9 @@ def main():
                     if wallet_balances[user_id] < amount:
                         continue  # insufficient funds
 
+                    if wallet.member_since is None or ts < wallet.member_since:
+                        wallet.member_since = ts
+
                     idem_key = new_idem_key("contrib", user_id, day_offset, seq_counter)
 
                     # WalletTransaction (debit)
