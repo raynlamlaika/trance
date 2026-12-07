@@ -84,6 +84,7 @@ export async function login(req, res, next) {
 export async function changeUserRole(req, res, next) {
     try {
         const { userId, newRole } = req.body;
+        console.log("thiis tehi sthe TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT", userId, newRole);
         const result = await authService.changeUserRole(userId, newRole);
         res.status(200).json(result);
     } catch (err) {
@@ -259,7 +260,7 @@ export async function sendFriendRequest(req, res) {
 
 export async function acceptFriendRequest(req, res) {
     try {
-        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);
+        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);+
         notifyUser(result.requester_id, {
             type: 'FRIEND_REQUEST_ACCEPTED',
             title: 'Friend request accepted',

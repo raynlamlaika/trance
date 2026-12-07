@@ -75,8 +75,7 @@ authRoutes.get(
 );
 
 
-
-authRoutes.put('/user/role', changeUserRole); // Add this line to handle Google OAuth callback
+authRoutes.post('/internal/auth/role', changeUserRole); // Add this line to handle Google OAuth callback
 
 // // friend system routes
 authRoutes.get('/friends/listrequested', authenticate, getFriendsListRequested);

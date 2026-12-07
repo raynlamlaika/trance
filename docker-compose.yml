@@ -198,6 +198,53 @@ services:
     restart: on-failure
 
   # ============================================
+  # Loan Service (Node.js/Express)
+  # ============================================
+  loan-db:
+    image: postgres:16-alpine
+    container_name: loan-db
+    environment:
+      POSTGRES_DB: loan_db
+      POSTGRES_USER: loan_svc
+      POSTGRES_PASSWORD: 12345678
+
+    volumes:
+      - backend_loandata:/var/lib/postgresql/data
+    networks:
+      - MicroLend-network
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loan_svc -d loan_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  loan-svc:
+    build:
+      context: ./backend/loan-svc
+      dockerfile: Dockerfile
+    container_name: loan-svc
+    restart: on-failure
+    command: sh -c "npm run prisma:migrate && npm start"
+    env_file:
+      - ./backend/loan-svc/.env
+    environment:
+      POOL_SVC_URL: http://pool_svc:8000
+      NOTIFY_BASE_URL: http://notif-api:3001
+    expose:
+      - "8003"
+    networks:
+      - MicroLend-network
+    depends_on:
+      loan-db:
+        condition: service_healthy
+      pool_svc:
+        condition: service_started
+      notif-api:
+        condition: service_started
+  
+  # ============================================
   # TC_Scheduler (Python/FastAPI) - dev mode
   # ============================================
   tc_scheduler:
@@ -215,7 +262,7 @@ services:
       PYTHONUNBUFFERED: "1"
     volumes:
       - ./backend/TC_Scheduler:/TC_Scheduler
-      - /TC_Scheduler/.venv
+      # - /TC_Scheduler/.venv
     working_dir: /TC_Scheduler
     expose:
       - "8001"
@@ -224,60 +271,6 @@ services:
     depends_on:
       - pool_svc
     restart: on-failure
-
-
-  loan-db:
-    image: postgres:16-alpine
-    container_name: loan-db
-    environment:
-      POSTGRES_DB: loan
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: password
-
-    volumes:
-      - backend_loandata:/var/lib/postgresql/data
-    networks:
-      - MicroLend-network
-    restart: on-failure
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U root -d loan"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-
-  loan-svc:
-    build:
-      context: ./backend/loan-svc
-      dockerfile: Dockerfile
-    container_name: loan-svc
-    restart: on-failure
-    command: sh -c "npm run prisma:migrate && npm start"
-    environment:
-      DATABASE_URL: postgresql://root:password@loan-db:5432/loan?schema=public
-      POOL_SVC_URL: http://pool_svc:8000
-      NOTIFY_BASE_URL: http://notif-api:3001
-    depends_on:
-      loan-db:
-        condition: service_healthy
-      auth-backend:
-        condition: service_started
-      trustcircle-backend:
-        condition: service_started
-      pool_svc:
-        condition: service_started
-      notif-api:
-        condition: service_started
-    env_file:
-      - ./backend/loan-svc/.env.example
-    # expose:
-    #   - "8003"
-    networks:
-      - MicroLend-network
-    # volumes:
-      # - ./backend/loan-svc:/usr/src/app
-      # - /usr/src/app/node_modules
-
   # ============================================
   # Frontend (Vite + React served by Nginx)
   # ============================================
