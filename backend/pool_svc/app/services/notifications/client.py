@@ -80,7 +80,7 @@ from app.models import Notification
 logger = logging.getLogger(__name__)
 
 NOTIFY_ENDPOINT = "/api/internal/notify"
-AUTH_ENDPOINT = "/api/internal/auth"
+AUTH_ENDPOINT = "/auth/internal/auth/role"
 
 notify_client = httpx.Client(base_url=settings.NOTIFY_BASE_URL, timeout=5.0)
 auth_client = httpx.Client(base_url=settings.AUTH_BASE_URL, timeout=5.0)

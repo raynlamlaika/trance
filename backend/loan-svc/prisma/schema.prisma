@@ -65,3 +65,15 @@ model LoanRepayment {
   @@unique([loanId, installmentNo], map: "uq_loan_repayments_loan_installment")
   @@map("loan_repayments")
 }
+
+model NotificationOutbox {
+  id             Int      @id @default(autoincrement())
+  targetedUserId String   @map("targeted_user_id")
+  type           String   @db.VarChar(64)
+  title          String   @db.VarChar(255)
+  body           String   @db.Text
+  link           String   @db.VarChar(255)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("notification_outbox")
+}

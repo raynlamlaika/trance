@@ -3,7 +3,7 @@ import prisma from "../lib/prisma.js";
 
 export async function authenticateToken(req, res, next) {
     const data = req.body || {};
-    console.log('Request body:', data);
+    console.log('Requestǘ  thi si th frst middelle ewareeee'  );
     const authHeader = req.headers.authorization;
     const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
 

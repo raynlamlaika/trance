@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy import inspect, text
 
 
 from app.config import settings
@@ -29,6 +30,20 @@ CORS_ORIGINS = [
 scheduler = BackgroundScheduler()
 
 
+def _migrate_database():
+    base.metadata.create_all(bind=engine)
+
+    with engine.begin() as connection:
+        columns = {
+            column["name"]
+            for column in inspect(connection).get_columns("circles")
+        }
+        if "circle_name" not in columns:
+            connection.execute(
+                text("ALTER TABLE circles ADD COLUMN circle_name VARCHAR(255)")
+            )
+
+
 def _run_due_job():
 
     db = session()
@@ -49,7 +64,7 @@ async def lifespan(app: FastAPI):
         scheduler.add_job(_run_due_job, CronTrigger(second="*/20", timezone="UTC"))
     else:
         scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
-    base.metadata.create_all(bind=engine)
+    _migrate_database()
 
 
     logger.info(
