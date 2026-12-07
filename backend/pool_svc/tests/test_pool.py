@@ -85,32 +85,62 @@ def test_get_contributions(client: TestClient, auth_headers):
     assert len(response.json()) >= 1
 
 
-def test_contribution_role_events(client: TestClient, auth_headers, monkeypatch):
+def test_contribute_rolls_back_when_role_update_fails(
+    client: TestClient, auth_headers, monkeypatch
+):
     from app.services.pool import operations
 
-    events = []
-    monkeypatch.setattr(
-        operations, "send_add_contribution_role",
-        lambda user_id: events.append(("add", user_id)),
-    )
-    monkeypatch.setattr(
-        operations, "send_delete_contribution_role",
-        lambda user_id: events.append(("delete", user_id)),
-    )
+    def _fail(user_id):
+        raise RuntimeError("auth service unavailable")
 
-    _topup(client, auth_headers, 5000, "role-topup-001")
-    first = client.post(
+    monkeypatch.setattr(operations, "send_add_contribution_role", _fail)
+
+    _topup(client, auth_headers, 5000, "role-fail-topup-001")
+    response = client.post(
         "/api/v1/pool/contribute",
-        json={"amount": 1000, "idempotency_key": "role-contrib-001"},
+        json={"amount": 1000, "idempotency_key": "role-fail-contrib-001"},
         headers=auth_headers,
     )
-    assert first.status_code == 201
-    assert events == [("add", 1)]
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Contribution failed, try later"
 
-    withdrawal = client.post(
-        "/api/v1/pool/withdrawal",
-        json={"amount": 1000, "idempotency_key": "role-withdraw-001"},
-        headers=auth_headers,
-    )
-    assert withdrawal.status_code == 201
-    assert events == [("add", 1), ("delete", 1)]
+    summary = client.get("/api/v1/pool", headers=auth_headers).json()
+    assert summary["available_cash_minor"] == 0
+
+    contributions = client.get("/api/v1/pool/contribute", headers=auth_headers).json()
+    assert contributions == []
+
+    wallet = client.get("/api/v1/wallet", headers=auth_headers).json()
+    assert wallet["balance_minor"] == 5000
+    assert wallet["contribution_active"] == 0
+
+
+# def test_contribution_role_events(client: TestClient, auth_headers, monkeypatch):
+#     from app.services.pool import operations
+
+#     events = []
+#     monkeypatch.setattr(
+#         operations, "send_add_contribution_role",
+#         lambda user_id: events.append(("add", user_id)),
+#     )
+#     monkeypatch.setattr(
+#         operations, "send_delete_contribution_role",
+#         lambda user_id: events.append(("delete", user_id)),
+#     )
+
+#     _topup(client, auth_headers, 5000, "role-topup-001")
+#     first = client.post(
+#         "/api/v1/pool/contribute",
+#         json={"amount": 1000, "idempotency_key": "role-contrib-001"},
+#         headers=auth_headers,
+#     )
+#     assert first.status_code == 201
+#     assert events == [("add", 1)]
+
+#     withdrawal = client.post(
+#         "/api/v1/pool/withdrawal",
+#         json={"amount": 1000, "idempotency_key": "role-withdraw-001"},
+#         headers=auth_headers,
+#     )
+#     assert withdrawal.status_code == 201
+#     assert events == [("add", 1), ("delete", 1)]

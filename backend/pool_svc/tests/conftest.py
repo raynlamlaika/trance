@@ -51,6 +51,15 @@ def _fresh_db():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _mock_contribution_role(monkeypatch):
+    from app.services.pool import operations
+
+    monkeypatch.setattr(
+        operations, "send_add_contribution_role", lambda user_id: True
+    )
+
+
 @pytest.fixture
 def client():
     with TestClient(app) as c:
