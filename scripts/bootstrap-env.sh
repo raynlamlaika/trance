@@ -67,13 +67,13 @@ POSTGRES_DB=auth
 # ============================================
 # Auth backend
 # ============================================
-DB_HOST=auth-database
+DB_HOST=auth-db
 DB_PORT=5432
 DB_USER=postgres
 DB_PASSWORD=postgres
 
 PORT=3000
-DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
+DATABASE_URL=postgresql://postgres:postgres@auth-db:5432/auth?schema=public
 NODE_ENV=development
 
 DB_NAME=auth

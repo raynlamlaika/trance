@@ -12,7 +12,7 @@ import {
 import { History } from "lucide-react";
 import { renderHistoryRow } from "../adminpool.jsx";
 import { getAdminPoolHistory } from "../pool";
-
+import { Input } from "@/components/ui/input";
 const PAGE_SIZE = 10;
 
 const TYPE_OPTIONS = [
@@ -27,6 +27,8 @@ export default function TransactionHistory() {
   const [page, setPage] = useState(0);
   const [sortDir, setSortDir] = useState("DESC");
   const [typeFilter, setTypeFilter] = useState("ALL");
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -40,7 +42,8 @@ export default function TransactionHistory() {
         page * PAGE_SIZE,
         PAGE_SIZE,
         sortDir,
-        typeFilter
+        typeFilter,
+        debouncedSearch
       );
       setItems(data || []);
     } catch (err) {
@@ -52,8 +55,20 @@ export default function TransactionHistory() {
   };
 
   useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 300);
+
+    return () => clearTimeout(timerId);
+  }, [searchInput]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [sortDir, typeFilter, debouncedSearch]);
+
+  useEffect(() => {
     load();
-  }, [page, sortDir, typeFilter]);
+  }, [page, sortDir, typeFilter, debouncedSearch]);
 
   // const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
   // const paginated = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -97,6 +112,13 @@ export default function TransactionHistory() {
               </SelectGroup>
             </SelectContent>
           </Select>
+          <div className="text-sm text-gray-400">
+            <Input
+              placeholder="Search by username or type..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 
