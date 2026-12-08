@@ -24,6 +24,7 @@ import PublicProfilePage from "./pages/PublicProfilePage";
 import AdminPool from "./pages/AdminPool";
 import Loans from "./features/loan-svc/Loans";
 import Friends from "./pages/Friends";
+import ManageUsers from "./pages/ManageUsers";
 
 const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
 
@@ -65,7 +66,7 @@ export default function App() {
 
                 {/* Admin routes */}
                 <Route path="/adminpool/:initTab" element={<AdminPool />} />
-                <Route path="/admin/users" element={placeholder("Manage Users Component")} />
+                <Route path="/admin/users" element={<ManageUsers />} />
                 <Route path="/admin/policies" element={placeholder("Loan Policies Component")} />
                 <Route path="/admin/time" element={placeholder("Demo Clock Component")} />
               </Route>

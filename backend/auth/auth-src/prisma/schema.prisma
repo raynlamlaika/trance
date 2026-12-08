@@ -36,13 +36,29 @@ model users {
   bio                      String?
   next_surf                String?
   avatar_url               String?
+  github_id                String?                    @unique
   role                     String                     @default("user")
   email_verified           Boolean                    @default(false)
   created_at               DateTime                   @default(now())
+  status                   String                     @default("active")
+  deleted_at               DateTime?                  @db.Timestamp(3)
   user_sessions            user_sessions[]
   email_verification_codes email_verification_codes[]
   sent_friend_requests     friendships[] @relation("FriendRequester")
   received_friend_requests friendships[] @relation("FriendAddressee")
+}
+
+model Prodcast {
+  user_id      Int      @id
+  pool         Boolean  @default(false)
+  loan         Boolean  @default(false)
+  tc_scheduler Boolean  @default(false) @map("tc_scheduler")
+  notif        Boolean  @default(false)
+  trustcircle  Boolean  @default(false)
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@map("Prodcast")
 }
 
 enum friendship_status {
