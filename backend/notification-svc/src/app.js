@@ -18,9 +18,9 @@ fastify.register(cors, {
 
 fastify.register(fastifyWebsocket);
 
-fastify.register(socketRoutes);
+fastify.register(socketRoutes, { prefix: '/m5' });
 fastify.register(internalRoutes, { prefix: '/api/internal' });
-fastify.register(clientRoutes, { prefix: '/api/notification' });
+fastify.register(clientRoutes, { prefix: '/m5/api/notification' });
 
 const start = async () => {
   try{

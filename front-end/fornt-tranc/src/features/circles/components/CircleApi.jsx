@@ -1,6 +1,5 @@
-const BASE = import.meta.env.DEV
-  ? `http://${window.location.hostname}:8080`
-  : "/m4";
+const BASE = `http://${window.location.hostname}:8080`
+  // : "/m4";
 
 export function circleChatSocket() {
   const url = new URL(`${BASE}/trustcircle/chat/ws`, window.location.href);
