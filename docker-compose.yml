@@ -1,14 +1,13 @@
 services:
-  auth-database:
+  # ============================================
+  # Auth service
+  # ============================================
+  auth-db:
     build: ./backend/auth/auth-database
-    image: auth-database:latest
+    image: auth-db:latest
     # ports:
     #   - "5432:5432"
-    container_name: auth-database
-    environment:
-      POSTGRES_DB: auth
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+    container_name: auth-db
     env_file:
       - ./backend/auth/.env
     networks:
@@ -23,11 +22,11 @@ services:
       retries: 10
       start_period: 10s
 
-  auth-backend:
+  auth-svc:
     build:
       context: ./backend/auth/auth-src
       target: buildstage
-    container_name: node_backend
+    container_name: auth-svc
     # ports:
     #   - "127.0.0.1:3000:3000"
     volumes:
@@ -35,37 +34,27 @@ services:
       - /usr/src/app/node_modules
       - auth_avatar_uploads:/usr/src/app/uploads
     working_dir: /usr/src/app
-    # environment:
-    #   - NODE_ENV=development
-    #   - PORT=3000
-    #   - DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
     command: sh -c "npm install && sh ./start.sh"
-    environment:
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
-      NOTIFY_BASE_URL: ${NOTIFY_BASE_URL:-http://notif-api:3001}
-      NOTIFICATION_PRESENCE_KEY: ${NOTIFICATION_PRESENCE_KEY:?Set NOTIFICATION_PRESENCE_KEY in the root .env}
-    networks:
-      - MicroLend-network
     env_file:
       - ./backend/auth/.env
+    networks:
+      - MicroLend-network
     depends_on:
-      auth-database:
+      auth-db:
         condition: service_healthy
+    restart: on-failure
 
-  # 3. Notifications backend
-  notif-api:
+  # ============================================
+  # Notifications service
+  # ============================================
+  notif-svc:
     build:
       context: ./backend/notification-svc
       dockerfile: Dockerfile
-    container_name: notification-svc
+    container_name: notif-svc
     restart: on-failure
     # ports:
     #   - "127.0.0.1:3001:3001"
-    environment:
-      DATABASE_URL: postgresql://root:password@notif-db:5432/microlend_notifications?schema=public
-      NOTIFICATION_PRESENCE_KEY: ${NOTIFICATION_PRESENCE_KEY:?Set NOTIFICATION_PRESENCE_KEY in the root .env}
-    depends_on:
-      - notif-db
     env_file:
       - ./backend/notification-svc/.env
     networks:
@@ -73,31 +62,39 @@ services:
     volumes:
       - ./backend/notification-svc:/usr/src/app
       - /usr/src/app/node_modules
+    depends_on:
+      notif-db:
+        condition: service_healthy
 
-  # 4. Notifications PostgreSQL database
   notif-db:
     build:
       context: ./backend/notification-svc
       dockerfile: Dockerfile.db
-    container_name: notification-db
-    networks:
-      - MicroLend-network
+    container_name: notif-db
     env_file:
       - ./backend/notification-svc/.env
-    environment:
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: microlend_notifications
+    networks:
+      - MicroLend-network
     # ports:
     #   - "5433:5432"
     volumes:
       - notif_db_data:/var/lib/postgresql/data
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d microlend_notifications"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
-  trustcircle-backend:
+  # ============================================
+  # TrustCircle service
+  # ============================================
+  trustcircle-svc:
     build:
       context: ./backend/TrustCircl/trustcircl-src
       target: buildstage
-    container_name: trustcircle_backend
+    container_name: trustcircle-svc
     # ports:
     #   - "8080:8080"
     volumes:
@@ -105,31 +102,24 @@ services:
       - /usr/src/app/node_modules
     working_dir: /usr/src/app
     command: sh -c "npm install && npm run prisma:generate && npm run db:deploy && npm run dev"
-    environment:
-      NOTIFY_BASE_URL: http://notif-api:3001
-      TC_SCHEDULER_URL: http://tc_scheduler:8001
-      AUTH_BASE_URL: http://auth-backend:3000
-    networks:
-      - MicroLend-network
     env_file:
       - ./backend/TrustCircl/.env
+    networks:
+      - MicroLend-network
     depends_on:
-      auth-backend:
-        condition: service_started
-      trustcircle-database:
+      trustcircle-db:
         condition: service_healthy
+      auth-svc:
+        condition: service_started
+    restart: on-failure
 
-  trustcircle-database:
+  trustcircle-db:
     build: ./backend/TrustCircl/trustcircl-database
-    image: trustcircle-database:latest
+    image: trustcircle-db:latest
     # ports:
     #   - "5434:5432"
-    #   postgres@trustcircle-database
-    container_name: trustcircle-database
-    environment:
-      POSTGRES_DB: trustcircle
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+    #   postgres@trustcircle-db
+    container_name: trustcircle-db
     env_file:
       - ./backend/TrustCircl/.env
     networks:
@@ -145,15 +135,13 @@ services:
       start_period: 10s
 
   # ============================================
-  # pool_svc PostgreSQL database
+  # pool-svc PostgreSQL database
   # ============================================
   pool-db:
     image: postgres:16-alpine
     container_name: pool-db
-    environment:
-      POSTGRES_DB: pool_db
-      POSTGRES_USER: pool_svc
-      POSTGRES_PASSWORD: 12345678
+    env_file:
+      - ./backend/pool_svc/.env
     volumes:
       - pool_db_data:/var/lib/postgresql/data
     networks:
@@ -167,18 +155,15 @@ services:
       start_period: 10s
 
   # ============================================
-  # pool_svc (Python/FastAPI) - dev mode
+  # pool-svc (Python/FastAPI) - dev mode
   # ============================================
-  pool_svc:
+  pool-svc:
     build:
       context: ./backend/pool_svc
       dockerfile: Dockerfile
-    container_name: pool_svc
+    container_name: pool-svc
     env_file:
       - ./backend/pool_svc/.env
-    environment:
-      CORS_ORIGIN: ${POOL_CORS_ORIGIN:-http://localhost:8080}
-      PYTHONUNBUFFERED: "1"
     volumes:
       - ./backend/pool_svc:/pool_svc
       - /pool_svc/.venv
@@ -193,16 +178,13 @@ services:
     restart: on-failure
 
   # ============================================
-  # Loan Service (Node.js/Express)
+  # Loan service (Node.js/Express)
   # ============================================
   loan-db:
     image: postgres:16-alpine
     container_name: loan-db
-    environment:
-      POSTGRES_DB: loan_db
-      POSTGRES_USER: loan_svc
-      POSTGRES_PASSWORD: 12345678
-
+    env_file:
+      - ./backend/loan-svc/.env
     volumes:
       - backend_loandata:/var/lib/postgresql/data
     networks:
@@ -224,9 +206,6 @@ services:
     command: sh -c "npm run prisma:migrate && npm start"
     env_file:
       - ./backend/loan-svc/.env
-    environment:
-      POOL_SVC_URL: http://pool_svc:8000
-      NOTIFY_BASE_URL: http://notif-api:3001
     expose:
       - "8003"
     networks:
@@ -234,21 +213,19 @@ services:
     depends_on:
       loan-db:
         condition: service_healthy
-      pool_svc:
+      pool-svc:
         condition: service_started
-      notif-api:
+      notif-svc:
         condition: service_started
-  
+
   # ============================================
-  # TC_Scheduler PostgreSQL database
+  # tc-scheduler PostgreSQL database
   # ============================================
   tc-scheduler-db:
     image: postgres:16-alpine
     container_name: tc-scheduler-db
-    environment:
-      POSTGRES_DB: trust_circle_db
-      POSTGRES_USER: trust_circle_svc
-      POSTGRES_PASSWORD: 12345678
+    env_file:
+      - ./backend/TC_Scheduler/.env
     volumes:
       - tc_scheduler_db_data:/var/lib/postgresql/data
     networks:
@@ -262,20 +239,15 @@ services:
       start_period: 10s
 
   # ============================================
-  # TC_Scheduler (Python/FastAPI) - dev mode
+  # tc-scheduler (Python/FastAPI) - dev mode
   # ============================================
-  tc_scheduler:
+  tc-scheduler-svc:
     build:
       context: ./backend/TC_Scheduler
       dockerfile: Dockerfile
-    container_name: tc_scheduler
+    container_name: tc-scheduler-svc
     env_file:
       - ./backend/TC_Scheduler/.env
-    environment:
-      POOL_SVC_URL: http://pool_svc:8000
-      AUTH_BASE_URL: http://auth-backend:3000
-      CORS_ORIGIN: ${TRUST_CIRCLE_CORS_ORIGIN:-http://localhost:8080}
-      PYTHONUNBUFFERED: "1"
     volumes:
       - ./backend/TC_Scheduler:/TC_Scheduler
       # - /TC_Scheduler/.venv
@@ -285,11 +257,12 @@ services:
     networks:
       - MicroLend-network
     depends_on:
-      pool_svc:
-        condition: service_started
       tc-scheduler-db:
         condition: service_healthy
+      pool-svc:
+        condition: service_started
     restart: on-failure
+
   # ============================================
   # Frontend (Vite + React served by Nginx)
   # ============================================
@@ -297,18 +270,25 @@ services:
     build:
       context: ./front-end/fornt-tranc
       dockerfile: Dockerfile
+    container_name: frontend
     ports:
       - "8080:80"
     volumes:
       - ./front-end/fornt-tranc/dist:/usr/share/nginx/html
       - ./front-end/fornt-tranc/nginx.conf:/etc/nginx/conf.d/default.conf
     depends_on:
-      - auth-backend
-      - notif-api
-      - trustcircle-backend
-      - pool_svc
-      - tc_scheduler
-      - loan-svc
+      auth-svc:
+        condition: service_started
+      notif-svc:
+        condition: service_started
+      trustcircle-svc:
+        condition: service_started
+      pool-svc:
+        condition: service_started
+      tc-scheduler-svc:
+        condition: service_started
+      loan-svc:
+        condition: service_started
     networks:
       - MicroLend-network
     restart: on-failure
@@ -325,7 +305,3 @@ volumes:
 networks:
   MicroLend-network:
     driver: bridge
-
-# networks:
-#   auth-network:
-#     driver: bridge
