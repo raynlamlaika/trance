@@ -16,7 +16,7 @@ from app.services.history.queries import get_transactions as svc_get_transaction
 from app.services.pool.operations import transfer as svc_transfer
 
 
-router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
+router = APIRouter(prefix="/m2/api/v1/wallet", tags=["wallet"])
 
 @router.get("", response_model=WalletBalance)
 def get_wallet_balance(db: Session = Depends(get_db),
