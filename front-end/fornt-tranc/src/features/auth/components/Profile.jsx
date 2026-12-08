@@ -1,8 +1,6 @@
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 
@@ -16,8 +14,6 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 
 import { useState } from "react";
@@ -25,118 +21,16 @@ import { useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ProfileInformationForm } from "./ProfileHelper";
 
-function hashmapHandeler(date) {
-  console.log("Heatmap cell clicked:", date);
-}
-
-
-export function Heatmap({ interactive = true }) {
-  const year = new Date().getFullYear();
-  const startDate = new Date(year, 0, 1);
-  const endDate = new Date(year, 11, 31);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const cells = Array.from({
-    length: Math.round((endDate - startDate) / 86400000) + 1,
-  });
-  const LEVELS = [
-    "bg-neutral-800", // 0 = empty
-    "bg-blue-900",
-    "bg-blue-700",
-    "bg-blue-500",
-    "bg-blue-400",
-  ];
-  function getLevel(value, max) {
-    if (!value) return 0;
-    return Math.min(4, Math.ceil((value / max) * 4));
-  }
-  const data = { 10: 5, 11: 20, 40: 80, 41: 150, 120: 300 };
-  const max = Math.max(...Object.values(data));
-
-  const getDateFromIndex = (index) => {
-    const d = new Date(startDate);
-    d.setDate(startDate.getDate() + index);
-    return d.toISOString().slice(0, 10);
-  };
-
-  const isTodayOrFuture = (index) => {
-    const date = new Date(startDate);
-    date.setDate(startDate.getDate() + index);
-    return date >= today;
-  };
-
-  const [selectedDate, setSelectedDate] = useState(null);
-
-  const handleCellClick = (index) => {
-    const clickedDate = getDateFromIndex(index);
-    hashmapHandeler(clickedDate);
-    setSelectedDate(clickedDate);
-  };
-
-  return (
-    <div className="w-full overflow-x-auto rounded-2xlbg-black p-4 ronded-lg">
-      <div className="flex items-center justify-center ">
-      </div>
-      {/* pint the months jan  -> dec */}
-      <div className="grid w-max grid-flow-col grid-rows-7 gap-1">
-        {cells.map((_, i) => {
-          const cell = (
-            <div
-              className={`h-3 w-3 rounded-sm ${
-                isTodayOrFuture(i)
-                  ? "bg-muted-foreground/20"
-                  : LEVELS[getLevel(data[i], max)]
-              }`}
-            />
-          );
-
-          return interactive ? (
-            <button
-              type="button"
-              key={i}
-              onClick={() => handleCellClick(i)}
-              aria-label={`Activity on ${getDateFromIndex(i)}`}
-              title={getDateFromIndex(i)}
-              className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-            >
-              {cell}
-            </button>
-          ) : (
-            <div key={i} title={getDateFromIndex(i)}>
-              {cell}
-            </div>
-          );
-        })}
-      </div>
-      {interactive && selectedDate && (
-        <Card className="mt-4 w-full max-w-sm">
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Selected date</p>
-            <p className="text-lg font-medium text-white">{selectedDate}</p>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
-}
-
-export function DailyActivity() {
-  return (
-    <div className="flex flex-col gap-4 ">
-      <div className="grid grid-cols-365 gap-48">
-        <Heatmap />
-      </div>
-    </div>
-  );
-}
 export default function Profile() {
   const { auth } = useAuth();
   const user = auth?.user;
   const [open, setOpen] = useState(false);
-  const [isFrozen, setIsFrozen] = useState(false);
   const handleChangingInfo = () => {
     setOpen(true);
   };
+  const memberSince = user?.created_at
+    ? new Date(user.created_at).toLocaleDateString()
+    : "Not available";
 
   return (
     <>
@@ -153,19 +47,6 @@ export default function Profile() {
               {(user?.username || "U").slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          {user?.role === "admin" && (
-          <button
-            type="button"
-            onClick={() => setIsFrozen(!isFrozen)}
-            className={`rounded-lg px-4 py-2 text-white transition-colors duration-200 ${
-              isFrozen
-                ? "bg-blue-500 hover:bg-blue-600"
-                : "bg-red-500 hover:bg-red-600"
-            }`}
-          >
-            {isFrozen ? "Unfreeze Profile" : "Freeze Profile"}
-          </button>
-        )}
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent
               overlayClassName="bg-black/10 backdrop-blur-sm"
@@ -196,58 +77,46 @@ export default function Profile() {
         </div>
       </div>
       <Card className="mx-auto mt-4 flex w-5/6 flex-col items-center justify-center">
-        <CardContent className="grid w-full grid-cols-2 p-0 grid-cols-2 lg:grid-cols-4 text-lg font-medium text-white">
-          <div className="flex  flex-col items-center justify-center border-b border-r p-4 text-center  sm:border-r">
-            rayn lamlaika
-            <p className="text-sm text-muted-foreground">
-              here is small desciption at the bottom of the text
-            </p>
+        <CardContent className="grid w-full grid-cols-2 p-0 text-lg font-medium text-white lg:grid-cols-4">
+          <div className="flex flex-col items-center justify-center border-b border-r p-4 text-center">
+            {memberSince}
+            <p className="text-sm text-muted-foreground">Member since</p>
           </div>
 
-          <div className="flex  flex-col items-center justify-center border-b border-r p-4 text-center sm:border-r sm:border-b">
-            qeve erv er
-            <p className="text-sm text-muted-foreground">
-              here is small desciption at the bottom of the text
-            </p>
+          <div className="flex flex-col items-center justify-center border-b p-4 text-center lg:border-r">
+            {user?.role || "Member"}
+            <p className="text-sm text-muted-foreground">Account type</p>
           </div>
 
-          <div className="flex flex-col items-center justify-center border-b p-4 border-x text-center sm:border-r sm:border-b-0">
-            make 10k/h
-            <p className="text-sm text-muted-foreground">
-              here is small desciption at the bottom of the text
-            </p>
+          <div className="flex flex-col items-center justify-center border-r p-4 text-center">
+            {user?.email_verified ? "Verified" : "Not verified"}
+            <p className="text-sm text-muted-foreground">Email</p>
           </div>
 
           <div className="flex flex-col items-center justify-center p-4 text-center">
-            next surf
-            <p className="text-sm text-muted-foreground">
-              here is small desciption at the bottom of the text
-            </p>
+            {user?.next_surf || "Not set"}
+            <p className="text-sm text-muted-foreground">Next goal</p>
           </div>
         </CardContent>
       </Card>
       <Card className="mt-4 w-full p-12">
         <CardContent>
-          <h3 className="text-lg font-medium">Additional Information</h3>
-          <p className="text-muted-foreground">
-            This is where we have to add more details about the user.
+          <h3 className="text-lg font-medium">About you</h3>
+          <p className="mt-3 whitespace-pre-wrap text-muted-foreground">
+            {user?.bio || "Add a short bio to tell others about yourself."}
           </p>
+          <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">Email address</dt>
+              <dd className="break-all font-medium">{user?.email || "Not provided"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Phone</dt>
+              <dd className="font-medium">{user?.phone || "Not provided"}</dd>
+            </div>
+          </dl>
         </CardContent>
       </Card>
-
-      <div className="w-full shadow-none border-0">
-        <div className="flex items-center justify-center rounded-lg pt-6 py-3">  
-          <div className="text-2xl font-bold pt-6 px-6 text-white">
-            Daily Activity
-          </div>
-        </div>
-
-        <div className="w-full shadow-none border-0">
-          <div className="flex items-center justify-center rounded-lg ">
-          <DailyActivity />
-          </div>
-        </div>
-      </div>
     </>
   );
 }

@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate, middelewareFP  } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole} from '../controllers/auth.controller.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
 import { forgotPassword } from '../controllers/auth.controller.js';
-import { getPublicProfile, searchUsers } from '../services/auth.service.public.js';
+import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } from '../services/auth.service.public.js';
 import passport from '../lib/passport.js';
 import { uploadAvatar } from '../middleware/avatarUpload.js';
 import { removeAvatar, setAvatar } from '../controllers/avatar.controller.js';
@@ -37,9 +38,13 @@ authRoutes.post('/api/getnames',validationDic ,functionimplemetation);
 authRoutes.get('/users/me', authenticate, getMe);
 authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe);
 authRoutes.delete('/users/me', authenticate, deleteMe);
+authRoutes.delete('/users/:id', authenticate, requireAdmin, adminDeleteUser);
+authRoutes.patch('/users/:id/freeze', authenticate, requireAdmin, adminSetUserFrozen);
 
 
 authRoutes.get('/users/search', searchUsers);
+authRoutes.get('/users/frozen', authenticate, requireAdmin, getFrozenUsers);
+authRoutes.get('/users/:id/moderation', authenticate, requireAdmin, getUserModerationInfo);
 authRoutes.get('/users/:username', getPublicProfile); // Add this line to handle fetching public profile by username
 
 // forget password routes send link to email and reset password with token

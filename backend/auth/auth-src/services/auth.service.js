@@ -1,10 +1,24 @@
 import { prisma } from '../lib/prisma.js';
+import { deleteUserById } from './user-deletion.service.js';
 import bcrypt from 'bcrypt';
 import { createHash, randomInt } from 'node:crypto';
 import { generateAccessToken, generateRefreshToken } from '../controllers/auth.controller.js';
 import nodemailer from 'nodemailer';
 import * as crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+
+const PROFILE_USER_SELECT = {
+  id: true,
+  username: true,
+  email: true,
+  phone: true,
+  bio: true,
+  next_surf: true,
+  avatar_url: true,
+  role: true,
+  email_verified: true,
+  created_at: true,
+};
 
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
@@ -62,7 +76,8 @@ export async function register(data) {
       email: data.email,
       role: 'user',
       password_hash: passwordHash
-    }
+    },
+    select: PROFILE_USER_SELECT,
   });
 
   const refreshToken = generateRefreshToken({
@@ -126,6 +141,41 @@ export async function changeUserRole(userId, newRole) {
     return updatedUser;
 }
 
+  export async function setUserFrozen(userId, frozen) {
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw Object.assign(new Error('User not found'), { status: 404 });
+    }
+
+    if (user.role === 'admin') {
+      throw Object.assign(new Error('Admin accounts cannot be frozen'), { status: 409 });
+    }
+
+    if (user.status === 'deleted') {
+      throw Object.assign(new Error('Deleted accounts cannot be frozen'), { status: 409 });
+    }
+
+    if (typeof frozen !== 'boolean') {
+      throw Object.assign(new Error('frozen must be a boolean'), { status: 400 });
+    }
+
+    return prisma.$transaction(async (tx) => {
+      if (frozen) {
+        await tx.user_sessions.deleteMany({
+          where: { user_id: userId },
+        });
+      }
+
+      return tx.users.update({
+        where: { id: userId },
+        data: { status: frozen ? 'frozen' : 'active' },
+      });
+    });
+  }
+
 export async function login(data) {
     const user = await prisma.users.findUnique({
         where: {
@@ -135,6 +185,10 @@ export async function login(data) {
 
     if (!user) {
         throw new Error('User not found');
+    }
+
+    if (user.status !== 'active') {
+      throw new Error('Account is not active');
     }
 
     const isPasswordValid = await bcrypt.compare(
@@ -166,7 +220,8 @@ export async function login(data) {
                     expires_at: new Date(Date.now() + 604800000)
                 }
             }
-        }
+            },
+            select: PROFILE_USER_SELECT,
     });
     return { user: updatedUser, accessToken, refreshToken };
 }
@@ -251,7 +306,8 @@ export async function getMe(user) {
     const me = await prisma.users.findUnique({
         where: {
             id: user.id
-        }
+    },
+    select: PROFILE_USER_SELECT,
     });
 
     if (!me) {
@@ -273,7 +329,8 @@ export async function updateMe(user, data)
             phone: data.phone,
             bio: data.bio,
             next_surf: data.next_surf
-        }
+        },
+        select: PROFILE_USER_SELECT,
     });
 
     if (!updatedUser) {
@@ -284,17 +341,16 @@ export async function updateMe(user, data)
 }
 
 export async function deleteMe(user) {
-    const deletedUser = await prisma.users.delete({
-        where: {
-            id: user.id
-        }
+  const result = await deleteUserById(user.id, {
+    actorId: user.id,
+    selfDelete: true,
     });
 
-    if (!deletedUser) {
+  if (!result.user) {
         throw new Error('User not found');
     }
-    // send request to check other servives to make the delete chaine
-    return deletedUser;
+
+  return result.user;
 }
 
 export async function sendVerificationCode(email) {

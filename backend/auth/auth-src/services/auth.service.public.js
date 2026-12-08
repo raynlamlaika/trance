@@ -12,10 +12,10 @@ export async function getPublicProfile(req, res) {
       select: {
         id: true,
         username: true,
-        email: true,
         bio: true,
         next_surf: true,
-        avatar_url: true
+        avatar_url: true,
+        created_at: true,
       }
     });
 
@@ -27,6 +27,29 @@ export async function getPublicProfile(req, res) {
   } catch (error) {
     console.error('Error fetching public profile:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+export async function getUserModerationInfo(req, res) {
+  const userId = Number(req.params.id);
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    return res.status(400).json({ message: 'Invalid user ID' });
+  }
+
+  try {
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      select: { role: true, status: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    return res.json(user);
+  } catch (error) {
+    console.error('Error fetching user moderation info:', error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
 
@@ -60,5 +83,24 @@ export async function searchUsers(req, res) {
   } catch (error) {
     console.error('Error searching users:', error);
     return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+export async function getFrozenUsers(req, res) {
+  try {
+    const users = await prisma.users.findMany({
+      where: { status: 'frozen' },
+      select: {
+        id: true,
+        username: true,
+        avatar_url: true,
+      },
+      orderBy: { username: 'asc' },
+    });
+
+    return res.json(users);
+  } catch (error) {
+    console.error('Error fetching frozen users:', error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }

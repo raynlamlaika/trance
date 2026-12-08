@@ -27,7 +27,7 @@ passport.use(
                     }
                 });
 
-                if (!user) {
+                if (!user || user.status !== "active") {
                     return done(null, false);
                 }
 

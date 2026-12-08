@@ -29,6 +29,11 @@ export type email_verification_codes = $Result.DefaultSelection<Prisma.$email_ve
  */
 export type users = $Result.DefaultSelection<Prisma.$usersPayload>
 /**
+ * Model Prodcast
+ * 
+ */
+export type Prodcast = $Result.DefaultSelection<Prisma.$ProdcastPayload>
+/**
  * Model friendships
  * 
  */
@@ -202,6 +207,16 @@ export class PrismaClient<
     * ```
     */
   get users(): Prisma.usersDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.prodcast`: Exposes CRUD operations for the **Prodcast** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Prodcasts
+    * const prodcasts = await prisma.prodcast.findMany()
+    * ```
+    */
+  get prodcast(): Prisma.ProdcastDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.friendships`: Exposes CRUD operations for the **friendships** model.
@@ -662,6 +677,7 @@ export namespace Prisma {
     user_sessions: 'user_sessions',
     email_verification_codes: 'email_verification_codes',
     users: 'users',
+    Prodcast: 'Prodcast',
     friendships: 'friendships'
   };
 
@@ -678,7 +694,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user_sessions" | "email_verification_codes" | "users" | "friendships"
+      modelProps: "user_sessions" | "email_verification_codes" | "users" | "prodcast" | "friendships"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -904,6 +920,80 @@ export namespace Prisma {
           }
         }
       }
+      Prodcast: {
+        payload: Prisma.$ProdcastPayload<ExtArgs>
+        fields: Prisma.ProdcastFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ProdcastFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ProdcastFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>
+          }
+          findFirst: {
+            args: Prisma.ProdcastFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ProdcastFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>
+          }
+          findMany: {
+            args: Prisma.ProdcastFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>[]
+          }
+          create: {
+            args: Prisma.ProdcastCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>
+          }
+          createMany: {
+            args: Prisma.ProdcastCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ProdcastCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>[]
+          }
+          delete: {
+            args: Prisma.ProdcastDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>
+          }
+          update: {
+            args: Prisma.ProdcastUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>
+          }
+          deleteMany: {
+            args: Prisma.ProdcastDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ProdcastUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ProdcastUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>[]
+          }
+          upsert: {
+            args: Prisma.ProdcastUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProdcastPayload>
+          }
+          aggregate: {
+            args: Prisma.ProdcastAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateProdcast>
+          }
+          groupBy: {
+            args: Prisma.ProdcastGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ProdcastGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ProdcastCountArgs<ExtArgs>
+            result: $Utils.Optional<ProdcastCountAggregateOutputType> | number
+          }
+        }
+      }
       friendships: {
         payload: Prisma.$friendshipsPayload<ExtArgs>
         fields: Prisma.friendshipsFieldRefs
@@ -1104,6 +1194,7 @@ export namespace Prisma {
     user_sessions?: user_sessionsOmit
     email_verification_codes?: email_verification_codesOmit
     users?: usersOmit
+    prodcast?: ProdcastOmit
     friendships?: friendshipsOmit
   }
 
@@ -3508,6 +3599,8 @@ export namespace Prisma {
     role: string | null
     email_verified: boolean | null
     created_at: Date | null
+    status: string | null
+    deleted_at: Date | null
   }
 
   export type UsersMaxAggregateOutputType = {
@@ -3522,6 +3615,8 @@ export namespace Prisma {
     role: string | null
     email_verified: boolean | null
     created_at: Date | null
+    status: string | null
+    deleted_at: Date | null
   }
 
   export type UsersCountAggregateOutputType = {
@@ -3536,6 +3631,8 @@ export namespace Prisma {
     role: number
     email_verified: number
     created_at: number
+    status: number
+    deleted_at: number
     _all: number
   }
 
@@ -3560,6 +3657,8 @@ export namespace Prisma {
     role?: true
     email_verified?: true
     created_at?: true
+    status?: true
+    deleted_at?: true
   }
 
   export type UsersMaxAggregateInputType = {
@@ -3574,6 +3673,8 @@ export namespace Prisma {
     role?: true
     email_verified?: true
     created_at?: true
+    status?: true
+    deleted_at?: true
   }
 
   export type UsersCountAggregateInputType = {
@@ -3588,6 +3689,8 @@ export namespace Prisma {
     role?: true
     email_verified?: true
     created_at?: true
+    status?: true
+    deleted_at?: true
     _all?: true
   }
 
@@ -3689,6 +3792,8 @@ export namespace Prisma {
     role: string
     email_verified: boolean
     created_at: Date
+    status: string
+    deleted_at: Date | null
     _count: UsersCountAggregateOutputType | null
     _avg: UsersAvgAggregateOutputType | null
     _sum: UsersSumAggregateOutputType | null
@@ -3722,6 +3827,8 @@ export namespace Prisma {
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
+    status?: boolean
+    deleted_at?: boolean
     user_sessions?: boolean | users$user_sessionsArgs<ExtArgs>
     email_verification_codes?: boolean | users$email_verification_codesArgs<ExtArgs>
     sent_friend_requests?: boolean | users$sent_friend_requestsArgs<ExtArgs>
@@ -3741,6 +3848,8 @@ export namespace Prisma {
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
+    status?: boolean
+    deleted_at?: boolean
   }, ExtArgs["result"]["users"]>
 
   export type usersSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -3755,6 +3864,8 @@ export namespace Prisma {
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
+    status?: boolean
+    deleted_at?: boolean
   }, ExtArgs["result"]["users"]>
 
   export type usersSelectScalar = {
@@ -3769,9 +3880,11 @@ export namespace Prisma {
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
+    status?: boolean
+    deleted_at?: boolean
   }
 
-  export type usersOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "email" | "password_hash" | "phone" | "bio" | "next_surf" | "avatar_url" | "role" | "email_verified" | "created_at", ExtArgs["result"]["users"]>
+  export type usersOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "email" | "password_hash" | "phone" | "bio" | "next_surf" | "avatar_url" | "role" | "email_verified" | "created_at" | "status" | "deleted_at", ExtArgs["result"]["users"]>
   export type usersInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user_sessions?: boolean | users$user_sessionsArgs<ExtArgs>
     email_verification_codes?: boolean | users$email_verification_codesArgs<ExtArgs>
@@ -3802,6 +3915,8 @@ export namespace Prisma {
       role: string
       email_verified: boolean
       created_at: Date
+      status: string
+      deleted_at: Date | null
     }, ExtArgs["result"]["users"]>
     composites: {}
   }
@@ -4240,6 +4355,8 @@ export namespace Prisma {
     readonly role: FieldRef<"users", 'String'>
     readonly email_verified: FieldRef<"users", 'Boolean'>
     readonly created_at: FieldRef<"users", 'DateTime'>
+    readonly status: FieldRef<"users", 'String'>
+    readonly deleted_at: FieldRef<"users", 'DateTime'>
   }
     
 
@@ -4744,6 +4861,1079 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: usersInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model Prodcast
+   */
+
+  export type AggregateProdcast = {
+    _count: ProdcastCountAggregateOutputType | null
+    _avg: ProdcastAvgAggregateOutputType | null
+    _sum: ProdcastSumAggregateOutputType | null
+    _min: ProdcastMinAggregateOutputType | null
+    _max: ProdcastMaxAggregateOutputType | null
+  }
+
+  export type ProdcastAvgAggregateOutputType = {
+    user_id: number | null
+  }
+
+  export type ProdcastSumAggregateOutputType = {
+    user_id: number | null
+  }
+
+  export type ProdcastMinAggregateOutputType = {
+    user_id: number | null
+    pool: boolean | null
+    loan: boolean | null
+    tc_scheduler: boolean | null
+    notif: boolean | null
+    trustcircle: boolean | null
+    created_at: Date | null
+    updated_at: Date | null
+  }
+
+  export type ProdcastMaxAggregateOutputType = {
+    user_id: number | null
+    pool: boolean | null
+    loan: boolean | null
+    tc_scheduler: boolean | null
+    notif: boolean | null
+    trustcircle: boolean | null
+    created_at: Date | null
+    updated_at: Date | null
+  }
+
+  export type ProdcastCountAggregateOutputType = {
+    user_id: number
+    pool: number
+    loan: number
+    tc_scheduler: number
+    notif: number
+    trustcircle: number
+    created_at: number
+    updated_at: number
+    _all: number
+  }
+
+
+  export type ProdcastAvgAggregateInputType = {
+    user_id?: true
+  }
+
+  export type ProdcastSumAggregateInputType = {
+    user_id?: true
+  }
+
+  export type ProdcastMinAggregateInputType = {
+    user_id?: true
+    pool?: true
+    loan?: true
+    tc_scheduler?: true
+    notif?: true
+    trustcircle?: true
+    created_at?: true
+    updated_at?: true
+  }
+
+  export type ProdcastMaxAggregateInputType = {
+    user_id?: true
+    pool?: true
+    loan?: true
+    tc_scheduler?: true
+    notif?: true
+    trustcircle?: true
+    created_at?: true
+    updated_at?: true
+  }
+
+  export type ProdcastCountAggregateInputType = {
+    user_id?: true
+    pool?: true
+    loan?: true
+    tc_scheduler?: true
+    notif?: true
+    trustcircle?: true
+    created_at?: true
+    updated_at?: true
+    _all?: true
+  }
+
+  export type ProdcastAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Prodcast to aggregate.
+     */
+    where?: ProdcastWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Prodcasts to fetch.
+     */
+    orderBy?: ProdcastOrderByWithRelationInput | ProdcastOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ProdcastWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Prodcasts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Prodcasts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Prodcasts
+    **/
+    _count?: true | ProdcastCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ProdcastAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ProdcastSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ProdcastMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ProdcastMaxAggregateInputType
+  }
+
+  export type GetProdcastAggregateType<T extends ProdcastAggregateArgs> = {
+        [P in keyof T & keyof AggregateProdcast]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateProdcast[P]>
+      : GetScalarType<T[P], AggregateProdcast[P]>
+  }
+
+
+
+
+  export type ProdcastGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProdcastWhereInput
+    orderBy?: ProdcastOrderByWithAggregationInput | ProdcastOrderByWithAggregationInput[]
+    by: ProdcastScalarFieldEnum[] | ProdcastScalarFieldEnum
+    having?: ProdcastScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ProdcastCountAggregateInputType | true
+    _avg?: ProdcastAvgAggregateInputType
+    _sum?: ProdcastSumAggregateInputType
+    _min?: ProdcastMinAggregateInputType
+    _max?: ProdcastMaxAggregateInputType
+  }
+
+  export type ProdcastGroupByOutputType = {
+    user_id: number
+    pool: boolean
+    loan: boolean
+    tc_scheduler: boolean
+    notif: boolean
+    trustcircle: boolean
+    created_at: Date
+    updated_at: Date
+    _count: ProdcastCountAggregateOutputType | null
+    _avg: ProdcastAvgAggregateOutputType | null
+    _sum: ProdcastSumAggregateOutputType | null
+    _min: ProdcastMinAggregateOutputType | null
+    _max: ProdcastMaxAggregateOutputType | null
+  }
+
+  type GetProdcastGroupByPayload<T extends ProdcastGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ProdcastGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ProdcastGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ProdcastGroupByOutputType[P]>
+            : GetScalarType<T[P], ProdcastGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ProdcastSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    user_id?: boolean
+    pool?: boolean
+    loan?: boolean
+    tc_scheduler?: boolean
+    notif?: boolean
+    trustcircle?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+  }, ExtArgs["result"]["prodcast"]>
+
+  export type ProdcastSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    user_id?: boolean
+    pool?: boolean
+    loan?: boolean
+    tc_scheduler?: boolean
+    notif?: boolean
+    trustcircle?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+  }, ExtArgs["result"]["prodcast"]>
+
+  export type ProdcastSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    user_id?: boolean
+    pool?: boolean
+    loan?: boolean
+    tc_scheduler?: boolean
+    notif?: boolean
+    trustcircle?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+  }, ExtArgs["result"]["prodcast"]>
+
+  export type ProdcastSelectScalar = {
+    user_id?: boolean
+    pool?: boolean
+    loan?: boolean
+    tc_scheduler?: boolean
+    notif?: boolean
+    trustcircle?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+  }
+
+  export type ProdcastOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"user_id" | "pool" | "loan" | "tc_scheduler" | "notif" | "trustcircle" | "created_at" | "updated_at", ExtArgs["result"]["prodcast"]>
+
+  export type $ProdcastPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Prodcast"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      user_id: number
+      pool: boolean
+      loan: boolean
+      tc_scheduler: boolean
+      notif: boolean
+      trustcircle: boolean
+      created_at: Date
+      updated_at: Date
+    }, ExtArgs["result"]["prodcast"]>
+    composites: {}
+  }
+
+  type ProdcastGetPayload<S extends boolean | null | undefined | ProdcastDefaultArgs> = $Result.GetResult<Prisma.$ProdcastPayload, S>
+
+  type ProdcastCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ProdcastFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ProdcastCountAggregateInputType | true
+    }
+
+  export interface ProdcastDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Prodcast'], meta: { name: 'Prodcast' } }
+    /**
+     * Find zero or one Prodcast that matches the filter.
+     * @param {ProdcastFindUniqueArgs} args - Arguments to find a Prodcast
+     * @example
+     * // Get one Prodcast
+     * const prodcast = await prisma.prodcast.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ProdcastFindUniqueArgs>(args: SelectSubset<T, ProdcastFindUniqueArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Prodcast that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ProdcastFindUniqueOrThrowArgs} args - Arguments to find a Prodcast
+     * @example
+     * // Get one Prodcast
+     * const prodcast = await prisma.prodcast.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ProdcastFindUniqueOrThrowArgs>(args: SelectSubset<T, ProdcastFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Prodcast that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProdcastFindFirstArgs} args - Arguments to find a Prodcast
+     * @example
+     * // Get one Prodcast
+     * const prodcast = await prisma.prodcast.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ProdcastFindFirstArgs>(args?: SelectSubset<T, ProdcastFindFirstArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Prodcast that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProdcastFindFirstOrThrowArgs} args - Arguments to find a Prodcast
+     * @example
+     * // Get one Prodcast
+     * const prodcast = await prisma.prodcast.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ProdcastFindFirstOrThrowArgs>(args?: SelectSubset<T, ProdcastFindFirstOrThrowArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Prodcasts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProdcastFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Prodcasts
+     * const prodcasts = await prisma.prodcast.findMany()
+     * 
+     * // Get first 10 Prodcasts
+     * const prodcasts = await prisma.prodcast.findMany({ take: 10 })
+     * 
+     * // Only select the `user_id`
+     * const prodcastWithUser_idOnly = await prisma.prodcast.findMany({ select: { user_id: true } })
+     * 
+     */
+    findMany<T extends ProdcastFindManyArgs>(args?: SelectSubset<T, ProdcastFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Prodcast.
+     * @param {ProdcastCreateArgs} args - Arguments to create a Prodcast.
+     * @example
+     * // Create one Prodcast
+     * const Prodcast = await prisma.prodcast.create({
+     *   data: {
+     *     // ... data to create a Prodcast
+     *   }
+     * })
+     * 
+     */
+    create<T extends ProdcastCreateArgs>(args: SelectSubset<T, ProdcastCreateArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Prodcasts.
+     * @param {ProdcastCreateManyArgs} args - Arguments to create many Prodcasts.
+     * @example
+     * // Create many Prodcasts
+     * const prodcast = await prisma.prodcast.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ProdcastCreateManyArgs>(args?: SelectSubset<T, ProdcastCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Prodcasts and returns the data saved in the database.
+     * @param {ProdcastCreateManyAndReturnArgs} args - Arguments to create many Prodcasts.
+     * @example
+     * // Create many Prodcasts
+     * const prodcast = await prisma.prodcast.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Prodcasts and only return the `user_id`
+     * const prodcastWithUser_idOnly = await prisma.prodcast.createManyAndReturn({
+     *   select: { user_id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ProdcastCreateManyAndReturnArgs>(args?: SelectSubset<T, ProdcastCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Prodcast.
+     * @param {ProdcastDeleteArgs} args - Arguments to delete one Prodcast.
+     * @example
+     * // Delete one Prodcast
+     * const Prodcast = await prisma.prodcast.delete({
+     *   where: {
+     *     // ... filter to delete one Prodcast
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ProdcastDeleteArgs>(args: SelectSubset<T, ProdcastDeleteArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Prodcast.
+     * @param {ProdcastUpdateArgs} args - Arguments to update one Prodcast.
+     * @example
+     * // Update one Prodcast
+     * const prodcast = await prisma.prodcast.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ProdcastUpdateArgs>(args: SelectSubset<T, ProdcastUpdateArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Prodcasts.
+     * @param {ProdcastDeleteManyArgs} args - Arguments to filter Prodcasts to delete.
+     * @example
+     * // Delete a few Prodcasts
+     * const { count } = await prisma.prodcast.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ProdcastDeleteManyArgs>(args?: SelectSubset<T, ProdcastDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Prodcasts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProdcastUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Prodcasts
+     * const prodcast = await prisma.prodcast.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ProdcastUpdateManyArgs>(args: SelectSubset<T, ProdcastUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Prodcasts and returns the data updated in the database.
+     * @param {ProdcastUpdateManyAndReturnArgs} args - Arguments to update many Prodcasts.
+     * @example
+     * // Update many Prodcasts
+     * const prodcast = await prisma.prodcast.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Prodcasts and only return the `user_id`
+     * const prodcastWithUser_idOnly = await prisma.prodcast.updateManyAndReturn({
+     *   select: { user_id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ProdcastUpdateManyAndReturnArgs>(args: SelectSubset<T, ProdcastUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Prodcast.
+     * @param {ProdcastUpsertArgs} args - Arguments to update or create a Prodcast.
+     * @example
+     * // Update or create a Prodcast
+     * const prodcast = await prisma.prodcast.upsert({
+     *   create: {
+     *     // ... data to create a Prodcast
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Prodcast we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ProdcastUpsertArgs>(args: SelectSubset<T, ProdcastUpsertArgs<ExtArgs>>): Prisma__ProdcastClient<$Result.GetResult<Prisma.$ProdcastPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Prodcasts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProdcastCountArgs} args - Arguments to filter Prodcasts to count.
+     * @example
+     * // Count the number of Prodcasts
+     * const count = await prisma.prodcast.count({
+     *   where: {
+     *     // ... the filter for the Prodcasts we want to count
+     *   }
+     * })
+    **/
+    count<T extends ProdcastCountArgs>(
+      args?: Subset<T, ProdcastCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ProdcastCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Prodcast.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProdcastAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ProdcastAggregateArgs>(args: Subset<T, ProdcastAggregateArgs>): Prisma.PrismaPromise<GetProdcastAggregateType<T>>
+
+    /**
+     * Group by Prodcast.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProdcastGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ProdcastGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ProdcastGroupByArgs['orderBy'] }
+        : { orderBy?: ProdcastGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ProdcastGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetProdcastGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Prodcast model
+   */
+  readonly fields: ProdcastFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Prodcast.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ProdcastClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Prodcast model
+   */
+  interface ProdcastFieldRefs {
+    readonly user_id: FieldRef<"Prodcast", 'Int'>
+    readonly pool: FieldRef<"Prodcast", 'Boolean'>
+    readonly loan: FieldRef<"Prodcast", 'Boolean'>
+    readonly tc_scheduler: FieldRef<"Prodcast", 'Boolean'>
+    readonly notif: FieldRef<"Prodcast", 'Boolean'>
+    readonly trustcircle: FieldRef<"Prodcast", 'Boolean'>
+    readonly created_at: FieldRef<"Prodcast", 'DateTime'>
+    readonly updated_at: FieldRef<"Prodcast", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Prodcast findUnique
+   */
+  export type ProdcastFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * Filter, which Prodcast to fetch.
+     */
+    where: ProdcastWhereUniqueInput
+  }
+
+  /**
+   * Prodcast findUniqueOrThrow
+   */
+  export type ProdcastFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * Filter, which Prodcast to fetch.
+     */
+    where: ProdcastWhereUniqueInput
+  }
+
+  /**
+   * Prodcast findFirst
+   */
+  export type ProdcastFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * Filter, which Prodcast to fetch.
+     */
+    where?: ProdcastWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Prodcasts to fetch.
+     */
+    orderBy?: ProdcastOrderByWithRelationInput | ProdcastOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Prodcasts.
+     */
+    cursor?: ProdcastWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Prodcasts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Prodcasts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Prodcasts.
+     */
+    distinct?: ProdcastScalarFieldEnum | ProdcastScalarFieldEnum[]
+  }
+
+  /**
+   * Prodcast findFirstOrThrow
+   */
+  export type ProdcastFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * Filter, which Prodcast to fetch.
+     */
+    where?: ProdcastWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Prodcasts to fetch.
+     */
+    orderBy?: ProdcastOrderByWithRelationInput | ProdcastOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Prodcasts.
+     */
+    cursor?: ProdcastWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Prodcasts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Prodcasts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Prodcasts.
+     */
+    distinct?: ProdcastScalarFieldEnum | ProdcastScalarFieldEnum[]
+  }
+
+  /**
+   * Prodcast findMany
+   */
+  export type ProdcastFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * Filter, which Prodcasts to fetch.
+     */
+    where?: ProdcastWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Prodcasts to fetch.
+     */
+    orderBy?: ProdcastOrderByWithRelationInput | ProdcastOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Prodcasts.
+     */
+    cursor?: ProdcastWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Prodcasts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Prodcasts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Prodcasts.
+     */
+    distinct?: ProdcastScalarFieldEnum | ProdcastScalarFieldEnum[]
+  }
+
+  /**
+   * Prodcast create
+   */
+  export type ProdcastCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * The data needed to create a Prodcast.
+     */
+    data: XOR<ProdcastCreateInput, ProdcastUncheckedCreateInput>
+  }
+
+  /**
+   * Prodcast createMany
+   */
+  export type ProdcastCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Prodcasts.
+     */
+    data: ProdcastCreateManyInput | ProdcastCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Prodcast createManyAndReturn
+   */
+  export type ProdcastCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * The data used to create many Prodcasts.
+     */
+    data: ProdcastCreateManyInput | ProdcastCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Prodcast update
+   */
+  export type ProdcastUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * The data needed to update a Prodcast.
+     */
+    data: XOR<ProdcastUpdateInput, ProdcastUncheckedUpdateInput>
+    /**
+     * Choose, which Prodcast to update.
+     */
+    where: ProdcastWhereUniqueInput
+  }
+
+  /**
+   * Prodcast updateMany
+   */
+  export type ProdcastUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Prodcasts.
+     */
+    data: XOR<ProdcastUpdateManyMutationInput, ProdcastUncheckedUpdateManyInput>
+    /**
+     * Filter which Prodcasts to update
+     */
+    where?: ProdcastWhereInput
+    /**
+     * Limit how many Prodcasts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Prodcast updateManyAndReturn
+   */
+  export type ProdcastUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * The data used to update Prodcasts.
+     */
+    data: XOR<ProdcastUpdateManyMutationInput, ProdcastUncheckedUpdateManyInput>
+    /**
+     * Filter which Prodcasts to update
+     */
+    where?: ProdcastWhereInput
+    /**
+     * Limit how many Prodcasts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Prodcast upsert
+   */
+  export type ProdcastUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * The filter to search for the Prodcast to update in case it exists.
+     */
+    where: ProdcastWhereUniqueInput
+    /**
+     * In case the Prodcast found by the `where` argument doesn't exist, create a new Prodcast with this data.
+     */
+    create: XOR<ProdcastCreateInput, ProdcastUncheckedCreateInput>
+    /**
+     * In case the Prodcast was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ProdcastUpdateInput, ProdcastUncheckedUpdateInput>
+  }
+
+  /**
+   * Prodcast delete
+   */
+  export type ProdcastDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
+    /**
+     * Filter which Prodcast to delete.
+     */
+    where: ProdcastWhereUniqueInput
+  }
+
+  /**
+   * Prodcast deleteMany
+   */
+  export type ProdcastDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Prodcasts to delete
+     */
+    where?: ProdcastWhereInput
+    /**
+     * Limit how many Prodcasts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Prodcast without action
+   */
+  export type ProdcastDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Prodcast
+     */
+    select?: ProdcastSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Prodcast
+     */
+    omit?: ProdcastOmit<ExtArgs> | null
   }
 
 
@@ -5921,10 +7111,26 @@ export namespace Prisma {
     avatar_url: 'avatar_url',
     role: 'role',
     email_verified: 'email_verified',
-    created_at: 'created_at'
+    created_at: 'created_at',
+    status: 'status',
+    deleted_at: 'deleted_at'
   };
 
   export type UsersScalarFieldEnum = (typeof UsersScalarFieldEnum)[keyof typeof UsersScalarFieldEnum]
+
+
+  export const ProdcastScalarFieldEnum: {
+    user_id: 'user_id',
+    pool: 'pool',
+    loan: 'loan',
+    tc_scheduler: 'tc_scheduler',
+    notif: 'notif',
+    trustcircle: 'trustcircle',
+    created_at: 'created_at',
+    updated_at: 'updated_at'
+  };
+
+  export type ProdcastScalarFieldEnum = (typeof ProdcastScalarFieldEnum)[keyof typeof ProdcastScalarFieldEnum]
 
 
   export const FriendshipsScalarFieldEnum: {
@@ -6182,6 +7388,8 @@ export namespace Prisma {
     role?: StringFilter<"users"> | string
     email_verified?: BoolFilter<"users"> | boolean
     created_at?: DateTimeFilter<"users"> | Date | string
+    status?: StringFilter<"users"> | string
+    deleted_at?: DateTimeNullableFilter<"users"> | Date | string | null
     user_sessions?: User_sessionsListRelationFilter
     email_verification_codes?: Email_verification_codesListRelationFilter
     sent_friend_requests?: FriendshipsListRelationFilter
@@ -6200,6 +7408,8 @@ export namespace Prisma {
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
+    status?: SortOrder
+    deleted_at?: SortOrderInput | SortOrder
     user_sessions?: user_sessionsOrderByRelationAggregateInput
     email_verification_codes?: email_verification_codesOrderByRelationAggregateInput
     sent_friend_requests?: friendshipsOrderByRelationAggregateInput
@@ -6221,6 +7431,8 @@ export namespace Prisma {
     role?: StringFilter<"users"> | string
     email_verified?: BoolFilter<"users"> | boolean
     created_at?: DateTimeFilter<"users"> | Date | string
+    status?: StringFilter<"users"> | string
+    deleted_at?: DateTimeNullableFilter<"users"> | Date | string | null
     user_sessions?: User_sessionsListRelationFilter
     email_verification_codes?: Email_verification_codesListRelationFilter
     sent_friend_requests?: FriendshipsListRelationFilter
@@ -6239,6 +7451,8 @@ export namespace Prisma {
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
+    status?: SortOrder
+    deleted_at?: SortOrderInput | SortOrder
     _count?: usersCountOrderByAggregateInput
     _avg?: usersAvgOrderByAggregateInput
     _max?: usersMaxOrderByAggregateInput
@@ -6261,6 +7475,77 @@ export namespace Prisma {
     role?: StringWithAggregatesFilter<"users"> | string
     email_verified?: BoolWithAggregatesFilter<"users"> | boolean
     created_at?: DateTimeWithAggregatesFilter<"users"> | Date | string
+    status?: StringWithAggregatesFilter<"users"> | string
+    deleted_at?: DateTimeNullableWithAggregatesFilter<"users"> | Date | string | null
+  }
+
+  export type ProdcastWhereInput = {
+    AND?: ProdcastWhereInput | ProdcastWhereInput[]
+    OR?: ProdcastWhereInput[]
+    NOT?: ProdcastWhereInput | ProdcastWhereInput[]
+    user_id?: IntFilter<"Prodcast"> | number
+    pool?: BoolFilter<"Prodcast"> | boolean
+    loan?: BoolFilter<"Prodcast"> | boolean
+    tc_scheduler?: BoolFilter<"Prodcast"> | boolean
+    notif?: BoolFilter<"Prodcast"> | boolean
+    trustcircle?: BoolFilter<"Prodcast"> | boolean
+    created_at?: DateTimeFilter<"Prodcast"> | Date | string
+    updated_at?: DateTimeFilter<"Prodcast"> | Date | string
+  }
+
+  export type ProdcastOrderByWithRelationInput = {
+    user_id?: SortOrder
+    pool?: SortOrder
+    loan?: SortOrder
+    tc_scheduler?: SortOrder
+    notif?: SortOrder
+    trustcircle?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type ProdcastWhereUniqueInput = Prisma.AtLeast<{
+    user_id?: number
+    AND?: ProdcastWhereInput | ProdcastWhereInput[]
+    OR?: ProdcastWhereInput[]
+    NOT?: ProdcastWhereInput | ProdcastWhereInput[]
+    pool?: BoolFilter<"Prodcast"> | boolean
+    loan?: BoolFilter<"Prodcast"> | boolean
+    tc_scheduler?: BoolFilter<"Prodcast"> | boolean
+    notif?: BoolFilter<"Prodcast"> | boolean
+    trustcircle?: BoolFilter<"Prodcast"> | boolean
+    created_at?: DateTimeFilter<"Prodcast"> | Date | string
+    updated_at?: DateTimeFilter<"Prodcast"> | Date | string
+  }, "user_id">
+
+  export type ProdcastOrderByWithAggregationInput = {
+    user_id?: SortOrder
+    pool?: SortOrder
+    loan?: SortOrder
+    tc_scheduler?: SortOrder
+    notif?: SortOrder
+    trustcircle?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+    _count?: ProdcastCountOrderByAggregateInput
+    _avg?: ProdcastAvgOrderByAggregateInput
+    _max?: ProdcastMaxOrderByAggregateInput
+    _min?: ProdcastMinOrderByAggregateInput
+    _sum?: ProdcastSumOrderByAggregateInput
+  }
+
+  export type ProdcastScalarWhereWithAggregatesInput = {
+    AND?: ProdcastScalarWhereWithAggregatesInput | ProdcastScalarWhereWithAggregatesInput[]
+    OR?: ProdcastScalarWhereWithAggregatesInput[]
+    NOT?: ProdcastScalarWhereWithAggregatesInput | ProdcastScalarWhereWithAggregatesInput[]
+    user_id?: IntWithAggregatesFilter<"Prodcast"> | number
+    pool?: BoolWithAggregatesFilter<"Prodcast"> | boolean
+    loan?: BoolWithAggregatesFilter<"Prodcast"> | boolean
+    tc_scheduler?: BoolWithAggregatesFilter<"Prodcast"> | boolean
+    notif?: BoolWithAggregatesFilter<"Prodcast"> | boolean
+    trustcircle?: BoolWithAggregatesFilter<"Prodcast"> | boolean
+    created_at?: DateTimeWithAggregatesFilter<"Prodcast"> | Date | string
+    updated_at?: DateTimeWithAggregatesFilter<"Prodcast"> | Date | string
   }
 
   export type friendshipsWhereInput = {
@@ -6451,6 +7736,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
     sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
@@ -6469,6 +7756,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
     sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
@@ -6486,6 +7775,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
     sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
@@ -6504,6 +7795,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
     sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput
@@ -6522,6 +7815,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
   }
 
   export type usersUpdateManyMutationInput = {
@@ -6535,6 +7830,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type usersUncheckedUpdateManyInput = {
@@ -6549,6 +7846,85 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type ProdcastCreateInput = {
+    user_id: number
+    pool?: boolean
+    loan?: boolean
+    tc_scheduler?: boolean
+    notif?: boolean
+    trustcircle?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type ProdcastUncheckedCreateInput = {
+    user_id: number
+    pool?: boolean
+    loan?: boolean
+    tc_scheduler?: boolean
+    notif?: boolean
+    trustcircle?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type ProdcastUpdateInput = {
+    user_id?: IntFieldUpdateOperationsInput | number
+    pool?: BoolFieldUpdateOperationsInput | boolean
+    loan?: BoolFieldUpdateOperationsInput | boolean
+    tc_scheduler?: BoolFieldUpdateOperationsInput | boolean
+    notif?: BoolFieldUpdateOperationsInput | boolean
+    trustcircle?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProdcastUncheckedUpdateInput = {
+    user_id?: IntFieldUpdateOperationsInput | number
+    pool?: BoolFieldUpdateOperationsInput | boolean
+    loan?: BoolFieldUpdateOperationsInput | boolean
+    tc_scheduler?: BoolFieldUpdateOperationsInput | boolean
+    notif?: BoolFieldUpdateOperationsInput | boolean
+    trustcircle?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProdcastCreateManyInput = {
+    user_id: number
+    pool?: boolean
+    loan?: boolean
+    tc_scheduler?: boolean
+    notif?: boolean
+    trustcircle?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type ProdcastUpdateManyMutationInput = {
+    user_id?: IntFieldUpdateOperationsInput | number
+    pool?: BoolFieldUpdateOperationsInput | boolean
+    loan?: BoolFieldUpdateOperationsInput | boolean
+    tc_scheduler?: BoolFieldUpdateOperationsInput | boolean
+    notif?: BoolFieldUpdateOperationsInput | boolean
+    trustcircle?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProdcastUncheckedUpdateManyInput = {
+    user_id?: IntFieldUpdateOperationsInput | number
+    pool?: BoolFieldUpdateOperationsInput | boolean
+    loan?: BoolFieldUpdateOperationsInput | boolean
+    tc_scheduler?: BoolFieldUpdateOperationsInput | boolean
+    notif?: BoolFieldUpdateOperationsInput | boolean
+    trustcircle?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type friendshipsCreateInput = {
@@ -6902,6 +8278,8 @@ export namespace Prisma {
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
+    status?: SortOrder
+    deleted_at?: SortOrder
   }
 
   export type usersAvgOrderByAggregateInput = {
@@ -6920,6 +8298,8 @@ export namespace Prisma {
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
+    status?: SortOrder
+    deleted_at?: SortOrder
   }
 
   export type usersMinOrderByAggregateInput = {
@@ -6934,6 +8314,8 @@ export namespace Prisma {
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
+    status?: SortOrder
+    deleted_at?: SortOrder
   }
 
   export type usersSumOrderByAggregateInput = {
@@ -6956,6 +8338,47 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type ProdcastCountOrderByAggregateInput = {
+    user_id?: SortOrder
+    pool?: SortOrder
+    loan?: SortOrder
+    tc_scheduler?: SortOrder
+    notif?: SortOrder
+    trustcircle?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type ProdcastAvgOrderByAggregateInput = {
+    user_id?: SortOrder
+  }
+
+  export type ProdcastMaxOrderByAggregateInput = {
+    user_id?: SortOrder
+    pool?: SortOrder
+    loan?: SortOrder
+    tc_scheduler?: SortOrder
+    notif?: SortOrder
+    trustcircle?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type ProdcastMinOrderByAggregateInput = {
+    user_id?: SortOrder
+    pool?: SortOrder
+    loan?: SortOrder
+    tc_scheduler?: SortOrder
+    notif?: SortOrder
+    trustcircle?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type ProdcastSumOrderByAggregateInput = {
+    user_id?: SortOrder
   }
 
   export type Enumfriendship_statusFilter<$PrismaModel = never> = {
@@ -7514,6 +8937,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
     sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
     received_friend_requests?: friendshipsCreateNestedManyWithoutAddresseeInput
@@ -7531,6 +8956,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
     sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
     received_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutAddresseeInput
@@ -7563,6 +8990,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
     sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
     received_friend_requests?: friendshipsUpdateManyWithoutAddresseeNestedInput
@@ -7580,6 +9009,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
     sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput
     received_friend_requests?: friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput
@@ -7596,6 +9027,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
     sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
     received_friend_requests?: friendshipsCreateNestedManyWithoutAddresseeInput
@@ -7613,6 +9046,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
     sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
     received_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutAddresseeInput
@@ -7645,6 +9080,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
     sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
     received_friend_requests?: friendshipsUpdateManyWithoutAddresseeNestedInput
@@ -7662,6 +9099,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
     sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput
     received_friend_requests?: friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput
@@ -7875,6 +9314,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
     received_friend_requests?: friendshipsCreateNestedManyWithoutAddresseeInput
@@ -7892,6 +9333,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
     received_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutAddresseeInput
@@ -7913,6 +9356,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesCreateNestedManyWithoutUserInput
     sent_friend_requests?: friendshipsCreateNestedManyWithoutRequesterInput
@@ -7930,6 +9375,8 @@ export namespace Prisma {
     role?: string
     email_verified?: boolean
     created_at?: Date | string
+    status?: string
+    deleted_at?: Date | string | null
     user_sessions?: user_sessionsUncheckedCreateNestedManyWithoutUsersInput
     email_verification_codes?: email_verification_codesUncheckedCreateNestedManyWithoutUserInput
     sent_friend_requests?: friendshipsUncheckedCreateNestedManyWithoutRequesterInput
@@ -7962,6 +9409,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
     received_friend_requests?: friendshipsUpdateManyWithoutAddresseeNestedInput
@@ -7979,6 +9428,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
     received_friend_requests?: friendshipsUncheckedUpdateManyWithoutAddresseeNestedInput
@@ -8006,6 +9457,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUpdateManyWithoutUserNestedInput
     sent_friend_requests?: friendshipsUpdateManyWithoutRequesterNestedInput
@@ -8023,6 +9476,8 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
+    deleted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     user_sessions?: user_sessionsUncheckedUpdateManyWithoutUsersNestedInput
     email_verification_codes?: email_verification_codesUncheckedUpdateManyWithoutUserNestedInput
     sent_friend_requests?: friendshipsUncheckedUpdateManyWithoutRequesterNestedInput

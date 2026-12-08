@@ -1,4 +1,5 @@
 import * as authService from '../services/auth.service.js';
+import { deleteUserById } from '../services/user-deletion.service.js';
 import * as FriendService from '../services/friend.service.js';
 import { getUsersPresence, notifyUser } from '../services/notification.service.js';
 import dotenv from 'dotenv';
@@ -89,6 +90,39 @@ export async function changeUserRole(req, res, next) {
         res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
+    }
+}
+
+export async function adminDeleteUser(req, res) {
+    const userId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+        return res.status(400).json({ message: 'Invalid user ID' });
+    }
+
+    try {
+        const result = await deleteUserById(userId, { actorId: req.user.id });
+        return res.status(200).json({
+            message: 'User deleted',
+            propagation: result.propagation,
+        });
+    } catch (error) {
+        return res.status(error.statusCode || error.status || 400).json({ message: error.message });
+    }
+}
+
+export async function adminSetUserFrozen(req, res) {
+    const userId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+        return res.status(400).json({ message: 'Invalid user ID' });
+    }
+
+    try {
+        const user = await authService.setUserFrozen(userId, req.body?.frozen);
+        return res.status(200).json({ id: user.id, status: user.status });
+    } catch (error) {
+        return res.status(error.status || 400).json({ message: error.message });
     }
 }
 
