@@ -171,7 +171,12 @@ if (githubOAuthEnabled) {
                 });
 
                 if (linkedUser) {
-                    return done(null, linkedUser.status === 'active' ? linkedUser : false);
+                    if (linkedUser.status !== 'active') {
+                        return done(null, false, {
+                            message: `GitHub identity belongs to a local account with status "${linkedUser.status}"`,
+                        });
+                    }
+                    return done(null, linkedUser);
                 }
 
                 const emailResponse = await fetch('https://api.github.com/user/emails', {
