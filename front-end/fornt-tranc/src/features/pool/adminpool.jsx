@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Link } from "react-router-dom";
 
 export function formatDate(isoString) {
   return new Date(isoString).toLocaleString();
@@ -21,6 +22,7 @@ export const TYPE_STYLES = {
   WITHDRAWAL: "bg-blue-500/10 text-blue-400 border-blue-500/20",
 };
 
+
 export function renderHistoryRow({ t, onReject }) {
   return (
     <li
@@ -38,9 +40,12 @@ export function renderHistoryRow({ t, onReject }) {
           {formatDate(t.created_at)}
         </div>
         {t.username && (
-          <button className="text-sm w-1/4 justify-start text-white truncate" onClick={() => alert(`User ID: ${t.user_id}`)}>
+          <Link
+            to={`/users/${encodeURIComponent(t.username)}`}
+            className="text-sm w-1/4 justify-start text-white truncate hover:underline"
+          >
             {t.username}
-          </button >
+          </Link>
         )}
         <div className="text-sm font-semibold text-white shrink-0">
           {formatAmount(t.amount_minor)}

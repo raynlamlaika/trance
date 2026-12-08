@@ -14,7 +14,6 @@ import TransactionHistory from "@/features/pool/admincomponents/TransactionHisto
 import QueuedWithdrawalsList from "@/features/pool/admincomponents/QueuedWithdrawalsList";
 import SettleQueuedWithdrawals from "@/features/pool/admincomponents/SettleQueuedWithdrawals";
 
-import { TokenForm } from "./Wallet"
 
 export default function AdminPool() {
   const { initTab } = useParams();
@@ -75,7 +74,6 @@ export default function AdminPool() {
 
   return (
     <>
-    <TokenForm />
 
     <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -123,7 +121,7 @@ export default function AdminPool() {
         </div>
       )}
 
-      {!loading && !error && activeTab === "sammury" && (
+      {!loading && !error && activeTab === "summary" && (
         <>
           <PoolSummary summary={summary} loading={false} error={null} />
 
