@@ -6,6 +6,8 @@ import { logger } from "./lib/logger.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 import { healthRouter } from "./routes/health.routes.js";
 
+import { internalRouter } from "./routes/internal.routes.js";
+
 export function createApp() {
     const app = express();
     app.disable("x-powered-by");
@@ -23,6 +25,7 @@ export function createApp() {
 
     app.use("/health", healthRouter);
     app.use("/api/v1/loans", loansRouter);
+    app.use("/internal/v1", internalRouter);
     app.use(notFound);
     app.use(errorHandler);
     return app;
