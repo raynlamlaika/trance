@@ -4,7 +4,11 @@ const API_URL = import.meta.env.DEV
   ? `http://${window.location.hostname}:8080/m2`
   : `${window.location.origin}/m2`;
 
-export const AUTH_API_BASE_URL = window.location.origin;
+export const AUTH_API_BASE_URL =
+  import.meta.env.VITE_AUTH_API_BASE_URL ||
+  (import.meta.env.DEV
+    ? `http://${window.location.hostname}:8080`
+    : window.location.origin);
 
 export async function refreshAccessToken() {
 

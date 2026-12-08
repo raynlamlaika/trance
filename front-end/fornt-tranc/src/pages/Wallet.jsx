@@ -3,136 +3,10 @@ import WalletBalance from "@/features/wallet/components/WalletBalance";
 import WalletHistory from "@/features/wallet/components/WalletHistory";
 import BalanceDonut from "@/features/wallet/components/BalanceDonut";
 import { Lock } from "lucide-react";
-import { request, getWalletBalance, getWalletTransactions } from "../features/wallet/wallet";
+import { getWalletBalance, getWalletTransactions } from "../features/wallet/wallet";
 
 const PAGE_SIZE = 10;
 
-
-export function TokenForm() {
-  const [form, setForm] = useState({
-    user_id: "",
-    role: "",
-    username: "",
-  });
-  const [loading, setLoading] = useState(false);
-  const [token, setToken] = useState(null);
-  const [error, setError] = useState(null);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-
-
-  const getToken = async (payload) => {
-  try {
-    const params = new URLSearchParams();
-    params.set("user_id", Number(payload.user_id));
-    params.set("role", payload.role);
-    params.set("username", payload.username);
-
-    const res = await request(`/token?${params.toString()}`, {
-      method: "POST",
-    });
-
-    setToken(res);
-    // setAuth({
-    //   // Add your auth state properties here
-    // });
-  } catch (error) {
-    console.error("Failed to fetch token:", error);
-  }
-};
-
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    setToken(null);
-    try {
-      await getToken(form);
-    } catch {
-      /* already handled in getToken */
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="flex justify-between p-4 sm:p-6 lg:p-10">
-      <form
-        onSubmit={handleSubmit}
-        className="flex g-6 justify-normal  w-full  rounded-lg bg-slate-800 p-6 text-white"
-      >
-        <div>
-          <label htmlFor="user_id" className="block text-sm mb-1">
-            User ID
-          </label>
-          <input
-            id="user_id"
-            name="user_id"
-            type="text"
-            value={form.user_id}
-            onChange={handleChange}
-            required
-            className="w-full rounded border border-slate-600 bg-slate-900 px-3 py-2 text-sm focus:border-yellow-300 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="role" className="block text-sm mb-1">
-            Role
-          </label>
-          <select
-            id="role"
-            name="role"
-            value={form.role}
-            onChange={handleChange}
-            required
-            className="w-full rounded border border-slate-600 bg-slate-900 px-3 py-2 text-sm focus:border-yellow-300 focus:outline-none"
-          >
-            <option value="">Select a role</option>
-            <option value="user">user</option>
-            <option value="admin">admin</option>
-            <option value="guest">guest</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="username" className="block text-sm mb-1">
-            Username
-          </label>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            value={form.username}
-            onChange={handleChange}
-            required
-            className="w-full rounded border border-slate-600 bg-slate-900 px-3 py-2 text-sm focus:border-yellow-300 focus:outline-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-1/4 text-lg text-white hover:text-yellow-300 sm:text-2xl disabled:opacity-50"
-        >
-          {loading ? "Loading…" : "Get Token"}
-        </button>
-
-        {error && <p className="text-sm text-red-400">{error}</p>}
-        {token && (
-          <pre className="text-xs break-all bg-slate-900 p-2 rounded">
-            {JSON.stringify(token, null, 2)}
-          </pre>
-        )}
-      </form>
-    </div>
-  );
-}
 
 
 
@@ -204,7 +78,6 @@ export default function Wallet() {
 
   return (
     <>
-    <TokenForm />
       <div className="flex flex-col gap-4 px-3 pb-6 sm:px-6 lg:px-10">
         {isFrozen && (
           <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 flex items-start gap-3">
