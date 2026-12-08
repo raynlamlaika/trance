@@ -3,7 +3,6 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { groupNotifications } from "../groupNotifications";
 
 export const NOTIF_API_URL = `${window.location.origin}/m5`
-// export const NOTIF_API_URL = import.meta.env.VITE_M5_API_URL || "http://localhost:3001";
 
 const WebSocketContext = createContext(null);
 
@@ -70,7 +69,7 @@ export function WebSocketProvider({ children }) {
     let reconnectDelay = 1000;
 
     const connect = () => {
-      const wsBaseUrl = import.meta.env.VITE_WS_URL || NOTIF_API_URL;
+      const wsBaseUrl = NOTIF_API_URL;
       const url = new URL(`${wsBaseUrl.replace(/\/$/, "")}/ws`, window.location.href);
       if (url.protocol === "http:") url.protocol = "ws:";
       if (url.protocol === "https:") url.protocol = "wss:";
