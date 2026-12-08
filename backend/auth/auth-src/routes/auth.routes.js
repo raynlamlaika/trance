@@ -95,13 +95,20 @@ authRoutes.get(
 authRoutes.get(
     '/github/callback',
     githubOAuthUnavailable,
-    passport.authenticate('github', {
-        session: false,
-        failureRedirect: new URL(
-            '/login?oauth=github_failed',
-            process.env.FRONTEND_URL || 'http://localhost:5173'
-        ).toString(),
-    }),
+    (req, res, next) => {
+        passport.authenticate('github', { session: false }, (error, user, info) => {
+            if (error || !user) {
+                console.error('[GitHub OAuth] Callback failed:', error?.message || info?.message || 'No user returned');
+                return res.redirect(new URL(
+                    '/login?oauth=github_failed',
+                    process.env.FRONTEND_URL || 'http://localhost:5173'
+                ).toString());
+            }
+
+            req.user = user;
+            return next();
+        })(req, res, next);
+    },
     githubCallback
 );
 

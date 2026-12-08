@@ -280,10 +280,6 @@ export function PutInformation({ info, setInfo }) {
           </div>
         </div>
       </div>
-      <div>
-        activate the tow factor authentication
-          {/* <Switch /> */}
-      </div>
       </CardContent>
     </Card>
 
