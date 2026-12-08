@@ -12,9 +12,7 @@ import TermsView from "./TermsView";
 // import { start } from "node:repl";
 
 
-const TRUSTCIRCLE_API_BASE_URL =
-  import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
-  `http://${window.location.hostname}:8080`;
+const TRUSTCIRCLE_API_BASE_URL = `http://${window.location.hostname}:8080`;
 const PERIODS = [
   { value: "weekly", label: "Every week" },
   { value: "every10", label: "Every 10 days" },

@@ -145,27 +145,22 @@ services:
       start_period: 10s
 
   # ============================================
-  # Backend PostgreSQL (pool + trust_circle)
+  # pool_svc PostgreSQL database
   # ============================================
-  backend-postgresql:
+  pool-db:
     image: postgres:16-alpine
-    container_name: trance-postgresql
-    env_file:
-      - ./backend/.env
+    container_name: pool-db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-pool_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-12345678}
-      POSTGRES_DB: ${POSTGRES_DB:-mlend}
-    # ports:
-    #   - "${POSTGRES_HOST_PORT:-5434}:5432"
+      POSTGRES_DB: pool_db
+      POSTGRES_USER: pool_svc
+      POSTGRES_PASSWORD: 12345678
     volumes:
-      - backend_pgdata:/var/lib/postgresql/data
-      - ./backend/postgresql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - pool_db_data:/var/lib/postgresql/data
     networks:
       - MicroLend-network
     restart: on-failure
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pool_admin} -d ${POSTGRES_DB:-mlend}"]
+      test: ["CMD-SHELL", "pg_isready -U pool_svc -d pool_db"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -182,7 +177,6 @@ services:
     env_file:
       - ./backend/pool_svc/.env
     environment:
-      DB_URL_POOL: ${DB_URL_POOL:-postgresql+psycopg://pool_svc:12345678@backend-postgresql:5432/pool_db}
       CORS_ORIGIN: ${POOL_CORS_ORIGIN:-http://localhost:8080}
       PYTHONUNBUFFERED: "1"
     volumes:
@@ -194,7 +188,8 @@ services:
     networks:
       - MicroLend-network
     depends_on:
-      - backend-postgresql
+      pool-db:
+        condition: service_healthy
     restart: on-failure
 
   # ============================================
@@ -245,6 +240,28 @@ services:
         condition: service_started
   
   # ============================================
+  # TC_Scheduler PostgreSQL database
+  # ============================================
+  tc-scheduler-db:
+    image: postgres:16-alpine
+    container_name: tc-scheduler-db
+    environment:
+      POSTGRES_DB: trust_circle_db
+      POSTGRES_USER: trust_circle_svc
+      POSTGRES_PASSWORD: 12345678
+    volumes:
+      - tc_scheduler_db_data:/var/lib/postgresql/data
+    networks:
+      - MicroLend-network
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trust_circle_svc -d trust_circle_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ============================================
   # TC_Scheduler (Python/FastAPI) - dev mode
   # ============================================
   tc_scheduler:
@@ -255,7 +272,6 @@ services:
     env_file:
       - ./backend/TC_Scheduler/.env
     environment:
-      DB_URL_TC: ${TRUST_CIRCLE_DB_URL:-postgresql+psycopg://trust_circle_svc:12345678@backend-postgresql:5432/trust_circle_db}
       POOL_SVC_URL: http://pool_svc:8000
       AUTH_BASE_URL: http://auth-backend:3000
       CORS_ORIGIN: ${TRUST_CIRCLE_CORS_ORIGIN:-http://localhost:8080}
@@ -269,7 +285,10 @@ services:
     networks:
       - MicroLend-network
     depends_on:
-      - pool_svc
+      pool_svc:
+        condition: service_started
+      tc-scheduler-db:
+        condition: service_healthy
     restart: on-failure
   # ============================================
   # Frontend (Vite + React served by Nginx)
@@ -278,10 +297,6 @@ services:
     build:
       context: ./front-end/fornt-tranc
       dockerfile: Dockerfile
-      args:
-        - VITE_M2_API_URL=http://localhost:8080/m2
-        - VITE_M5_API_URL=/m5
-        - VITE_TRUSTCIRCLE_API_URL=/m4
     ports:
       - "8080:80"
     volumes:
@@ -303,7 +318,8 @@ volumes:
   pgdata:
   notif_db_data:
   trustcircle_pgdata:
-  backend_pgdata:
+  pool_db_data:
+  tc_scheduler_db_data:
   backend_loandata:
 
 networks:

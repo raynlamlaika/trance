@@ -22,7 +22,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { toast } from "sonner";
 
 const CONTRIBUTION_AMOUNTS = [50, 100, 200, 300];
-const POOL_API_BASE_URL = import.meta.env.VITE_M2_API_URL || `${window.location.origin}/m2`;
+const POOL_API_BASE_URL = `${window.location.origin}/m2`;
 
 export function getPublicProfile(username) {
   return fetch(

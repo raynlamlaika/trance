@@ -7,8 +7,11 @@ from typing import Optional
 class CircleCreateRequest(BaseModel):
     circle_id: int
     name: str
+    creator_id: int = Field(..., ge=1)
+    creator_name: str
     data: list[dict]
     cycle_time: int = Field(..., ge=1, description="Days between turns")
+    rounds: int = Field(..., ge=1, description="Full rotations before completion")
     amount: Decimal = Field(..., ge=1, max_digits=12, decimal_places=2)
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
@@ -16,11 +19,15 @@ class CircleCreateRequest(BaseModel):
 class CircleOut(BaseModel):
     id: int
     name: Optional[str] = None
+    creator_id: Optional[int] = None
+    creator_name: Optional[str] = None
     member_ids: list[int]
     member_usernames: list[str]
     amount_minor: Decimal
     cycle_time_days: int
+    rounds: int = 1
     current_turn: int
+    current_round: int = 1
     current_turn_name: Optional[str] = None
     status: str
     created_at: datetime
@@ -37,11 +44,15 @@ class MyCircleOut(BaseModel):
 
     id: int
     name: Optional[str] = None
+    creator_id: Optional[int] = None
+    creator_name: Optional[str] = None
     member_ids: list[int]
     member_usernames: list[str]
     amount_minor: Decimal
     cycle_time_days: int
+    rounds: int = 1
     current_turn: int
+    current_round: int = 1
     current_turn_name: Optional[str] = None
     status: str
     created_at: datetime
@@ -57,6 +68,7 @@ class MyCircleOut(BaseModel):
 
 class CircleRunResult(BaseModel):
     circle_id: int
+    round: int
     turn: int
     collector_id: int
     payers: list[int]

@@ -1,25 +1,30 @@
 
-from app.models.circle import Circle
+from app.models.circle import Circle, CircleStatus
 from app.schemas.circle import CircleOut, MyCircleOut
 
 
 def _current_turn_name(circle: Circle) -> str | None:
     names = circle.member_usernames or []
-    turn = circle.current_turn
-    if 0 <= turn < len(names):
-        return names[turn]
-    return None
+    if not names or circle.status == CircleStatus.COMPLETED:
+        return None
+    if circle.current_turn >= len(names):
+        return None
+    return names[circle.current_turn]
 
 
 def to_circle_out(circle: Circle) -> CircleOut:
     return CircleOut(
         id=circle.id,
         name=circle.circle_name,
+        creator_id=circle.creator_id,
+        creator_name=circle.creator_name,
         member_ids=circle.member_ids,
         member_usernames=circle.member_usernames,
         amount_minor=circle.amount_minor,
         cycle_time_days=circle.cycle_time_days,
+        rounds=circle.rounds,
         current_turn=circle.current_turn,
+        current_round=circle.current_round or 1,
         current_turn_name=_current_turn_name(circle),
         status=circle.status,
         created_at=circle.created_at,
@@ -31,11 +36,15 @@ def to_my_circle_out(circle: Circle) -> MyCircleOut:
     return MyCircleOut(
         id=circle.id,
         name=circle.circle_name,
+        creator_id=circle.creator_id,
+        creator_name=circle.creator_name,
         member_ids=circle.member_ids,
         member_usernames=circle.member_usernames,
         amount_minor=circle.amount_minor,
         cycle_time_days=circle.cycle_time_days,
+        rounds=circle.rounds,
         current_turn=circle.current_turn,
+        current_round=circle.current_round or 1,
         current_turn_name=_current_turn_name(circle),
         status=circle.status,
         created_at=circle.created_at,

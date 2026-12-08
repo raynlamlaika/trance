@@ -10,7 +10,7 @@ def _get_username(user_id: int, id_to_username: dict[int, str] | None = None) ->
 
 
 def _payer_payload(user_id: int, circle_id: int, amount_major: int,
-                   turn: int, collector_id: int,
+                   turn: int, collector_id: int, rounds: int, round_number: int,
                    id_to_username: dict[int, str] | None = None) -> dict:
     username = _get_username(user_id, id_to_username)
     return {
@@ -18,14 +18,16 @@ def _payer_payload(user_id: int, circle_id: int, amount_major: int,
         "username": username,
         "type": "CIRCLE_PAYMENT",
         "title": "Circle Payment",
+        "round": round_number,
+        "rounds": rounds,
         "body": f"{username} paid ${amount_major} to circle {circle_id} "
-                f"(turn {turn}) to collector {collector_id}.",
+                f"(round {round_number}/{rounds}, turn {turn}) to collector {collector_id}.",
         "link": "/circles",
     }
 
 
 def _collector_payload(user_id: int, circle_id: int, amount_major: int,
-                       turn: int, payer_count: int,
+                       turn: int, payer_count: int, rounds: int, round_number: int,
                        id_to_username: dict[int, str] | None = None) -> dict:
     username = _get_username(user_id, id_to_username)
     return {
@@ -33,8 +35,10 @@ def _collector_payload(user_id: int, circle_id: int, amount_major: int,
         "username": username,
         "type": "CIRCLE_COLLECTION",
         "title": "Circle Collection",
+        "round": round_number,
+        "rounds": rounds,
         "body": f"{username} collected ${amount_major} from circle {circle_id} "
-                f"(turn {turn}) from {payer_count} payers.",
+                f"(round {round_number}/{rounds}, turn {turn}) from {payer_count} payers.",
         "link": "/circles",
     }
 
