@@ -4,6 +4,9 @@
 #
 # - Overwrites every service .env on each run.
 # - Generates a fresh JWT secret shared by all services that verify auth tokens.
+# - Generates the internal token required by loan-svc.
+# - Generates a fresh notification presence key shared by auth + notification-svc
+#   and mirrors it into the root .env (required for compose interpolation).
 # - Generates a fresh notification presence key shared by auth + notification-svc.
 # - Preserves existing Google OAuth + Gmail credentials from backend/auth/.env.
 #
@@ -16,6 +19,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 JWT_SECRET="$(openssl rand -hex 32)"
 PRESENCE_KEY="$(openssl rand -hex 32)"
+INTERNAL_SERVICE_TOKEN="$(openssl rand -hex 32)"
 
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
@@ -185,6 +189,8 @@ MAX_CONTRIBUTION_MULTIPLIER=2
 MAX_POOL_SHARE_PERCENT=20
 NOTIFY_BASE_URL=http://notif-svc:3001
 DEFAULT_AFTER_DAYS=30
+INTERNAL_SERVICE_TOKEN=$INTERNAL_SERVICE_TOKEN
+EOF
 
 # loan-db container
 POSTGRES_USER=loan_svc
