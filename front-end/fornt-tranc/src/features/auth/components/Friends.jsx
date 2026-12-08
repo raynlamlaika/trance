@@ -5,6 +5,7 @@ import { Search, Users, UserRound, ChevronDown, ChevronUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { searchUsers } from "@/features/auth/userSearch";
 
 export function Friends() {
     const [username, setUsername] = useState("");
@@ -40,24 +41,11 @@ export function Friends() {
             setSuggestionsLoading(true);
 
             try {
-                const response = await fetch(
-                    `${AUTH_API_BASE_URL}/auth/users/search?q=${encodeURIComponent(query)}`,
-                    {
-                        headers: {
-                            Authorization: `Bearer ${accessToken}`,
-                        },
-                        credentials: "include",
-                        signal: controller.signal,
-                    }
-                );
-
-                const data = await response.json().catch(() => null);
-
-                if (!response.ok || !Array.isArray(data)) {
-                    throw new Error("Failed to search users.");
-                }
-
-                setUserSuggestions(data);
+                const results = await searchUsers(query, {
+                    accessToken,
+                    signal: controller.signal,
+                });
+                setUserSuggestions(results);
             } catch (error) {
                 if (error.name !== "AbortError") setUserSuggestions([]);
             } finally {

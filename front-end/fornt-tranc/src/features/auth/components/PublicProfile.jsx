@@ -1,5 +1,5 @@
 
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   Avatar,
@@ -7,7 +7,6 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Heatmap } from "./Profile";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,7 +36,8 @@ export function getPublicProfile(username) {
 
 export default function PublicProfile() {
   const { username } = useParams();
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, setAccessToken } = useAuth();
+  const navigate = useNavigate();
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -51,12 +51,95 @@ export default function PublicProfile() {
   const [contributionAmount, setContributionAmount] = useState(null);
   const [contributionLoading, setContributionLoading] = useState(false);
   const [contributionError, setContributionError] = useState(null);
+  const [moderationLoading, setModerationLoading] = useState(false);
+  const [moderationInfo, setModerationInfo] = useState(null);
   const isItYou = Boolean(
     user && profile && (
       (user.id != null && profile.id != null && String(user.id) === String(profile.id)) ||
       (user.username && profile.username && user.username.toLowerCase() === profile.username.toLowerCase())
     )
   );
+  const canModerateProfile = Boolean(
+    user?.role === "admin" && moderationInfo?.userId === profile?.id &&
+    moderationInfo.role !== "admin" && !isItYou
+  );
+
+  async function sendAdminRequest(path, method, body) {
+    if (!accessToken) {
+      throw new Error("Your session has expired. Please log in again.");
+    }
+
+    const request = (token) => fetch(`${AUTH_API_BASE_URL}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body && { "Content-Type": "application/json" }),
+      },
+      credentials: "include",
+      ...(body && { body: JSON.stringify(body) }),
+    });
+
+    let token = accessToken;
+    let response = await request(token);
+
+    if (response.status === 401) {
+      const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!refreshResponse.ok) {
+        throw new Error("Your session has expired. Please log in again.");
+      }
+
+      const refreshData = await refreshResponse.json();
+      token = refreshData.accessToken;
+      setAccessToken(token);
+      response = await request(token);
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.message || "Admin action failed.");
+    }
+
+    return data;
+  }
+
+  async function toggleProfileFreeze() {
+    if (!profile || moderationLoading || !canModerateProfile) return;
+
+    setModerationLoading(true);
+    try {
+      const data = await sendAdminRequest(
+        `/auth/users/${profile.id}/freeze`,
+        "PATCH",
+        { frozen: moderationInfo?.status !== "frozen" }
+      );
+      setModerationInfo((current) => ({ ...current, status: data.status }));
+      toast.success(data.status === "frozen" ? "Account frozen." : "Account unfrozen.");
+    } catch (err) {
+      toast.error(err.message || "Could not update account status.");
+    } finally {
+      setModerationLoading(false);
+    }
+  }
+
+  async function deleteProfile() {
+    if (!profile || moderationLoading || !canModerateProfile) return;
+    if (!window.confirm(`Delete ${profile.username}'s account? This cannot be undone.`)) return;
+
+    setModerationLoading(true);
+    try {
+      await sendAdminRequest(`/auth/users/${profile.id}`, "DELETE");
+      toast.success(`${profile.username}'s account was deleted.`);
+      navigate("/admin/users");
+    } catch (err) {
+      toast.error(err.message || "Could not delete account.");
+    } finally {
+      setModerationLoading(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +170,62 @@ export default function PublicProfile() {
       cancelled = true;
     };
   }, [username]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!profile || user?.role !== "admin" || isItYou) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    async function loadModerationInfo() {
+      try {
+        const request = (token) => fetch(
+          `${AUTH_API_BASE_URL}/auth/users/${profile.id}/moderation`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            credentials: "include",
+          }
+        );
+
+        let token = accessToken;
+        let response = token ? await request(token) : null;
+
+        if (!response || response.status === 401) {
+          const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+            method: "POST",
+            credentials: "include",
+          });
+
+          if (!refreshResponse.ok) {
+            throw new Error("Your session has expired. Please log in again.");
+          }
+
+          const refreshData = await refreshResponse.json();
+          token = refreshData.accessToken;
+          setAccessToken(token);
+          response = await request(token);
+        }
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.message || "Could not load moderation details.");
+        }
+
+        if (!cancelled) setModerationInfo({ ...data, userId: profile.id });
+      } catch (err) {
+        if (!cancelled) toast.error(err.message || "Could not load moderation details.");
+      }
+    }
+
+    loadModerationInfo();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, isItYou, profile, setAccessToken, user?.role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -296,38 +435,54 @@ export default function PublicProfile() {
           <h1 className="text-3xl font-medium text-white">
             {profile.username}
           </h1>
-
-          {profile.email && (
-            <p className="text-lg text-muted-foreground">
-              {profile.email}
-            </p>
-          )}
         </div>
       </div>
 
       <Card className="mx-auto mt-4 w-full">
-        <CardContent className="grid w-full grid-cols-2 p-0 text-lg font-medium text-white lg:grid-cols-4">
-          <div className="flex flex-col items-center justify-center border-b border-r p-4 text-center">
-            {profile.username}
-            <p className="text-sm text-muted-foreground">Username</p>
+        <CardContent className="grid w-full grid-cols-1 p-0 text-base font-medium text-white md:grid-cols-3">
+          <div className="flex flex-col items-center justify-center border-b p-4 text-center md:border-r">
+            {profile.created_at
+              ? new Date(profile.created_at).toLocaleDateString()
+              : "Not available"}
+            <p className="text-sm text-muted-foreground">Member since</p>
           </div>
 
-          <div className="flex flex-col items-center justify-center border-b p-4 text-center lg:border-r">
-            {profile.email || "Not provided"}
-            <p className="text-sm text-muted-foreground">Email</p>
-          </div>
-
-          <div className="flex flex-col items-center justify-center border-r p-4 text-center">
-            {profile.bio || "No bio available"}
+          <div className="flex flex-col items-center justify-center border-b p-4 text-center md:border-r">
+            {profile.bio || "No bio shared"}
             <p className="text-sm text-muted-foreground">About</p>
           </div>
 
           <div className="flex flex-col items-center justify-center p-4 text-center">
-            {profile.next_surf || "Not provided"}
-            <p className="text-sm text-muted-foreground">Next surf</p>
+            {profile.next_surf || "No goal shared"}
+            <p className="text-sm text-muted-foreground">Next goal</p>
           </div>
         </CardContent>
       </Card>
+
+      {canModerateProfile && (
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={toggleProfileFreeze}
+            disabled={moderationLoading}
+          >
+            {moderationLoading
+              ? "Updating..."
+              : moderationInfo?.status === "frozen"
+                ? "Unfreeze account"
+                : "Freeze account"}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={deleteProfile}
+            disabled={moderationLoading}
+          >
+            {moderationLoading ? "Working..." : "Delete account"}
+          </Button>
+        </div>
+      )}
 
       {!isItYou && (
         <div className="flex flex-col items-center justify-center mt-4 gap-2">
@@ -431,19 +586,6 @@ export default function PublicProfile() {
         </DialogContent>
       </Dialog>
 
-      <div className="w-full shadow-none border-0">
-        <div className="flex items-center justify-center rounded-lg pt-6 py-3">
-          <div className="text-2xl font-bold pt-6 px-6 text-white">
-            Daily Activity
-          </div>
-        </div>
-
-        <div className="w-full shadow-none border-0">
-          <div className="flex items-center justify-center rounded-lg">
-            <Heatmap interactive={false} />
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
