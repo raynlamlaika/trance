@@ -61,7 +61,7 @@ export default function PublicProfile() {
   );
   const canModerateProfile = Boolean(
     user?.role === "admin" && moderationInfo?.userId === profile?.id &&
-    moderationInfo.role !== "admin" && !isItYou
+    moderationInfo?.role !== "admin" && !isItYou
   );
 
   async function sendAdminRequest(path, method, body) {
