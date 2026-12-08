@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 340" font-family="system-ui, sans-serif">
+    <rect x="0" y="0" width="560" height="340" rx="0" fill="#0b0f19"/>
+    <rect x="16" y="16" width="528" height="308" rx="18" fill="#111827"/>
+    <text x="36" y="53" fill="#f8fafc" font-size="22" font-weight="650">Wallet</text>
+    <text x="36" y="78" fill="#a3afc2" font-size="15" font-weight="400">Example balance and recent activity</text>
+    <rect x="36" y="100" width="488" height="83" rx="12" fill="#192c49"/><text x="52" y="129" fill="#bfdbfe" font-size="15" font-weight="400">Available balance</text><text x="52" y="163" fill="#f8fafc" font-size="24" font-weight="650">450 MLC</text><rect x="36" y="199" width="488" height="47" rx="12" fill="#192438"/><text x="52" y="229" fill="#f8fafc" font-size="16" font-weight="400">Wallet top-up</text><text x="394" y="229" fill="#86efac" font-size="15" font-weight="400">+100 MLC</text><rect x="36" y="255" width="488" height="47" rx="12" fill="#192438"/><text x="52" y="285" fill="#f8fafc" font-size="16" font-weight="400">Pool contribution</text><text x="394" y="285" fill="#bfdbfe" font-size="15" font-weight="400">−250 MLC</text>
+    </svg>
