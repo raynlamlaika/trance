@@ -17,14 +17,21 @@ from app.services.circle.payloads import (
     _pause_payload,
 )
 from app.services.circle.serializers import to_circle_out
-from app.services.circle.users import _index_circle_members
+from app.services.circle.users import _index_circle_members, get_user_circle
 from app.services.notifications.client import notify_users
 
 logger = logging.getLogger(__name__)
 
 
-def gen_idempotency_key(id, turn):
-    return f"circle:{id}:turn:{turn}"
+def gen_idempotency_key(id, round_number, turn, at_ms):
+    return f"circle:{id}:round:{round_number}:turn:{turn}:{at_ms}"
+
+
+def _created_at_ms(circle: Circle) -> int:
+    """Stable millisecond timestamp derived from the circle's creation time."""
+    created_at = circle.created_at or circle.last_turn_at or datetime.utcnow()
+    delta = created_at - datetime(1970, 1, 1)
+    return delta.days * 86_400_000 + delta.seconds * 1000 + delta.microseconds // 1000
 
 
 def _parse_roster(data: list[dict]) -> tuple[list[int], list[str]]:
@@ -59,7 +66,7 @@ def _parse_roster(data: list[dict]) -> tuple[list[int], list[str]]:
 
 
 def create_circle(db: Session, circle_id: int, name: str, data: list[dict], amount_minor: Decimal,
-                  cycle_time_days: int) -> CircleOut:
+                  cycle_time_days: int, creator_id: int, creator_name: str, rounds: int) -> CircleOut:
 
     if db.get(Circle, circle_id) is not None:
         raise HTTPException(409, "Circle has already been scheduled")
@@ -68,6 +75,12 @@ def create_circle(db: Session, circle_id: int, name: str, data: list[dict], amou
     if not name or len(name) > 255:
         raise HTTPException(422, "Circle name must be between 1 and 255 characters")
 
+    creator_name = creator_name.strip()
+    if not creator_name or len(creator_name) > 255:
+        raise HTTPException(422, "Creator name must be between 1 and 255 characters")
+    if rounds < 1:
+        raise HTTPException(422, "Rounds must be at least 1")
+
     member_ids, member_usernames = _parse_roster(data)
     id_to_username = dict(zip(member_ids, member_usernames))
     start = datetime.utcnow()
@@ -75,11 +88,15 @@ def create_circle(db: Session, circle_id: int, name: str, data: list[dict], amou
     circle = Circle(
         id=circle_id,
         circle_name=name,
+        creator_id=creator_id,
+        creator_name=creator_name,
         member_ids=member_ids,
         member_usernames=member_usernames,
         amount_minor=amount_minor,
         cycle_time_days=cycle_time_days,
+        rounds=rounds,
         current_turn=0,
+        current_round=1,
         status=CircleStatus.ACTIVE,
         created_at=start,
         last_turn_at=start,
@@ -119,15 +136,21 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
     if not members:
         raise HTTPException(409, "Circle has no members")
 
-    collector_id = members[circle.current_turn]
+    if circle.current_turn >= len(members):
+        raise HTTPException(409, "Circle round is already complete")
+
+    rounds = circle.rounds or 1
+    round_number = circle.current_round or 1
+    turn_number = circle.current_turn
+    collector_id = members[turn_number]
     payers = [m for m in members if m != collector_id]
     # amount_major = circle.amount_minor
     # amount_minor = amount_major * 100
     now = datetime.utcnow()
 
     logger.info(
-        "Running turn: circle_id=%s turn=%s collector=%s payers=%d amount_minor=%s",
-        circle.id, circle.current_turn, collector_id, len(payers), circle.amount_minor,
+        "Running turn: circle_id=%s round=%s turn=%s collector=%s payers=%d amount_minor=%s",
+        circle.id, round_number, turn_number, collector_id, len(payers), circle.amount_minor,
     )
 
     try:
@@ -136,27 +159,33 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
             from_user_id=payers,
             to_user_id=collector_id,
             amount_minor=circle.amount_minor,
-            idempotency_key=gen_idempotency_key(id=circle.id, turn=circle.current_turn)
-
+            idempotency_key=gen_idempotency_key(
+                id=circle.id,
+                round_number=round_number,
+                turn=turn_number,
+                at_ms=_created_at_ms(circle),
+            ),
         )
-        # idempotency_key=f"circle:{circle.id}:turn:{circle.current_turn}"
     except HTTPException as exc:
         if exc.status_code < 500:
             # pool_svc returned a client error (insufficient balance, frozen wallet, ...)
             # Pause the circle and include pool_svc's message in the pause reason.
-            _pause_circle(db, circle, f"pool_svc transfer failed (turn {circle.current_turn}): {exc.detail}",
-                          id_to_username=id_to_username)
+            _pause_circle(
+                db, circle,
+                f"pool_svc transfer failed (round {round_number}, turn {turn_number}): {exc.detail}",
+                id_to_username=id_to_username,
+            )
             db.commit()
         else:
             logger.error(
-                "Turn failed (upstream/server error): circle_id=%s turn=%s status=%s detail=%s",
-                circle.id, circle.current_turn, exc.status_code, exc.detail,
+                "Turn failed (upstream/server error): circle_id=%s round=%s turn=%s status=%s detail=%s",
+                circle.id, round_number, turn_number, exc.status_code, exc.detail,
             )
         raise
     except Exception as exc:
         logger.exception(
-            "Unexpected error running turn: circle_id=%s turn=%s",
-            circle.id, circle.current_turn,
+            "Unexpected error running turn: circle_id=%s round=%s turn=%s",
+            circle.id, round_number, turn_number,
         )
         _pause_circle(db, circle, f"unexpected error: {exc}", id_to_username=id_to_username)
         db.commit()
@@ -164,28 +193,35 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
 
     # Success: notify payers and collector
     payloads = [_payer_payload(p, circle.id, circle.amount_minor,
-                               circle.current_turn, collector_id, id_to_username=id_to_username) for p in payers]
+                               turn_number, collector_id, rounds, round_number,
+                               id_to_username=id_to_username) for p in payers]
     payloads.append(_collector_payload(collector_id, circle.id, circle.amount_minor,
-                                       circle.current_turn, len(payers), id_to_username=id_to_username))
+                                       turn_number, len(payers), rounds, round_number,
+                                       id_to_username=id_to_username))
     notify_users(payloads)
 
     circle.last_turn_at = now
     circle.current_turn += 1
     if circle.current_turn >= len(members):
-        circle.status = CircleStatus.COMPLETED
-        circle.completed_at = now
+        if round_number >= rounds:
+            circle.status = CircleStatus.COMPLETED
+            circle.completed_at = now
+        else:
+            circle.current_round = round_number + 1
+            circle.current_turn = 0
 
     db.flush()
 
     logger.info(
-        "Turn completed: circle_id=%s turn=%s collector=%s payers=%d completed=%s",
-        circle.id, circle.current_turn - 1, collector_id, len(payers),
+        "Turn completed: circle_id=%s round=%s turn=%s collector=%s payers=%d completed=%s",
+        circle.id, round_number, turn_number, collector_id, len(payers),
         circle.status == CircleStatus.COMPLETED,
     )
 
     return CircleRunResult(
         circle_id=circle.id,
-        turn=circle.current_turn - 1,
+        round=round_number,
+        turn=turn_number,
         collector_id=collector_id,
         payers=payers,
         amount=circle.amount_minor,
@@ -213,9 +249,9 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     """Resume a paused circle: set status to active, clear pause info,
     set last_turn_at/resumed_at to now, then run the due turn immediately."""
     circle = db.get(Circle, circle_id)
-    if circle is None :
+    if circle is None:
         return None
-    if circle.current_turn == len(circle.member_ids):
+    if circle.status == CircleStatus.COMPLETED:
         logger.warning("Resume rejected: circle_id=%s already completed", circle_id)
         raise HTTPException(409, "Circle is already completed")
     now = datetime.utcnow()
@@ -232,7 +268,32 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     run_turn(db, circle, id_to_username=id_to_username)
     db.commit()
     db.refresh(circle)
-    logger.info("Circle resumed: circle_id=%s turn=%s", circle.id, circle.current_turn)
+    logger.info(
+        "Circle resumed: circle_id=%s round=%s turn=%s",
+        circle.id, circle.current_round, circle.current_turn,
+    )
+    return circle
+
+
+def resume_user_circle(db: Session, circle_id: int, user_id: int) -> Circle | None:
+    """Resume a paused circle for an active member without running a turn."""
+    circle = get_user_circle(db, circle_id, user_id)
+    if circle is None:
+        return None
+    if circle.status != CircleStatus.PAUSED:
+        logger.warning(
+            "User resume rejected: circle_id=%s user_id=%s status=%s",
+            circle_id, user_id, circle.status,
+        )
+        raise HTTPException(409, "Circle is not paused")
+
+    circle.status = CircleStatus.ACTIVE
+    circle.pause_reason = None
+    circle.paused_at = None
+    circle.resumed_at = datetime.utcnow()
+    db.commit()
+    db.refresh(circle)
+    logger.info("Circle resumed by user: circle_id=%s user_id=%s", circle_id, user_id)
     return circle
 
 
