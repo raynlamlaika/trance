@@ -7,7 +7,11 @@
 # - Generates the internal token required by loan-svc.
 # - Generates a fresh notification presence key shared by auth + notification-svc
 #   and mirrors it into the root .env (required for compose interpolation).
+# - Generates a fresh notification presence key shared by auth + notification-svc.
 # - Preserves existing Google OAuth + Gmail credentials from backend/auth/.env.
+#
+# All services (and their databases) load their values from these per-service
+# .env files; the root .env is not used by docker-compose.
 #
 set -euo pipefail
 
@@ -50,7 +54,7 @@ GMAIL_USER="$(get_preserved GMAIL_USER)"
 GMAIL_APP_PASSWORD="$(get_preserved GMAIL_APP_PASSWORD)"
 
 # ---------------------------------------------------------------------------
-# auth (auth-backend + auth-database)
+# auth (auth-svc + auth-db)
 # ---------------------------------------------------------------------------
 write_env "backend/auth/.env" <<EOF
 # Auth database
@@ -59,7 +63,7 @@ POSTGRES_PASSWORD=postgres
 POSTGRES_DB=auth
 
 # Auth backend
-DB_HOST=auth-database
+DB_HOST=auth-db
 DB_PORT=5432
 DB_USER=postgres
 DB_PASSWORD=postgres
@@ -67,7 +71,7 @@ DB_NAME=auth
 
 PORT=3000
 AUTH_PORT=3000
-DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
+DATABASE_URL=postgresql://postgres:postgres@auth-db:5432/auth?schema=public
 NODE_ENV=development
 
 JWT_SECRET=$JWT_SECRET
@@ -76,7 +80,7 @@ REFRESH_TOKEN_EXPIRATION=7d
 
 # Cross-service
 FRONTEND_URL=http://localhost:8080
-NOTIFY_BASE_URL=http://notif-api:3001
+NOTIFY_BASE_URL=http://notif-svc:3001
 NOTIFICATION_PRESENCE_KEY=$PRESENCE_KEY
 
 # Google OAuth (preserved from previous .env when present)
@@ -90,7 +94,7 @@ GMAIL_APP_PASSWORD=$GMAIL_APP_PASSWORD
 EOF
 
 # ---------------------------------------------------------------------------
-# notification-svc (notif-api + notif-db)
+# notification (notif-svc + notif-db)
 # ---------------------------------------------------------------------------
 write_env "backend/notification-svc/.env" <<EOF
 DATABASE_URL=postgresql://root:password@notif-db:5432/microlend_notifications?schema=public
@@ -104,7 +108,7 @@ POSTGRES_DB=microlend_notifications
 EOF
 
 # ---------------------------------------------------------------------------
-# pool_svc (own database: pool_db)
+# pool-svc (own database: pool-db)
 # ---------------------------------------------------------------------------
 write_env "backend/pool_svc/.env" <<EOF
 JWT_KEY=$JWT_SECRET
@@ -112,22 +116,32 @@ JWT_ALGO=HS256
 
 DB_URL_POOL=postgresql+psycopg://pool_svc:12345678@pool-db:5432/pool_db
 CORS_ORIGIN=http://localhost:8080
-NOTIFY_BASE_URL=http://notif-api:3001
-AUTH_BASE_URL=http://auth-backend:3000
+NOTIFY_BASE_URL=http://notif-svc:3001
+AUTH_BASE_URL=http://auth-svc:3000
+
+# pool-db container
+POSTGRES_USER=pool_svc
+POSTGRES_PASSWORD=12345678
+POSTGRES_DB=pool_db
 
 IS_TEST=false
 LOG_LEVEL=INFO
 EOF
 
 # ---------------------------------------------------------------------------
-# TC_Scheduler (own database: trust_circle_db)
+# tc-scheduler-svc (own database: tc-scheduler-db)
 # ---------------------------------------------------------------------------
 write_env "backend/TC_Scheduler/.env" <<EOF
 DB_URL_TC=postgresql+psycopg://trust_circle_svc:12345678@tc-scheduler-db:5432/trust_circle_db
-POOL_SVC_URL=http://pool_svc:8000
-AUTH_BASE_URL=http://auth-backend:3000
+POOL_SVC_URL=http://pool-svc:8000
+AUTH_BASE_URL=http://auth-svc:3000
 CORS_ORIGIN=http://localhost:8080
-NOTIFY_BASE_URL=http://notif-api:3001
+NOTIFY_BASE_URL=http://notif-svc:3001
+
+# tc-scheduler-db container
+POSTGRES_USER=trust_circle_svc
+POSTGRES_PASSWORD=12345678
+POSTGRES_DB=trust_circle_db
 
 # Auth / JWT (must match the auth service JWT_SECRET)
 JWT_SECRET=$JWT_SECRET
@@ -139,26 +153,26 @@ LOG_LEVEL=INFO
 EOF
 
 # ---------------------------------------------------------------------------
-# TrustCircl (trustcircle-backend + trustcircle-database)
+# TrustCircl (trustcircle-svc + trustcircle-db)
 # ---------------------------------------------------------------------------
 write_env "backend/TrustCircl/.env" <<EOF
 POSTGRES_DB=trustcircle
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 
-DATABASE_URL=postgresql://postgres:postgres@trustcircle-database:5432/trustcircle?schema=public
+DATABASE_URL=postgresql://postgres:postgres@trustcircle-db:5432/trustcircle?schema=public
 NODE_ENV=development
 PORT=8080
 
 JWT_SECRET=$JWT_SECRET
-NOTIFY_BASE_URL=http://notif-api:3001
-TC_SCHEDULER_URL=http://tc_scheduler:8001
-AUTH_BASE_URL=http://auth-backend:3000
+NOTIFY_BASE_URL=http://notif-svc:3001
+TC_SCHEDULER_URL=http://tc-scheduler-svc:8001
+AUTH_BASE_URL=http://auth-svc:3000
 CORS_ORIGINS=http://localhost:8080,http://localhost:5173
 EOF
 
 # ---------------------------------------------------------------------------
-# loan-svc (loan-db)
+# loan-svc + loan-db
 # ---------------------------------------------------------------------------
 write_env "backend/loan-svc/.env" <<EOF
 NODE_ENV=development
@@ -169,27 +183,19 @@ DATABASE_URL=postgresql://loan_svc:12345678@loan-db:5432/loan_db?schema=public
 JWT_SECRET=$JWT_SECRET
 JWT_ALGO=HS256
 
-POOL_SVC_URL=http://pool_svc:8000
+POOL_SVC_URL=http://pool-svc:8000
 MIN_MEMBERSHIP_DAYS=30
 MAX_CONTRIBUTION_MULTIPLIER=2
 MAX_POOL_SHARE_PERCENT=20
-NOTIFY_BASE_URL=http://notif-api:3001
+NOTIFY_BASE_URL=http://notif-svc:3001
 DEFAULT_AFTER_DAYS=30
 INTERNAL_SERVICE_TOKEN=$INTERNAL_SERVICE_TOKEN
 EOF
 
-# ---------------------------------------------------------------------------
-# Root .env: docker-compose interpolation requires NOTIFICATION_PRESENCE_KEY
-# ---------------------------------------------------------------------------
-ROOT_ENV="$ROOT/.env"
-touch "$ROOT_ENV"
-if grep -q '^NOTIFICATION_PRESENCE_KEY=' "$ROOT_ENV"; then
-  sed "s|^NOTIFICATION_PRESENCE_KEY=.*|NOTIFICATION_PRESENCE_KEY=$PRESENCE_KEY|" \
-    "$ROOT_ENV" > "$TMPDIR/root.env"
-  mv "$TMPDIR/root.env" "$ROOT_ENV"
-else
-  printf '\nNOTIFICATION_PRESENCE_KEY=%s\n' "$PRESENCE_KEY" >> "$ROOT_ENV"
-fi
-printf 'updated %s (NOTIFICATION_PRESENCE_KEY)\n' ".env"
+# loan-db container
+POSTGRES_USER=loan_svc
+POSTGRES_PASSWORD=12345678
+POSTGRES_DB=loan_db
+EOF
 
 echo "done: JWT_SECRET and NOTIFICATION_PRESENCE_KEY regenerated"
