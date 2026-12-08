@@ -262,6 +262,8 @@ export async function googleCallback(req, res, next) {
     }
 }
 
+export const githubCallback = googleCallback;
+
 export async function forgotPassword(req, res) {
     try {
         const result = await authService.forgotPassword(req.body);

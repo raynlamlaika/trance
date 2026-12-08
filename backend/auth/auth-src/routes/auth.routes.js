@@ -2,11 +2,11 @@ import { Router } from 'express';
 import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate, middelewareFP  } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
 import { forgotPassword } from '../controllers/auth.controller.js';
 import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } from '../services/auth.service.public.js';
-import passport from '../lib/passport.js';
+import passport, { githubOAuthEnabled } from '../lib/passport.js';
 import { uploadAvatar } from '../middleware/avatarUpload.js';
 import { removeAvatar, setAvatar } from '../controllers/avatar.controller.js';
 
@@ -77,6 +77,32 @@ authRoutes.get(
         ).toString()
     }),
     googleCallback
+);
+
+const githubOAuthUnavailable = (req, res, next) => {
+    if (!githubOAuthEnabled) {
+        return res.status(503).json({ message: 'GitHub OAuth is not configured' });
+    }
+    return next();
+};
+
+authRoutes.get(
+    '/github',
+    githubOAuthUnavailable,
+    passport.authenticate('github', { scope: ['user:email'], session: false })
+);
+
+authRoutes.get(
+    '/github/callback',
+    githubOAuthUnavailable,
+    passport.authenticate('github', {
+        session: false,
+        failureRedirect: new URL(
+            '/login?oauth=github_failed',
+            process.env.FRONTEND_URL || 'http://localhost:5173'
+        ).toString(),
+    }),
+    githubCallback
 );
 
 
