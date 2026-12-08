@@ -8,7 +8,7 @@ from app.services.circle.operations import resume_user_circle
 from app.services.circle.serializers import to_my_circle_out
 from app.services.circle.users import get_user_circle, list_user_circles
 
-router = APIRouter(prefix="/api/v1/circles", tags=["circles"])
+router = APIRouter(prefix="/m6/api/v1/circles", tags=["circles"])
 
 
 @router.get("/me", response_model=list[MyCircleOut])
