@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 340" font-family="system-ui, sans-serif">
+    <rect x="0" y="0" width="560" height="340" rx="0" fill="#0b0f19"/>
+    <rect x="16" y="16" width="528" height="308" rx="18" fill="#111827"/>
+    <text x="36" y="53" fill="#f8fafc" font-size="22" font-weight="650">Lending pool</text>
+    <text x="36" y="78" fill="#a3afc2" font-size="15" font-weight="400">Example pool snapshot</text>
+    <rect x="36" y="105" width="488" height="94" rx="12" fill="#192c49"/><text x="52" y="136" fill="#bfdbfe" font-size="16" font-weight="400">Available cash</text><text x="52" y="173" fill="#f8fafc" font-size="28" font-weight="650">8,500 MLC</text><rect x="36" y="213" width="488" height="76" rx="12" fill="#192438"/><text x="52" y="244" fill="#a3afc2" font-size="16" font-weight="400">Active loan principal</text><text x="52" y="273" fill="#f8fafc" font-size="22" font-weight="650">2,100 MLC</text>
+    </svg>
