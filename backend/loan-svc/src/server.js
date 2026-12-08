@@ -20,8 +20,49 @@ process.on("uncaughtException", (err) => {
     process.exit(1);
 });
 
+async function announceToAuth() {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+        try {
+            const response = await fetch(
+                `${config.AUTH_BASE_URL.replace(/\/+$/, "")}/auth/internal/services/up`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Internal-Token": config.INTERNAL_SERVICE_TOKEN,
+                    },
+                    body: JSON.stringify({ service: "loan" }),
+                    signal: AbortSignal.timeout(5_000),
+                },
+            );
+
+            if (response.ok) {
+                logger.info("Announced loan service to auth");
+                return;
+            }
+
+            logger.warn(
+                { status: response.status },
+                "Auth did not accept loan service announcement",
+            );
+        } catch (error) {
+            logger.warn(
+                { err: error },
+                "Could not announce loan service to auth",
+            );
+        }
+
+        if (attempt < 9) {
+            await new Promise((resolve) => {
+                setTimeout(resolve, Math.min(30_000, 2 ** attempt * 1000));
+            });
+        }
+    }
+}
+
 const server = createApp().listen(config.PORT, "0.0.0.0", () => {
     logger.info({ port: config.PORT }, "loan-svc listening");
+    void announceToAuth();
 });
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
