@@ -57,40 +57,54 @@ GMAIL_APP_PASSWORD="$(get_preserved GMAIL_APP_PASSWORD)"
 # auth (auth-svc + auth-db)
 # ---------------------------------------------------------------------------
 write_env "backend/auth/.env" <<EOF
+# ============================================
 # Auth database
+# ============================================
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_DB=auth
 
+# ============================================
 # Auth backend
-DB_HOST=auth-db
+# ============================================
+DB_HOST=auth-database
 DB_PORT=5432
 DB_USER=postgres
 DB_PASSWORD=postgres
-DB_NAME=auth
 
 PORT=3000
-AUTH_PORT=3000
-DATABASE_URL=postgresql://postgres:postgres@auth-db:5432/auth?schema=public
+DATABASE_URL=postgresql://postgres:postgres@auth-database:5432/auth?schema=public
 NODE_ENV=development
 
+DB_NAME=auth
+
+AUTH_PORT=3000
 JWT_SECRET=$JWT_SECRET
 ACCESS_TOKEN_EXPIRATION=15m
 REFRESH_TOKEN_EXPIRATION=7d
 
-# Cross-service
-FRONTEND_URL=http://localhost:8080
-NOTIFY_BASE_URL=http://notif-svc:3001
-NOTIFICATION_PRESENCE_KEY=$PRESENCE_KEY
+# ============================================
+# Google OAuth
+# ============================================
+GOOGLE_CLIENT_ID="500173486764-1s1634h0l7cpni3n55a7q6a5oshgiq3b.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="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"
+GOOGLE_CALLBACK_URL=http://10.11.3.3:8080/auth/google/callback
 
-# Google OAuth (preserved from previous .env when present)
-GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
-GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
-GOOGLE_CALLBACK_URL=http://localhost:3000/auth/google/callback
+# ============================================
+# Gmail
+# ============================================
+GMAIL_USER=lamlaikarayane@gmail.com
+GMAIL_APP_PASSWORD="bsaw nxwh rcjv nlef"
 
-# Gmail (preserved from previous .env when present)
-GMAIL_USER=$GMAIL_USER
-GMAIL_APP_PASSWORD=$GMAIL_APP_PASSWORD
+
+INTERNAL_SERVICE_TOKEN=replace-with-a-long-random-secret
+
+
+
+GITHUB_CLIENT_ID=Ov23liabBR4noDrwtBUa
+GITHUB_CLIENT_SECRET=9be095983d65e30792f5565a55e507944fe814d1
+GITHUB_CALLBACK_URL=http://localhost:8080/auth/github/callback
+OAUTH_SESSION_SECRET=f7c3c00b26dd26ea372128bef8d0154623729b8cc220b134b8d87a477d04a54fedf4a6742bf2824754970e993b68d801
 EOF
 
 # ---------------------------------------------------------------------------
@@ -190,7 +204,6 @@ MAX_POOL_SHARE_PERCENT=20
 NOTIFY_BASE_URL=http://notif-svc:3001
 DEFAULT_AFTER_DAYS=30
 INTERNAL_SERVICE_TOKEN=$INTERNAL_SERVICE_TOKEN
-EOF
 
 # loan-db container
 POSTGRES_USER=loan_svc
