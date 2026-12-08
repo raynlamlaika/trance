@@ -3596,6 +3596,7 @@ export namespace Prisma {
     bio: string | null
     next_surf: string | null
     avatar_url: string | null
+    github_id: string | null
     role: string | null
     email_verified: boolean | null
     created_at: Date | null
@@ -3612,6 +3613,7 @@ export namespace Prisma {
     bio: string | null
     next_surf: string | null
     avatar_url: string | null
+    github_id: string | null
     role: string | null
     email_verified: boolean | null
     created_at: Date | null
@@ -3628,6 +3630,7 @@ export namespace Prisma {
     bio: number
     next_surf: number
     avatar_url: number
+    github_id: number
     role: number
     email_verified: number
     created_at: number
@@ -3654,6 +3657,7 @@ export namespace Prisma {
     bio?: true
     next_surf?: true
     avatar_url?: true
+    github_id?: true
     role?: true
     email_verified?: true
     created_at?: true
@@ -3670,6 +3674,7 @@ export namespace Prisma {
     bio?: true
     next_surf?: true
     avatar_url?: true
+    github_id?: true
     role?: true
     email_verified?: true
     created_at?: true
@@ -3686,6 +3691,7 @@ export namespace Prisma {
     bio?: true
     next_surf?: true
     avatar_url?: true
+    github_id?: true
     role?: true
     email_verified?: true
     created_at?: true
@@ -3789,6 +3795,7 @@ export namespace Prisma {
     bio: string | null
     next_surf: string | null
     avatar_url: string | null
+    github_id: string | null
     role: string
     email_verified: boolean
     created_at: Date
@@ -3824,6 +3831,7 @@ export namespace Prisma {
     bio?: boolean
     next_surf?: boolean
     avatar_url?: boolean
+    github_id?: boolean
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
@@ -3845,6 +3853,7 @@ export namespace Prisma {
     bio?: boolean
     next_surf?: boolean
     avatar_url?: boolean
+    github_id?: boolean
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
@@ -3861,6 +3870,7 @@ export namespace Prisma {
     bio?: boolean
     next_surf?: boolean
     avatar_url?: boolean
+    github_id?: boolean
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
@@ -3877,6 +3887,7 @@ export namespace Prisma {
     bio?: boolean
     next_surf?: boolean
     avatar_url?: boolean
+    github_id?: boolean
     role?: boolean
     email_verified?: boolean
     created_at?: boolean
@@ -3884,7 +3895,7 @@ export namespace Prisma {
     deleted_at?: boolean
   }
 
-  export type usersOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "email" | "password_hash" | "phone" | "bio" | "next_surf" | "avatar_url" | "role" | "email_verified" | "created_at" | "status" | "deleted_at", ExtArgs["result"]["users"]>
+  export type usersOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "email" | "password_hash" | "phone" | "bio" | "next_surf" | "avatar_url" | "github_id" | "role" | "email_verified" | "created_at" | "status" | "deleted_at", ExtArgs["result"]["users"]>
   export type usersInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user_sessions?: boolean | users$user_sessionsArgs<ExtArgs>
     email_verification_codes?: boolean | users$email_verification_codesArgs<ExtArgs>
@@ -3912,6 +3923,7 @@ export namespace Prisma {
       bio: string | null
       next_surf: string | null
       avatar_url: string | null
+      github_id: string | null
       role: string
       email_verified: boolean
       created_at: Date
@@ -4352,6 +4364,7 @@ export namespace Prisma {
     readonly bio: FieldRef<"users", 'String'>
     readonly next_surf: FieldRef<"users", 'String'>
     readonly avatar_url: FieldRef<"users", 'String'>
+    readonly github_id: FieldRef<"users", 'String'>
     readonly role: FieldRef<"users", 'String'>
     readonly email_verified: FieldRef<"users", 'Boolean'>
     readonly created_at: FieldRef<"users", 'DateTime'>
@@ -7109,6 +7122,7 @@ export namespace Prisma {
     bio: 'bio',
     next_surf: 'next_surf',
     avatar_url: 'avatar_url',
+    github_id: 'github_id',
     role: 'role',
     email_verified: 'email_verified',
     created_at: 'created_at',
@@ -7385,6 +7399,7 @@ export namespace Prisma {
     bio?: StringNullableFilter<"users"> | string | null
     next_surf?: StringNullableFilter<"users"> | string | null
     avatar_url?: StringNullableFilter<"users"> | string | null
+    github_id?: StringNullableFilter<"users"> | string | null
     role?: StringFilter<"users"> | string
     email_verified?: BoolFilter<"users"> | boolean
     created_at?: DateTimeFilter<"users"> | Date | string
@@ -7405,6 +7420,7 @@ export namespace Prisma {
     bio?: SortOrderInput | SortOrder
     next_surf?: SortOrderInput | SortOrder
     avatar_url?: SortOrderInput | SortOrder
+    github_id?: SortOrderInput | SortOrder
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
@@ -7420,6 +7436,7 @@ export namespace Prisma {
     id?: number
     username?: string
     email?: string
+    github_id?: string
     AND?: usersWhereInput | usersWhereInput[]
     OR?: usersWhereInput[]
     NOT?: usersWhereInput | usersWhereInput[]
@@ -7437,7 +7454,7 @@ export namespace Prisma {
     email_verification_codes?: Email_verification_codesListRelationFilter
     sent_friend_requests?: FriendshipsListRelationFilter
     received_friend_requests?: FriendshipsListRelationFilter
-  }, "id" | "username" | "email">
+  }, "id" | "username" | "email" | "github_id">
 
   export type usersOrderByWithAggregationInput = {
     id?: SortOrder
@@ -7448,6 +7465,7 @@ export namespace Prisma {
     bio?: SortOrderInput | SortOrder
     next_surf?: SortOrderInput | SortOrder
     avatar_url?: SortOrderInput | SortOrder
+    github_id?: SortOrderInput | SortOrder
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
@@ -7472,6 +7490,7 @@ export namespace Prisma {
     bio?: StringNullableWithAggregatesFilter<"users"> | string | null
     next_surf?: StringNullableWithAggregatesFilter<"users"> | string | null
     avatar_url?: StringNullableWithAggregatesFilter<"users"> | string | null
+    github_id?: StringNullableWithAggregatesFilter<"users"> | string | null
     role?: StringWithAggregatesFilter<"users"> | string
     email_verified?: BoolWithAggregatesFilter<"users"> | boolean
     created_at?: DateTimeWithAggregatesFilter<"users"> | Date | string
@@ -7733,6 +7752,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -7753,6 +7773,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -7772,6 +7793,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7792,6 +7814,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7812,6 +7835,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -7827,6 +7851,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7843,6 +7868,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8275,6 +8301,7 @@ export namespace Prisma {
     bio?: SortOrder
     next_surf?: SortOrder
     avatar_url?: SortOrder
+    github_id?: SortOrder
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
@@ -8295,6 +8322,7 @@ export namespace Prisma {
     bio?: SortOrder
     next_surf?: SortOrder
     avatar_url?: SortOrder
+    github_id?: SortOrder
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
@@ -8311,6 +8339,7 @@ export namespace Prisma {
     bio?: SortOrder
     next_surf?: SortOrder
     avatar_url?: SortOrder
+    github_id?: SortOrder
     role?: SortOrder
     email_verified?: SortOrder
     created_at?: SortOrder
@@ -8934,6 +8963,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -8953,6 +8983,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -8987,6 +9018,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9006,6 +9038,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9024,6 +9057,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -9043,6 +9077,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -9077,6 +9112,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9096,6 +9132,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9311,6 +9348,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -9330,6 +9368,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -9353,6 +9392,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -9372,6 +9412,7 @@ export namespace Prisma {
     bio?: string | null
     next_surf?: string | null
     avatar_url?: string | null
+    github_id?: string | null
     role?: string
     email_verified?: boolean
     created_at?: Date | string
@@ -9406,6 +9447,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9425,6 +9467,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9454,6 +9497,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9473,6 +9517,7 @@ export namespace Prisma {
     bio?: NullableStringFieldUpdateOperationsInput | string | null
     next_surf?: NullableStringFieldUpdateOperationsInput | string | null
     avatar_url?: NullableStringFieldUpdateOperationsInput | string | null
+    github_id?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
     email_verified?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string

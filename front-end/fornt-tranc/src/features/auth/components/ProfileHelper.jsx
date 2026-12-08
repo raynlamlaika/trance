@@ -25,7 +25,10 @@ import { AUTH_API_BASE_URL } from "@/lib/api";
 
 const profileInfoSchema = z.object({
   username: z.string().trim().min(3, "Username must be at least 3 characters long"),
-  email: z.string().trim().email("Invalid email address"),
+  email: z.union([
+    z.string().trim().email("Invalid email address"),
+    z.literal(""),
+  ]).optional().default(""),
   phone: z.union([
     z.string().trim().max(15, "Phone number must be at most 15 digits long").regex(/^\+?[1-9]\d{0,14}$/, "Invalid phone number"),
     z.literal(""),
@@ -45,7 +48,7 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
 
   const payload = {
     username: result.data.username,
-    email: result.data.email,
+    ...(result.data.email && { email: result.data.email }),
     phone: result.data.phone ?? "",
     bio: result.data.bio ?? "",
     next_surf: result.data.next_surf ?? "",

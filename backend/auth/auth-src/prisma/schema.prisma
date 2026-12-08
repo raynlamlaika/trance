@@ -36,6 +36,7 @@ model users {
   bio                      String?
   next_surf                String?
   avatar_url               String?
+  github_id                String?                    @unique
   role                     String                     @default("user")
   email_verified           Boolean                    @default(false)
   created_at               DateTime                   @default(now())
