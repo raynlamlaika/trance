@@ -15,7 +15,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
+router = APIRouter(prefix="/m2/api/v1/admin", tags=["admin"])
 
 
 @router.get("/pool/history", response_model=list[PoolTransactionOut])

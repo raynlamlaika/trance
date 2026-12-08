@@ -1,12 +1,10 @@
 import { Router } from "express";
-import { requireInternalToken } from "../middleware/internalAuth.js";
 import { deleteUserData } from "../services/user-deletion.service.js";
 
 export const internalRouter = Router();
 
 internalRouter.post(
     "/users/:userId/delete",
-    requireInternalToken,
     async (req, res, next) => {
         try {
             const userId = Number(req.params.userId);
