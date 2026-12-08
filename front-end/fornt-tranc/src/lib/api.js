@@ -1,11 +1,6 @@
 // import { getAccessToken, setAuthTokens } from "./authStore";
 
 const API_URL =  `http://${window.location.hostname}:8080/m2`;
-// export const AUTH_API_BASE_URL =
-//   import.meta.env.VITE_API_URL ||
-//   (import.meta.env.DEV
-//     ? `http://${window.location.hostname}:3000`
-//     : window.location.origin);
 
 export const AUTH_API_BASE_URL = window.location.origin;
 

@@ -1,7 +1,10 @@
+from datetime import datetime
+
 import jwt
 from fastapi.testclient import TestClient
 
 from app.config import settings
+from app.models.circle import Circle, CircleStatus
 from app.models.user import CircleMember, User, UserStatus
 
 
@@ -27,13 +30,25 @@ def _create_circle(client: TestClient, circle_id: int, member_ids: list[int]) ->
         json={
             "circle_id": circle_id,
             "name": f"Circle {circle_id}",
+            "creator_id": 1,
+            "creator_name": "user_1",
             "data": data,
             "cycle_time": 30,
+            "rounds": 1,
             "amount": 100,
             "idempotency_key": f"circle-{circle_id}",
         },
     )
     assert response.status_code == 201
+
+
+def _pause_circle(db_session, circle_id: int) -> None:
+    circle = db_session.get(Circle, circle_id)
+    assert circle is not None
+    circle.status = CircleStatus.PAUSED
+    circle.pause_reason = "Manual test pause"
+    circle.paused_at = datetime.utcnow()
+    db_session.commit()
 
 
 def test_requires_token(client: TestClient):
@@ -147,3 +162,77 @@ def test_delete_user_is_idempotent(client: TestClient):
 
 def test_delete_unknown_user_returns_404(client: TestClient):
     assert client.post("/internal/v1/users/999/delete").status_code == 404
+
+
+def test_resume_requires_token(client: TestClient, db_session):
+    _create_circle(client, 701, [1, 2])
+    _pause_circle(db_session, 701)
+
+    assert client.post("/api/v1/circles/701/resume").status_code == 401
+
+
+def test_resume_unknown_circle_returns_404(client: TestClient):
+    response = client.post("/api/v1/circles/999/resume", headers=_auth(1))
+
+    assert response.status_code == 404
+
+
+def test_resume_non_member_returns_404(client: TestClient, db_session):
+    _create_circle(client, 702, [1, 2])
+    _pause_circle(db_session, 702)
+
+    response = client.post("/api/v1/circles/702/resume", headers=_auth(9))
+
+    assert response.status_code == 404
+    db_session.expire_all()
+    assert db_session.get(Circle, 702).status == CircleStatus.PAUSED
+
+
+def test_resume_active_circle_returns_409(client: TestClient):
+    _create_circle(client, 703, [1, 2])
+
+    response = client.post("/api/v1/circles/703/resume", headers=_auth(1))
+
+    assert response.status_code == 409
+
+
+def test_resume_completed_circle_returns_409(client: TestClient):
+    _create_circle(client, 704, [1, 2])
+    completed = client.post("/internal/v1/circles/704/run")
+    assert completed.status_code == 200
+    assert completed.json()["completed"] is True
+
+    response = client.post("/api/v1/circles/704/resume", headers=_auth(1))
+
+    assert response.status_code == 409
+
+
+def test_resume_paused_circle_as_member_succeeds(client: TestClient, db_session):
+    _create_circle(client, 705, [1, 2, 3])
+    _pause_circle(db_session, 705)
+    db_session.expire_all()
+    turn_before_resume = db_session.get(Circle, 705).current_turn
+
+    response = client.post("/api/v1/circles/705/resume", headers=_auth(2))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "active"
+    assert body["pause_reason"] is None
+    assert body["current_turn"] == turn_before_resume
+
+    db_session.expire_all()
+    circle = db_session.get(Circle, 705)
+    assert circle.status == CircleStatus.ACTIVE
+    assert circle.paused_at is None
+    assert circle.resumed_at is not None
+
+
+def test_resume_deleted_member_returns_404(client: TestClient, db_session):
+    _create_circle(client, 706, [1, 2])
+    _pause_circle(db_session, 706)
+    assert client.post("/internal/v1/users/1/delete").status_code == 200
+
+    response = client.post("/api/v1/circles/706/resume", headers=_auth(1))
+
+    assert response.status_code == 404
