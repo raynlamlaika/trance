@@ -69,7 +69,5 @@ trustCircleRoutes.get('/:id/cycles/current',  ...member, getCurrentCycle);      
 trustCircleRoutes.post('/:id/contributions',  ...member, createContribution);       // NEW
 trustCircleRoutes.get('/:id/contributions',   ...member, listContributions);        // NEW
 
-// --- Undecided ---
-// trustCircleRoutes.post('/:id/invite', ...creator, inviteToTrustCircle);          // keep only if you add invitations
 
 export default trustCircleRoutes;
