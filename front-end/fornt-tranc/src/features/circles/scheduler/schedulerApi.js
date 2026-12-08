@@ -1,6 +1,5 @@
 import { refreshAccessToken } from "@/lib/api";
 
-// const BASE = import.meta.env.VITE_SCHEDULER_API_URL || "/m6";
 const BASE = `http://${window.location.hostname}:8080/m6`;
 
 async function schedulerRequest(path, { method = "GET", signal, retry = true } = {}) {

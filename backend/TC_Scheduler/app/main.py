@@ -33,15 +33,24 @@ scheduler = BackgroundScheduler()
 def _migrate_database():
     base.metadata.create_all(bind=engine)
 
+    required_columns = {
+        "circle_name": "VARCHAR(255)",
+        "rounds": "INTEGER NOT NULL DEFAULT 1",
+        "creator_id": "INTEGER",
+        "creator_name": "VARCHAR(255)",
+        "current_round": "INTEGER NOT NULL DEFAULT 1",
+    }
+
     with engine.begin() as connection:
         columns = {
             column["name"]
             for column in inspect(connection).get_columns("circles")
         }
-        if "circle_name" not in columns:
-            connection.execute(
-                text("ALTER TABLE circles ADD COLUMN circle_name VARCHAR(255)")
-            )
+        for name, definition in required_columns.items():
+            if name not in columns:
+                connection.execute(
+                    text(f"ALTER TABLE circles ADD COLUMN {name} {definition}")
+                )
 
 
 def _run_due_job():
