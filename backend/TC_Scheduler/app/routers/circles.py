@@ -17,9 +17,12 @@ def create(
         db,
         circle_id=body.circle_id,
         name=body.name,
+        creator_id=body.creator_id,
+        creator_name=body.creator_name,
         data=body.data,
         amount_minor=body.amount,
         cycle_time_days=body.cycle_time,
+        rounds=body.rounds,
     )
 
 
