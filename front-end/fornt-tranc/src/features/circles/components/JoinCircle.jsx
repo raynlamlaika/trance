@@ -10,9 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
-const TRUSTCIRCLE_API_BASE_URL =
-  import.meta.env.VITE_TRUSTCIRCLE_API_URL ||
-  `http://${window.location.hostname}:8080`;
+const TRUSTCIRCLE_API_BASE_URL = `http://${window.location.hostname}:8080`;
 
 const CODE_LENGTH = 8;
 
