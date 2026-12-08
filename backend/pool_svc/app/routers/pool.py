@@ -24,7 +24,7 @@ from app.services.history.queries import (
 from app.services.queue.settlement import schedule_settlement
 from app.services.pool.analytics import read_pool_analytics
 
-router = APIRouter(prefix="/api/v1/pool", tags=["pool"])
+router = APIRouter(prefix="/m2/api/v1/pool", tags=["pool"])
 
 
 @router.get("", response_model=PoolSummary)
