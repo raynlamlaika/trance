@@ -148,7 +148,20 @@ exports.Prisma.UsersScalarFieldEnum = {
   avatar_url: 'avatar_url',
   role: 'role',
   email_verified: 'email_verified',
-  created_at: 'created_at'
+  created_at: 'created_at',
+  status: 'status',
+  deleted_at: 'deleted_at'
+};
+
+exports.Prisma.ProdcastScalarFieldEnum = {
+  user_id: 'user_id',
+  pool: 'pool',
+  loan: 'loan',
+  tc_scheduler: 'tc_scheduler',
+  notif: 'notif',
+  trustcircle: 'trustcircle',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
 };
 
 exports.Prisma.FriendshipsScalarFieldEnum = {
@@ -184,6 +197,7 @@ exports.Prisma.ModelName = {
   user_sessions: 'user_sessions',
   email_verification_codes: 'email_verification_codes',
   users: 'users',
+  Prodcast: 'Prodcast',
   friendships: 'friendships'
 };
 

@@ -1,5 +1,6 @@
 import express from 'express';
 import authRoutes from './routes/auth.routes.js';
+import internalRoutes from './routes/internal.routes.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -28,6 +29,7 @@ app.use(cors({
 
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 app.use('/auth', authRoutes);
+app.use('/internal', internalRoutes);
 
 
 app.get('/health', (req, res) => {
