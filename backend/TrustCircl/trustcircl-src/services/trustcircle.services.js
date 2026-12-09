@@ -8,6 +8,8 @@ import { broadcastCircleChange } from './circleChat.js';
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 chars, no 0 O 1 I L
 const CODE_LENGTH = 8;
+const MIN_CONTRIBUTION = 100;
+const MAX_CONTRIBUTION = 10_000;
 
 export const generateJoinCode = () =>
   Array.from({ length: CODE_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
@@ -37,9 +39,26 @@ async function schedulerMemberName({ userId, username }) {
   return profile.name;
 }
 
+function httpError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
+async function deleteCircleMember(tx, circleId, userId) {
+  const result = await tx.circleMember.deleteMany({ where: { circleId, userId } });
+  if (!result.count) throw httpError(404, 'Member not found in this trust circle');
+
+  await tx.requestJoinCircle.deleteMany({
+    where: { circleId, userId, status: 'ACCEPTED' },
+  });
+}
+
 const trustCircleService = {
   async createTrustCircle(user, payload) {
-    const { name, monthlyAmount, maxMembers } = payload;
+    const { name, maxMembers, monthlyAmount: contribution } = payload;
+    const monthlyAmount = typeof contribution === 'string' ? Number(contribution) : contribution;
+    if (!Number.isFinite(monthlyAmount) || monthlyAmount < MIN_CONTRIBUTION || monthlyAmount > MAX_CONTRIBUTION) {
+      throw new Error('Contribution amount must be between 100 and 10,000 MLC');
+    }
     const startDate = new Date(payload.startDate);
     const cycleTimeDays = payload.cycleTimeDays ?? 30;
     if (!Number.isInteger(cycleTimeDays) || cycleTimeDays < 1 || cycleTimeDays > 365) {
@@ -253,15 +272,41 @@ const trustCircleService = {
       const circle = await tx.trustCircle.findUnique({ where: { id: circleId } });
       if (!circle || circle.status !== 'OPEN') throw new Error('You can only quit an open circle');
       if (circle.creatorId === user.id) throw new Error('The circle admin cannot quit');
-      await tx.circleMember.delete({
-        where: { circleId_userId: { circleId, userId: user.id } },
-      });
-      await tx.requestJoinCircle.deleteMany({
-        where: { circleId, userId: user.id, status: 'ACCEPTED' },
-      });
+      await deleteCircleMember(tx, circleId, user.id);
     });
-    broadcastCircleChange(circleId);
+    broadcastCircleChange(circleId, user.id);
     return { success: true, message: 'Left trust circle' };
+  },
+
+  async removeTrustCircleMember(user, trustCircleId, memberUserId) {
+    const circleId = Number(trustCircleId);
+    const userId = Number(memberUserId);
+    if ([circleId, userId].some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647)) {
+      throw httpError(400, 'Invalid circle or member ID');
+    }
+
+    const circleName = await prisma.$transaction(async (tx) => {
+      await lockCircle(tx, circleId);
+      const circle = await tx.trustCircle.findUnique({ where: { id: circleId } });
+      if (!circle) throw httpError(404, 'Trust circle not found');
+      if (circle.creatorId !== Number(user.id)) throw httpError(403, 'Only the circle creator can remove members');
+      if (circle.status !== 'OPEN' || circle.startedAt || circle.deletedAt) {
+        throw httpError(409, 'Members can only be removed before the circle starts');
+      }
+      if (circle.creatorId === userId) throw httpError(400, 'The circle creator cannot be removed');
+
+      await deleteCircleMember(tx, circleId, userId);
+      return circle.name;
+    });
+
+    broadcastCircleChange(circleId, userId);
+    await notifyUser(userId, {
+      type: 'CIRCLE_MEMBER_REMOVED',
+      title: 'Removed from a circle',
+      body: `The creator removed you from "${circleName}".`,
+      link: '/circles/circles',
+    }).catch((error) => console.error('Could not notify removed circle member', { circleId, userId, error }));
+    return { success: true, message: 'Member removed from trust circle' };
   },
 
   async inviteToTrustCircle(user, trustCircleId, payload) {
