@@ -12,7 +12,6 @@ from app.schemas.transactions import (
     PoolTransactionOut,
     SettlementResult, SettlementStatus
 )
-from app.schemas.auth import TokenRequest, Token, UserPublic
 
 __all__ = [
     "PoolSummary", "ContributionRequest", "ContributionOut",
@@ -23,5 +22,4 @@ __all__ = [
     "RepaymentRequest", "RepaymentOut",
     "PoolTransactionOut",
     "SettlementResult", "SettlementStatus",
-    "TokenRequest", "Token", "UserPublic",
 ]

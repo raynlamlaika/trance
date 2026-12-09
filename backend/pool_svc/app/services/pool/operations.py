@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import Select, desc, func, select, and_
+from sqlalchemy import Select, func, select
 from datetime import datetime, timedelta
 from app.models.pool import Pool, PoolTransaction
 from app.models.wallet import Wallet, WalletTransaction
@@ -9,8 +9,13 @@ from app.models import PoolTransactionType, WithdrawalStatus, ContributionStatus
 from app.schemas.pool import ContributionOut, PoolSummary, WithdrawalOut
 from app.schemas.transactions import DisbursementOut, RepaymentOut
 from app.db.session import transaction
-from app.services.money import lock_pool, ensure_wallets, reject_duplicate_key, require_active_wallet
-# from app.services.notifications.client import notify_users, send_add_contribution_role, send_delete_contribution_role
+from app.services.money import (
+    lock_pool,
+    ensure_wallets,
+    reject_duplicate_key,
+    require_active_wallet,
+    resolve_usernames,
+)
 from app.services.notifications.client import notify_users, send_add_contribution_role
 
 from fastapi import HTTPException
@@ -39,12 +44,15 @@ def get_pool_summary(db: Session) -> PoolSummary:
 def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, username: str = "") -> ContributionOut:
 
     new_contribution = False
+    usernames = resolve_usernames(db, [user_id], {user_id: username})
     try:
         with transaction(db):
             key = reject_duplicate_key(db, Contribution, user_id=user_id,
                                        idem_key=idempotency_key)
 
-            wallet = ensure_wallets(db=db, user_ids=[user_id])[user_id]
+            wallet = ensure_wallets(
+                db=db, user_ids=[user_id], usernames=usernames
+            )[user_id]
             require_active_wallet(wallet)
 
             if wallet.contribution_active == 0:
@@ -62,7 +70,7 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
 
             c = Contribution(
                 user_id=user_id,
-                username=username,
+                username=wallet.username,
                 amount_minor=amount,
                 status=ContributionStatus.ACTIVE,
                 idem_key=key,
@@ -75,12 +83,12 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
                 amount_minor=amount,
                 reference_id=c.id,
                 user_id=user_id,
-                username=username,
+                username=wallet.username,
             ))
 
             db.add(WalletTransaction(
                 user_id=user_id,
-                username=username,
+                username=wallet.username,
                 type=WalletTransactionType.CONTRIBUTION,
                 amount_minor=-amount,
                 reference_id=c.id
@@ -123,12 +131,14 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
     if wallet is None:
         raise HTTPException(404, "Wallet not found")
 
-    # revoke_role = False
+    usernames = resolve_usernames(db, [user_id], {user_id: username})
 
     with transaction(db):
         key = reject_duplicate_key(db, Withdrawal, user_id=user_id,
                                    idem_key=idempotency_key)
 
+        if not wallet.username:
+            wallet.username = usernames[user_id]
         require_active_wallet(wallet)
 
         pool = lock_pool(db)
@@ -137,7 +147,7 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
             raise HTTPException(409, "Withdrawal exceeds contribution balance")
 
         w = Withdrawal(user_id=user_id,
-                       username=username,
+                       username=wallet.username,
                        amount_minor=amount,
                        status=WithdrawalStatus.SETTLED,
                        idem_key=key,
@@ -154,18 +164,16 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
                 amount_minor=-amount,
                 reference_id=w.id,
                 user_id=user_id,
-                username=username,
+                username=wallet.username,
             ))
 
             db.add(WalletTransaction(
                 user_id=user_id,
-                username=username,
+                username=wallet.username,
                 type=WalletTransactionType.WITHDRAWAL,
                 amount_minor=amount,
                 reference_id=w.id
             ))
-            # if wallet.contribution_active == 0:
-            #     revoke_role = True
         else:
             wallet.total_withdrawal_queued += amount
             w.status = WithdrawalStatus.QUEUED
@@ -173,12 +181,6 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
             db.flush()
 
         result = WithdrawalOut.model_validate(w)
-
-    # if revoke_role:
-    #     try:
-    #         send_delete_contribution_role(user_id)
-    #     except Exception:
-    #         logger.exception("Failed to send delete contribution notification")
 
     tx_type = "WITHDRAWAL"
     if result.status == WithdrawalStatus.QUEUED:
@@ -206,12 +208,14 @@ def disburse(db: Session, user_id: int,
               amount: int, loan_id=None,
               idempotency_key=None) -> DisbursementOut:
 
+    usernames = resolve_usernames(db, [user_id])
+
     with transaction(db):
         key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
                                    idem_key=idempotency_key)
 
         pool = lock_pool(db)
-        wallet = ensure_wallets(db, [user_id])[user_id]
+        wallet = ensure_wallets(db, [user_id], usernames)[user_id]
         require_active_wallet(wallet)
 
         if pool.available_cash_minor < amount:
@@ -225,10 +229,13 @@ def disburse(db: Session, user_id: int,
             type=PoolTransactionType.DISBURSEMENT,
             amount_minor=-amount,
             reference_id=str(loan_id) if loan_id else None,
+            user_id=user_id,
+            username=wallet.username,
         ))
 
         db.add(WalletTransaction(
             user_id=user_id,
+            username=wallet.username,
             type=WalletTransactionType.DISBURSEMENT,
             amount_minor=amount,
             reference_id=str(loan_id) if loan_id else None,
@@ -262,12 +269,14 @@ def repayment(db: Session, user_id: int,
     if principal > amount:
         raise HTTPException(422, "Principal cannot exceed total repayment")
 
+    usernames = resolve_usernames(db, [user_id])
+
     with transaction(db):
         key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
                                    idem_key=idempotency_key)
 
         pool = lock_pool(db)
-        wallet = ensure_wallets(db, [user_id])[user_id]
+        wallet = ensure_wallets(db, [user_id], usernames)[user_id]
         require_active_wallet(wallet)
 
         if wallet.balance_minor < amount:
@@ -286,10 +295,13 @@ def repayment(db: Session, user_id: int,
             type=PoolTransactionType.REPAYMENT,
             amount_minor=amount,
             reference_id=str(loan_id) if loan_id else None,
+            user_id=user_id,
+            username=wallet.username,
         ))
 
         db.add(WalletTransaction(
             user_id=user_id,
+            username=wallet.username,
             type=WalletTransactionType.REPAYMENT,
             amount_minor=-amount,
             reference_id=str(loan_id) if loan_id else None,
@@ -315,7 +327,8 @@ def repayment(db: Session, user_id: int,
 
 
 def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor: int,
-             idempotency_key=None, source : str = None) -> list[dict]:
+             idempotency_key=None, source : str = None,
+             usernames: dict | None = None) -> list[dict]:
     """Transfer amount_minor from each user in from_user_id to to_user_id."""
     if not from_user_id:
         raise HTTPException(422, "from_user_id cannot be empty")
@@ -326,8 +339,14 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
     if to_user_id in from_user_id:
         raise HTTPException(409, "Cannot transfer to self")
 
+    resolved_usernames = resolve_usernames(
+        db, [to_user_id, *from_user_id], usernames or {}
+    )
+
     with transaction(db):
-        wallets = ensure_wallets(db, [to_user_id, *from_user_id])
+        wallets = ensure_wallets(
+            db, [to_user_id, *from_user_id], resolved_usernames
+        )
         to_wallet = wallets[to_user_id]
         require_active_wallet(to_wallet)
 
@@ -350,6 +369,7 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
 
             db.add(WalletTransaction(
                 user_id=user_id,
+                username=from_wallet.username,
                 type=WalletTransactionType.TRANSFER_OUT,
                 amount_minor=-amount_minor,
                 reference_id=None,
@@ -357,6 +377,7 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
             ))
             db.add(WalletTransaction(
                 user_id=to_user_id,
+                username=to_wallet.username,
                 type=WalletTransactionType.TRANSFER_IN,
                 amount_minor=amount_minor,
                 reference_id=None,
@@ -413,7 +434,6 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
         wd.status = WithdrawalStatus.REJECTED
         db.flush()
 
-    username = wd.username or f"user_{wd.user_id}"
     try:
         notify_users([{
             "targetedUserId": str(wd.user_id),

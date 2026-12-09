@@ -88,39 +88,12 @@ def _persist(payloads: List[Dict[str, Any]]) -> List[int]:
         ]
         db.add_all(rows)
         db.commit()
-
-        # ids: List[int] = []
-        # for r in rows:
-        #     db.refresh(r)
-        #     ids.append(r.id)
-        # return ids
     except Exception as exc:
         db.rollback()
         logger.error("Failed to persist notifications: %s", exc)
         raise
     finally:
         db.close()
-
-
-def notify_user(payload: Dict[str, Any]) -> bool:
-    """
-    Persist the notification, then try to flush the queue.
-    Returns True iff this specific notification was actually delivered
-    (i.e. it was sent and deleted from the DB in this call).
-    """
-    # try:
-    #     notif_id = _persist([payload])[0]
-    # except Exception:
-    #     return False
-
-    try:
-        _persist([payload])
-        _send()
-    except Exception as exc:
-        logger.warning("Flush after persist failed: %s", exc)
-        # return False
-
-    # return notif_id in sent_ids
 
 
 def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
@@ -137,18 +110,3 @@ def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
         _send()
     except Exception as exc:
         logger.warning("Flush after bulk persist failed: %s", exc)
-        
-
-
-
-# def flush_pending() -> int:
-#     """
-#     Public hook for a background task / cron / startup hook.
-#     Attempts to drain the notification table.
-#     Returns the number of notifications successfully sent.
-#     """
-#     try:
-#         return len(_send())
-#     except Exception as exc:
-#         logger.warning("flush_pending failed: %s", exc)
-#         return 0

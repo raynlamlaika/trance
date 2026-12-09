@@ -18,8 +18,7 @@ from app.models import (
 )
 
 from app.schemas.transactions import SettlementResult, SettlementStatus
-from app.services.money import lock_pool, ensure_wallets
-# from app.services.notifications.client import notify_users, send_delete_contribution_role
+from app.services.money import lock_pool, ensure_wallets, resolve_usernames
 from app.services.notifications.client import notify_users
 
 
@@ -55,7 +54,16 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                 status = SettlementStatus.DRAINED
                 break
 
-            wallets = ensure_wallets(db=db, user_ids={wd.user_id for wd in queueds})
+            user_ids = {wd.user_id for wd in queueds}
+            preferred = {
+                wd.user_id: wd.username
+                for wd in queueds
+                if wd.username
+            }
+            usernames = resolve_usernames(db, user_ids, preferred)
+            wallets = ensure_wallets(
+                db=db, user_ids=user_ids, usernames=usernames
+            )
 
             if not wallets:
                 status = SettlementStatus.NO_WALLETS
@@ -79,12 +87,11 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                 wd_q.status = WithdrawalStatus.SETTLED
                 settled_count += 1
 
-                username = wallets[wd_q.user_id].username or f"user_{wd_q.user_id}"
+                username = wallets[wd_q.user_id].username
                 pending_notifications.append({
                     "user_id": wd_q.user_id,
                     "username": username,
                     "amount": amount,
-                    # "revoke_role": wallets[wd_q.user_id].contribution_active == 0,
                 })
 
                 db.add(WalletTransaction(user_id=wd_q.user_id,
@@ -94,6 +101,7 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                                          reference_id=wd_q.id))
 
                 db.add(PoolTransaction(type=PoolTransactionType.WITHDRAWAL,
+                                       user_id=wd_q.user_id,
                                        username=username,
                                        amount_minor=-amount,
                                        reference_id=wd_q.id))
@@ -112,9 +120,6 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
 
     for event in pending_notifications:
         try:
-            # if event["revoke_role"]:
-            #     send_delete_contribution_role(event["user_id"])
-
             notify_users([{
                 "targetedUserId": str(event["user_id"]),
                 "type": "WITHDRAWAL_SETTLED",

@@ -51,7 +51,8 @@ def transfer_funds(body: WalletTransferRequest,
         to_user_id=body.to_user_id,
         amount_minor=body.amount,
         idempotency_key=body.idempotency_key,
-        source="client"
+        source="client",
+        usernames={int(user.user_id): user.username},
     )[0]
     sender = db.get(Wallet, int(user.user_id))
     return WalletTransferResponse(

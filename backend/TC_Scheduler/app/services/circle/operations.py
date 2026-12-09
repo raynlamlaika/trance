@@ -144,8 +144,6 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
     turn_number = circle.current_turn
     collector_id = members[turn_number]
     payers = [m for m in members if m != collector_id]
-    # amount_major = circle.amount_minor
-    # amount_minor = amount_major * 100
     now = datetime.utcnow()
 
     logger.info(

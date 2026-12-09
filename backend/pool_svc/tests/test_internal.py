@@ -1,14 +1,22 @@
 from fastapi.testclient import TestClient
 
+from app.models import (
+    Wallet,
+    WalletStatus,
+    WalletTransaction,
+    Withdrawal,
+    WithdrawalStatus,
+)
+
 
 def _fund_pool(client, auth_headers, amount, suffix):
     client.post(
-        "/api/v1/wallet/topup",
+        "/m2/api/v1/wallet/topup",
         json={"amount": amount, "idempotency_key": f"int-topup-{suffix}"},
         headers=auth_headers,
     )
     client.post(
-        "/api/v1/pool/contribute",
+        "/m2/api/v1/pool/contribute",
         json={"amount": amount, "idempotency_key": f"int-contrib-{suffix}"},
         headers=auth_headers,
     )
@@ -58,3 +66,68 @@ def test_repayment(client: TestClient, auth_headers):
     assert data["amount_minor"] == 1000
     assert data["principal_minor"] == 800
     assert data["interest_minor"] == 200
+
+
+def test_delete_user_marks_wallet_deleted_and_anonymizes(client: TestClient, db_session):
+    db_session.add(
+        Wallet(
+            user_id=1,
+            username="testuser",
+            balance_minor=5000,
+            total_withdrawal_queued=1000,
+        )
+    )
+    db_session.add(
+        WalletTransaction(
+            user_id=1,
+            username="testuser",
+            type="TOPUP",
+            amount_minor=5000,
+        )
+    )
+    db_session.add(
+        Withdrawal(
+            user_id=1,
+            username="testuser",
+            amount_minor=1000,
+            status=WithdrawalStatus.QUEUED,
+        )
+    )
+    db_session.commit()
+
+    response = client.post("/internal/v1/users/1/delete")
+
+    assert response.status_code == 204
+
+    db_session.expire_all()
+    wallet = db_session.get(Wallet, 1)
+    assert wallet is not None
+    assert wallet.username == "MicroLendUser_1"
+    assert wallet.status == WalletStatus.DELETED
+    assert wallet.total_withdrawal_queued == 0
+
+    transactions = (
+        db_session.query(WalletTransaction)
+        .filter(WalletTransaction.user_id == 1)
+        .all()
+    )
+    assert transactions
+    assert all(tx.username == "MicroLendUser_1" for tx in transactions)
+
+    withdrawals = (
+        db_session.query(Withdrawal)
+        .filter(Withdrawal.user_id == 1)
+        .all()
+    )
+    assert withdrawals
+    assert all(w.status == WithdrawalStatus.REJECTED for w in withdrawals)
+    assert all(w.username == "MicroLendUser_1" for w in withdrawals)
+
+
+def test_delete_user_is_idempotent(client: TestClient):
+    assert client.post("/internal/v1/users/1/delete").status_code == 204
+    assert client.post("/internal/v1/users/1/delete").status_code == 204
+
+
+def test_delete_unknown_user_returns_204(client: TestClient):
+    assert client.post("/internal/v1/users/999/delete").status_code == 204

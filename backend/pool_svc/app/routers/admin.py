@@ -24,11 +24,10 @@ def pool_history(
     limit: int = Query(1, ge=1, lt=200),
     order: str = Query("DESC"),
     type: str = Query("ALL"),
-    search: str = Query("", max_length=100),
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> list[PoolTransactionOut]:
-    return get_pool_transactions(db, skip=skip, limit=limit, order=order, type=type, search=search)
+    return get_pool_transactions(db, skip=skip, limit=limit, order=order, type=type)
 
 
 @router.get("/withdrawals/queued", response_model=list[WithdrawalOut])
@@ -70,9 +69,10 @@ def freeze_wallet(
     wallets = ensure_wallets(db, ids)
     if not wallets:
         raise HTTPException(404, "Wallet not found")
+    if wallets[user_id].status == WalletStatus.DELETED:
+        raise HTTPException(409, "Deleted wallets cannot be frozen")
     wallets[user_id].status = WalletStatus.FROZEN
     db.commit()
-    username = wallets[user_id].username or f"user_{user_id}"
     try:
         notify_users([{
             "targetedUserId": str(user_id),
@@ -96,9 +96,10 @@ def unfreeze_wallet(
     wallets = ensure_wallets(db, ids)
     if not wallets:
         raise HTTPException(404, "Wallet not found")
+    if wallets[user_id].status == WalletStatus.DELETED:
+        raise HTTPException(409, "Deleted wallets cannot be unfrozen")
     wallets[user_id].status = WalletStatus.ACTIVE
     db.commit()
-    username = wallets[user_id].username or f"user_{user_id}"
     try:
         notify_users([{
             "targetedUserId": str(user_id),
