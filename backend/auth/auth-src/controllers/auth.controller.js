@@ -4,6 +4,7 @@ import * as FriendService from '../services/friend.service.js';
 import { getUsersPresence, notifyUser } from '../services/notification.service.js';
 import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 
 dotenv.config();
 
@@ -212,7 +213,7 @@ export async function sendVerificationCode(req, res, next) {
     }
 }
 
-export function generateJWT(user, expiresIn) {
+export function generateJWT(user, expiresIn, jwtId) {
     const payload = {
         id: user.id,
         email: user.email,
@@ -221,7 +222,12 @@ export function generateJWT(user, expiresIn) {
         role: user.role
     };
 
-    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
+    const signOptions = { expiresIn };
+    if (jwtId) {
+        signOptions.jwtid = jwtId;
+    }
+
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, signOptions);
     return accessToken;
 }
 
@@ -235,7 +241,8 @@ export function generateAccessToken(user) {
 export function generateRefreshToken(user) {
     return generateJWT(
         { ...user, tokenType: 'refresh' },
-        `7d`
+        `7d`,
+        randomUUID()
     );
 }
 
