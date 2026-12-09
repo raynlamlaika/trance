@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { 
   LayoutDashboard, Wallet, PiggyBank, CreditCard, Bell, BarChart, 
@@ -17,7 +17,7 @@ const memberNavItems = [
   { name: "Pool", path: "/pool", icon: PiggyBank },
   { name: "Loans", path: "/loans", icon: CreditCard },
   { name: "Notifications", path: "/notifications", icon: Bell },
-  { name: "Trust Circles", path: "/circles", icon: Users},
+  { name: "Trust Circles", path: "/circles", icon: Users, matchChildren: true },
 ];
 
 const visitorNavItems = [{ name: "Overview", path: "/", icon: House }, ...memberNavItems];
@@ -117,7 +117,10 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
           {navItems.map((item) => {
             const isOverview = item.path === "/";
             const isRestricted = isVisitor && !isOverview;
-            const isActive = !isRestricted && location.pathname === item.path;
+            const matchesPath = item.matchChildren
+              ? Boolean(matchPath({ path: item.path, end: false }, location.pathname))
+              : location.pathname === item.path;
+            const isActive = !isRestricted && matchesPath;
             return (
               <Link
                 key={item.name}
