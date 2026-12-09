@@ -7,6 +7,7 @@ import {
   // inviteToTrustCircle,
   getTrustCircleMembers,
   getTrustCircleMemberDetails,
+  removeTrustCircleMember,
   closeTrustCircle,
   startTrustCircle,
   getTrustCircle,
@@ -65,6 +66,7 @@ trustCircleRoutes.post('/:id/leave', ...member,  leaveTrustCircle);             
 // --- Members ---
 trustCircleRoutes.get('/:id/members',             ...auth, getTrustCircleMembers);        // changed: member check
 trustCircleRoutes.get('/:id/members/:memberId',   ...member, getTrustCircleMemberDetails);  // changed: member check, memberId must belong to :id
+trustCircleRoutes.delete('/:id/members/:userId',  authenticateToken, removeTrustCircleMember);
 
 // --- Payments ---
 trustCircleRoutes.get('/:id/cycles/current',  ...member, getCurrentCycle);          // NEW

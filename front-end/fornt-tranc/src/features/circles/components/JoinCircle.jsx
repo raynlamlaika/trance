@@ -61,7 +61,7 @@ export default function JoinCircle({ token }) {
         throw new Error(data.error || data.message || "Could not join this circle");
       }
 
-      setStatus({ type: "success", message: "You joined the circle." });
+      setStatus({ type: "success", message: "Your request to join is pending approval from the circle creator." });
       setCode("");
     } catch (error) {
       setStatus({ type: "error", message: error.message });
