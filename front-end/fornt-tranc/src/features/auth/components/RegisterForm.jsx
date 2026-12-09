@@ -15,13 +15,16 @@ const registerSchema = z
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string().min(8, "Password confirmation is required"),
     role: z.enum(["user", "admin", "moderator", "super_admin"]).default("user"),
+    agreed: z.literal(true, {
+      errorMap: () => ({ message: "You must accept the policy and terms before registering" }),
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
   })
 
-export function AuthBlock({ onRegister }) {
+export function AuthBlock() {
   const handleGoogleLogin = () => {
     window.location.href = `${AUTH_API_BASE_URL}/auth/google`
   }
@@ -83,7 +86,7 @@ export function AuthBlock({ onRegister }) {
         </div>
 
         <div className="space-y-2">
-          <Button type="submit" className="w-full bg-white text-black hover:bg-slate-200" onClick={onRegister}>
+          <Button type="submit" className="w-full bg-white text-black hover:bg-slate-200">
             Register
           </Button>
           <Button type="button" variant="outline" className="w-full border-slate-800 text-white hover:bg-slate-900" onClick={() => window.location.href = "/login"}>
@@ -118,6 +121,7 @@ export default function RegisterPage() {
   const { setAuth, setUserRole } = useAuth();
   const [verificationCode, setVerificationCode] = useState("");
   const [showVerification, setShowVerification] = useState(false);
+  const [termsError, setTermsError] = useState(false);
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
@@ -125,6 +129,7 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
     role: "user",
+    agreed: false,
   });
 
   const handleChange = (event) => {
@@ -140,9 +145,11 @@ export default function RegisterPage() {
 
     const result = registerSchema.safeParse(formData);
     if (!result.success) {
+      setTermsError(!formData.agreed);
       toast.error(result.error.issues[0]?.message || "Please check your form");
       return;
     }
+    setTermsError(false);
 
     try {
       const res = await fetch(`${AUTH_API_BASE_URL}/auth/register`, {
@@ -306,8 +313,35 @@ export default function RegisterPage() {
             />
           </div>
         </div>
+        <div className="space-y-1.5">
+          <div className="flex items-start gap-2">
+            <input
+              id="agreed"
+              name="agreed"
+              type="checkbox"
+              checked={formData.agreed}
+              onChange={(event) => {
+                const agreed = event.target.checked;
+                setFormData((previous) => ({ ...previous, agreed }));
+                if (agreed) setTermsError(false);
+              }}
+              aria-required="true"
+              aria-invalid={termsError}
+              aria-describedby={termsError ? "terms-agreement-error" : undefined}
+              className="mt-0.5 size-4 accent-primary"
+            />
+            <Label htmlFor="agreed" className="font-normal leading-snug">
+              I agree to the policy and terms
+            </Label>
+          </div>
+          {termsError && (
+            <p id="terms-agreement-error" role="alert" className="text-xs text-red-400">
+              You must accept the policy and terms before registering.
+            </p>
+          )}
+        </div>
 
-        <AuthBlock onRegister={handleRegister} />
+        <AuthBlock />
       </form>
     </div>
   )
