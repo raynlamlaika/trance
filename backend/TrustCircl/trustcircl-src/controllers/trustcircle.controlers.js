@@ -111,6 +111,20 @@ export async function listMyTrustCircles(req, res, next) {
     }
 }
 
+export async function listPublicCreatedTrustCircles(req, res, next) {
+    const userId = Number(req.params.userId);
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+        return res.status(400).json({ message: 'Invalid user id' });
+    }
+
+    try {
+        const result = await trustCircleService.listPublicCreatedTrustCircles(userId);
+        return res.status(200).json(result);
+    } catch (err) {
+        return next(err);
+    }
+}
+
 export async function getCurrentCycle(req, res, next) {
     try {
         const result = await trustCircleService.getCurrentCycle(req.user, req.params.id);

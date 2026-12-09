@@ -13,6 +13,7 @@ import {
   getTrustCircle,
   updateTrustCircle,
   listMyTrustCircles,
+  listPublicCreatedTrustCircles,
   getCurrentCycle,
   createContribution,
   listContributions,
@@ -42,6 +43,7 @@ const creator = [authenticateToken, getCircleById, isCircleCreator];
 // --- Static routes first (must come before '/:id') ---
 trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
 trustCircleRoutes.get('/circles',                       authenticateToken, listMyTrustCircles);
+trustCircleRoutes.get('/users/:userId/created-circles', listPublicCreatedTrustCircles);
 trustCircleRoutes.post('/join',                         ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
 trustCircleRoutes.post('/request',                      ...auth, joinRequest);                      // NEW
 trustCircleRoutes.post('/:trustcircleId/reject',        ...auth, rejectRequest);                      // NEW

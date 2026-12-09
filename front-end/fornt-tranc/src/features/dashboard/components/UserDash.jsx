@@ -134,7 +134,7 @@ export default function UserDash() {
       <div className="grid lg:justify-items sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="flex flex-col h-full">
           <CardHeader>
-            <CardTitle className="text-xs text-gray-400 uppercase tracking-wider">
+            <CardTitle className="text-xs text-gray-400 uppercase tracking-wider pt-3">
               Pool Available Cash
             </CardTitle>
           </CardHeader>
@@ -144,7 +144,7 @@ export default function UserDash() {
                 <p className="text-3xl font-black text-white">
                   {availableCash.toFixed(2)} {currency}
                 </p>
-                <p className="text-xs text-gray-500">Available in pool</p>
+                <p className="text-xs text-gray-500 pt-3">Available in pool</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary">
                 <PiggyBank size={20} />
@@ -163,7 +163,7 @@ export default function UserDash() {
 
         <Card className="flex flex-col h-full ">
           <CardHeader>
-            <CardTitle className="text-xs text-gray-400 uppercase tracking-wider">
+            <CardTitle className="text-xs text-gray-400 uppercase tracking-wider pt-3">
               Wallet Balance
             </CardTitle>
           </CardHeader>
@@ -209,7 +209,7 @@ export default function UserDash() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="flex items-center justify-between">
-            <CardTitle className="text-sm font-semibold text-white">
+            <CardTitle className="text-sm font-semibold text-white pt-3">
               Pool Activity (7 Days)
             </CardTitle>
             <span className="text-xs text-gray-500">
@@ -228,7 +228,7 @@ export default function UserDash() {
 
         <Card>
           <CardHeader className="flex items-center justify-between">
-            <CardTitle className="text-sm font-semibold text-white">
+            <CardTitle className="text-sm font-semibold text-white pt-3">
               Wallet Activity (7 Days)
             </CardTitle>
             <span className="text-xs text-gray-500">topups • transfers</span>

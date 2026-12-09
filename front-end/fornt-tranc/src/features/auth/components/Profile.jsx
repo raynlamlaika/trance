@@ -2,6 +2,8 @@ import {
   Card,
   CardContent,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 
 import {
@@ -17,9 +19,142 @@ import {
 } from "@/components/ui/dialog";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ProfileInformationForm } from "./ProfileHelper";
+import { AUTH_API_BASE_URL } from "@/lib/api";
+
+const EMPTY_PASSWORDS = {
+  oldPassword: "",
+  newPassword: "",
+  confirmNewPassword: "",
+};
+
+function ChangePasswordForm() {
+  const { auth, setAccessToken } = useAuth();
+  const [passwords, setPasswords] = useState(EMPTY_PASSWORDS);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleChange = (event) => {
+    setPasswords((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
+    }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (passwords.newPassword !== passwords.confirmNewPassword) {
+      toast.error("New passwords do not match.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const request = (token) => fetch(
+        `${AUTH_API_BASE_URL}/auth/users/me/change-password`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          credentials: "include",
+          body: JSON.stringify(passwords),
+        }
+      );
+
+      let token = auth?.accessToken;
+      let response = token ? await request(token) : null;
+
+      if (!response || response.status === 401) {
+        const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (!refreshResponse.ok) {
+          throw new Error("Your session has expired. Please log in again.");
+        }
+
+        const refreshData = await refreshResponse.json();
+        token = refreshData.accessToken;
+        if (!token) {
+          throw new Error("Could not refresh your session. Please log in again.");
+        }
+        setAccessToken(token);
+        response = await request(token);
+      }
+
+      const responseBody = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(responseBody?.message || "Failed to change password.");
+      }
+
+      setPasswords(EMPTY_PASSWORDS);
+      toast.success("Password changed successfully.");
+    } catch (error) {
+      toast.error(error.message || "Failed to change password.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Card className="mt-4 w-full p-6">
+      <CardContent className="space-y-4">
+        <div>
+          <h3 className="text-lg font-medium">Change password</h3>
+          <p className="text-sm text-muted-foreground">
+            Enter your current password and choose a new one.
+          </p>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <label htmlFor="current-password">Current password</label>
+            <Input
+              id="current-password"
+              name="oldPassword"
+              type="password"
+              autoComplete="current-password"
+              value={passwords.oldPassword}
+              onChange={handleChange}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="new-password">New password</label>
+            <Input
+              id="new-password"
+              name="newPassword"
+              type="password"
+              autoComplete="new-password"
+              value={passwords.newPassword}
+              onChange={handleChange}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="confirm-new-password">Confirm new password</label>
+            <Input
+              id="confirm-new-password"
+              name="confirmNewPassword"
+              type="password"
+              autoComplete="new-password"
+              value={passwords.confirmNewPassword}
+              onChange={handleChange}
+              required
+            />
+          </div>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Updating..." : "Update password"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Profile() {
   const { auth } = useAuth();
@@ -117,6 +252,7 @@ export default function Profile() {
           </dl>
         </CardContent>
       </Card>
+      <ChangePasswordForm />
     </>
   );
 }
