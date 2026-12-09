@@ -31,7 +31,7 @@ export default function Notification() {
   };
 
   return (
-    <div className="relative inline-block" ref={dropdownRef}>
+    <div className="relative inline-block shrink-0" ref={dropdownRef}>
       <button 
         aria-label="Notifications"
         aria-expanded={isOpen}
@@ -50,7 +50,7 @@ export default function Notification() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-surface border border-border rounded-lg shadow-xl z-50 overflow-hidden text-left">
+        <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-lg shadow-xl z-50 overflow-hidden text-left">
           <div className="flex justify-between items-center px-4 py-3 border-b border-border bg-background/50">
             <span className="font-semibold text-white">Notifications</span>
             <div className="flex items-center gap-2">
