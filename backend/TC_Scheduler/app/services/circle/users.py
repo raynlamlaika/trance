@@ -14,7 +14,11 @@ from app.services.circle.payloads import _NOTIFY_USERNAME
 
 logger = logging.getLogger(__name__)
 
-DELETED_USERNAME = "<deleted account>"
+DELETED_USERNAME_PREFIX = "MicroLendUser_"
+
+
+def deleted_username(user_id: int) -> str:
+    return f"{DELETED_USERNAME_PREFIX}{user_id}"
 
 
 def _index_circle_members(db: Session, circle_id: int, member_ids: list[int],
@@ -57,7 +61,7 @@ def mark_user_deleted(db: Session, user_id: int) -> User | None:
         return user
 
     user.status = UserStatus.DELETED
-    user.user_name = DELETED_USERNAME
+    user.user_name = deleted_username(user_id)
 
     circle_ids = [
         row.circle_id
@@ -72,7 +76,7 @@ def mark_user_deleted(db: Session, user_id: int) -> User | None:
             names = list(circle.member_usernames or [])
             while len(names) < len(ids):
                 names.append(_NOTIFY_USERNAME(ids[len(names)]))
-            names[index] = DELETED_USERNAME
+            names[index] = deleted_username(user_id)
             circle.member_usernames = names
 
     db.commit()

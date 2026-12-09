@@ -1,4 +1,4 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from app.services.pool.operations import (
     transfer as svc_transfer,
 )
 from app.services.wallet import get_member_balance as svc_get_member_balance
+from app.services.wallet.user_deletion import anonymize_user
 from app.services.queue.settlement import  schedule_settlement
 from app.models import Pool
 
@@ -72,3 +73,10 @@ def get_member_balance(user_id: int, db: Session = Depends(get_db)):
 
     print({"total_contributions": member.contribution_active / 100, "member_since" :  member.member_since })
     return {"total_contributions": member.contribution_active / 100, "member_since" : member.member_since }
+
+
+@router.post("/users/{user_id}/delete", status_code=204)
+def delete_user(user_id: int, db: Session = Depends(get_db)) -> Response:
+    """Anonymise a deleted user and mark their wallet deleted. Idempotent."""
+    anonymize_user(db, user_id)
+    return Response(status_code=204)

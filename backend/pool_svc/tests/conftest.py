@@ -51,6 +51,36 @@ def _fresh_db():
     yield
 
 
+class _AuthResponse:
+    def __init__(self, status_code, payload=None):
+        self.status_code = status_code
+        self._payload = payload or {}
+        self.text = str(self._payload)
+
+    def json(self):
+        return self._payload
+
+
+@pytest.fixture(autouse=True)
+def _mock_user_identity(monkeypatch):
+    from app.services import auth_client
+
+    usernames = {1: "testuser", 2: "otheruser"}
+
+    def _get(path):
+        user_id = int(path.split("/")[-2])
+        return _AuthResponse(
+            200,
+            {
+                "user_id": user_id,
+                "username": usernames.get(user_id, f"user{user_id}"),
+                "status": "active",
+            },
+        )
+
+    monkeypatch.setattr(auth_client._client, "get", _get)
+
+
 @pytest.fixture(autouse=True)
 def _mock_contribution_role(monkeypatch):
     from app.services.pool import operations
@@ -74,7 +104,7 @@ def _make_token(role: str, user_id: int = 1, username: str = "testuser") -> str:
         "username": username,
         "tokenType": "access",
         "iat": now,
-        "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        "exp": now + timedelta(minutes=60),
     }
     return str(jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGO))
 
@@ -89,6 +119,12 @@ def auth_headers():
 def user2_headers():
     """Mock JWT token for a second normal user."""
     return {"Authorization": f"Bearer {_make_token('user', user_id=2, username='otheruser')}"}
+
+
+@pytest.fixture
+def contributor_headers():
+    """Mock JWT token for a contributor user."""
+    return {"Authorization": f"Bearer {_make_token('contributor')}"}
 
 
 @pytest.fixture

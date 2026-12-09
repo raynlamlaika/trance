@@ -1,5 +1,8 @@
 import httpx
+import pytest
+from sqlalchemy.orm import Session
 
+from app.models import Notification
 from app.services.notifications import client as notify_client
 
 
@@ -18,23 +21,69 @@ def _response(status_code: int) -> httpx.Response:
     )
 
 
-def test_send_returns_true_on_success():
-    assert notify_client._send(
-        {"user_id": "1"}, client=_FakeClient(_response(200)), endpoint="/x"
-    ) is True
+@pytest.fixture
+def use_test_session(monkeypatch, db_session):
+    monkeypatch.setattr(
+        notify_client,
+        "session",
+        lambda: Session(bind=db_session.get_bind()),
+    )
 
 
-def test_send_returns_false_on_http_error():
-    assert notify_client._send(
-        {"user_id": "1"}, client=_FakeClient(_response(500)), endpoint="/x"
-    ) is False
+def test_send_deletes_successful_notifications(
+    db_session, use_test_session, monkeypatch
+):
+    notification = Notification(user_id="1", payload={"user_id": "1"})
+    db_session.add(notification)
+    db_session.commit()
+    notification_id = notification.id
+
+    monkeypatch.setattr(
+        notify_client.notify_client,
+        "post",
+        lambda endpoint, json: _response(200),
+    )
+
+    assert notify_client._send() == [notification_id]
+
+    db_session.expire_all()
+    assert db_session.get(Notification, notification_id) is None
 
 
-def test_send_returns_false_when_unreachable():
-    class _Unreachable:
-        def post(self, endpoint: str, json=None):
-            raise httpx.ConnectError("no route", request=httpx.Request("POST", "http://x"))
+def test_send_keeps_notification_on_http_error(
+    db_session, use_test_session, monkeypatch
+):
+    notification = Notification(user_id="1", payload={"user_id": "1"})
+    db_session.add(notification)
+    db_session.commit()
 
-    assert notify_client._send(
-        {"user_id": "1"}, client=_Unreachable(), endpoint="/x"
-    ) is False
+    monkeypatch.setattr(
+        notify_client.notify_client,
+        "post",
+        lambda endpoint, json: _response(500),
+    )
+
+    assert notify_client._send() == []
+
+    db_session.expire_all()
+    assert db_session.get(Notification, notification.id) is not None
+
+
+def test_send_keeps_notification_when_unreachable(
+    db_session, use_test_session, monkeypatch
+):
+    notification = Notification(user_id="1", payload={"user_id": "1"})
+    db_session.add(notification)
+    db_session.commit()
+
+    def _unreachable(endpoint, json):
+        raise httpx.ConnectError(
+            "no route", request=httpx.Request("POST", "http://x")
+        )
+
+    monkeypatch.setattr(notify_client.notify_client, "post", _unreachable)
+
+    assert notify_client._send() == []
+
+    db_session.expire_all()
+    assert db_session.get(Notification, notification.id) is not None
