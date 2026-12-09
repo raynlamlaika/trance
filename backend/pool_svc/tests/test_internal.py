@@ -32,6 +32,7 @@ def test_disburse_loan(client: TestClient, auth_headers):
             "loan_id": "00000000-0000-0000-0000-00000000a001",
             "idempotency_key": "disburse-001",
         },
+        headers=auth_headers,
     )
     assert response.status_code == 200
     data = response.json()
@@ -49,6 +50,7 @@ def test_repayment(client: TestClient, auth_headers):
             "loan_id": "00000000-0000-0000-0000-00000000a002",
             "idempotency_key": "repay-disburse-001",
         },
+        headers=auth_headers,
     )
     # Then repay
     response = client.post(
@@ -60,12 +62,25 @@ def test_repayment(client: TestClient, auth_headers):
             "loan_id": "00000000-0000-0000-0000-00000000a002",
             "idempotency_key": "repay-002",
         },
+        headers=auth_headers,
     )
     assert response.status_code == 200
     data = response.json()
     assert data["amount_minor"] == 1000
     assert data["principal_minor"] == 800
     assert data["interest_minor"] == 200
+
+
+def test_disburse_rejects_user_id_that_does_not_match_token(
+    client: TestClient, auth_headers
+):
+    response = client.post(
+        "/internal/v1/disburse",
+        json={"user_id": 2, "amount_minor": 1000},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 403
 
 
 def test_delete_user_marks_wallet_deleted_and_anonymizes(client: TestClient, db_session):

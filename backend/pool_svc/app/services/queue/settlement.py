@@ -18,7 +18,7 @@ from app.models import (
 )
 
 from app.schemas.transactions import SettlementResult, SettlementStatus
-from app.services.money import lock_pool, ensure_wallets, resolve_usernames
+from app.services.money import lock_pool, ensure_wallets
 from app.services.notifications.client import notify_users
 
 
@@ -55,14 +55,8 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                 break
 
             user_ids = {wd.user_id for wd in queueds}
-            preferred = {
-                wd.user_id: wd.username
-                for wd in queueds
-                if wd.username
-            }
-            usernames = resolve_usernames(db, user_ids, preferred)
             wallets = ensure_wallets(
-                db=db, user_ids=user_ids, usernames=usernames
+                db=db, user_ids=user_ids
             )
 
             if not wallets:
@@ -75,6 +69,8 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                 wallet = wallets.get(wd_q.user_id)
                 if wallet is None or wallet.status != WalletStatus.ACTIVE:
                     continue
+                if not wallet.username and wd_q.username:
+                    wallet.username = wd_q.username
 
                 if pool.available_cash_minor < amount:
                     insufficient_cash = True

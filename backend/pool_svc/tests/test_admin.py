@@ -22,6 +22,7 @@ def _create_queued_withdrawal(client, contributor_headers, suffix=""):
             "loan_id": "00000000-0000-0000-0000-0000000000ad",
             "idempotency_key": f"adm-disburse-{suffix}",
         },
+        headers=contributor_headers,
     )
     client.post(
         "/m2/api/v1/pool/withdrawal",

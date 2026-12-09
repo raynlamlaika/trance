@@ -14,7 +14,6 @@ from app.services.money import (
     ensure_wallets,
     reject_duplicate_key,
     require_active_wallet,
-    resolve_usernames,
 )
 from app.services.notifications.client import notify_users, send_add_contribution_role
 
@@ -44,7 +43,7 @@ def get_pool_summary(db: Session) -> PoolSummary:
 def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, username: str = "") -> ContributionOut:
 
     new_contribution = False
-    usernames = resolve_usernames(db, [user_id], {user_id: username})
+    usernames = {user_id: username}
     try:
         with transaction(db):
             key = reject_duplicate_key(db, Contribution, user_id=user_id,
@@ -131,14 +130,12 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
     if wallet is None:
         raise HTTPException(404, "Wallet not found")
 
-    usernames = resolve_usernames(db, [user_id], {user_id: username})
-
     with transaction(db):
         key = reject_duplicate_key(db, Withdrawal, user_id=user_id,
                                    idem_key=idempotency_key)
 
-        if not wallet.username:
-            wallet.username = usernames[user_id]
+        if username:
+            wallet.username = username
         require_active_wallet(wallet)
 
         pool = lock_pool(db)
@@ -204,11 +201,11 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
     return result
 
 
-def disburse(db: Session, user_id: int,
+def disburse(db: Session, user_id: int, username: str,
               amount: int, loan_id=None,
               idempotency_key=None) -> DisbursementOut:
 
-    usernames = resolve_usernames(db, [user_id])
+    usernames = {user_id: username}
 
     with transaction(db):
         key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
@@ -258,7 +255,7 @@ def disburse(db: Session, user_id: int,
         )
 
 
-def repayment(db: Session, user_id: int,
+def repayment(db: Session, user_id: int, username: str,
                amount: int, principal=None,
                loan_id=None,
                idempotency_key=None) -> RepaymentOut:
@@ -269,7 +266,7 @@ def repayment(db: Session, user_id: int,
     if principal > amount:
         raise HTTPException(422, "Principal cannot exceed total repayment")
 
-    usernames = resolve_usernames(db, [user_id])
+    usernames = {user_id: username}
 
     with transaction(db):
         key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
@@ -339,13 +336,15 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
     if to_user_id in from_user_id:
         raise HTTPException(409, "Cannot transfer to self")
 
-    resolved_usernames = resolve_usernames(
-        db, [to_user_id, *from_user_id], usernames or {}
-    )
+    wallet_usernames = {
+        int(user_id): username
+        for user_id, username in (usernames or {}).items()
+        if username
+    }
 
     with transaction(db):
         wallets = ensure_wallets(
-            db, [to_user_id, *from_user_id], resolved_usernames
+            db, [to_user_id, *from_user_id], wallet_usernames
         )
         to_wallet = wallets[to_user_id]
         require_active_wallet(to_wallet)

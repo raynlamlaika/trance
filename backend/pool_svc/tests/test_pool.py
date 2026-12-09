@@ -57,6 +57,7 @@ def test_withdraw_queued(client: TestClient, contributor_headers):
             "loan_id": "00000000-0000-0000-0000-000000000001",
             "idempotency_key": "wd-disburse-001",
         },
+        headers=contributor_headers,
     )
     # Withdraw more than available pool cash → QUEUED
     response = client.post(

@@ -51,36 +51,6 @@ def _fresh_db():
     yield
 
 
-class _AuthResponse:
-    def __init__(self, status_code, payload=None):
-        self.status_code = status_code
-        self._payload = payload or {}
-        self.text = str(self._payload)
-
-    def json(self):
-        return self._payload
-
-
-@pytest.fixture(autouse=True)
-def _mock_user_identity(monkeypatch):
-    from app.services import auth_client
-
-    usernames = {1: "testuser", 2: "otheruser"}
-
-    def _get(path):
-        user_id = int(path.split("/")[-2])
-        return _AuthResponse(
-            200,
-            {
-                "user_id": user_id,
-                "username": usernames.get(user_id, f"user{user_id}"),
-                "status": "active",
-            },
-        )
-
-    monkeypatch.setattr(auth_client._client, "get", _get)
-
-
 @pytest.fixture(autouse=True)
 def _mock_contribution_role(monkeypatch):
     from app.services.pool import operations

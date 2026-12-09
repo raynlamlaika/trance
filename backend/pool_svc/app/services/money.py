@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.models import Wallet, Pool, WalletStatus
-from app.services import auth_client
 from fastapi import HTTPException
 import logging
 
@@ -17,34 +16,6 @@ def lock_pool(db: Session) -> Pool:
         raise HTTPException(503, "Pool is not initialized")
 
     return pool
-
-def resolve_usernames(db: Session, user_ids, preferred: dict | None = None) -> dict:
-    preferred = preferred or {}
-    sorted_ids = sorted({int(user_id) for user_id in user_ids})
-    if not sorted_ids:
-        return {}
-
-    rows = db.execute(
-        select(Wallet).where(Wallet.user_id.in_(sorted_ids))
-    ).scalars().all()
-    existing = {wallet.user_id: wallet for wallet in rows}
-
-    usernames = {}
-    for user_id in sorted_ids:
-        wallet = existing.get(user_id)
-       
-        if wallet is not None and preferred.get(user_id):
-            usernames[user_id] = preferred[user_id]
-            continue
-
-        if wallet is not None and wallet.username:
-            usernames[user_id] = wallet.username
-            continue
-
-        usernames[user_id] = auth_client.fetch_user_identity(user_id)["username"]
-
-    return usernames
-
 
 def ensure_wallets(db: Session, user_ids, usernames: dict | None = None) -> dict:
     usernames = usernames or {}
@@ -70,8 +41,9 @@ def ensure_wallets(db: Session, user_ids, usernames: dict | None = None) -> dict
     wallets = {wallet.user_id: wallet for wallet in rows}
 
     for wallet in wallets.values():
-        if not wallet.username and usernames.get(wallet.user_id):
-            wallet.username = usernames[wallet.user_id]
+        username = usernames.get(wallet.user_id)
+        if username and wallet.username != username:
+            wallet.username = username
 
     return wallets
 

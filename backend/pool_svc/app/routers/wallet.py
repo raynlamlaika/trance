@@ -41,26 +41,26 @@ def get_transactions(skip: int = Query(0, ge=0, lt=100),
                     order: str = "DESC") -> list[WalletTransactionOut]:
     return svc_get_transactions(db, user.user_id, skip, limit, type=type, order=order)
 
-@router.post("/transfer", response_model=WalletTransferResponse, status_code=status.HTTP_201_CREATED)
-def transfer_funds(body: WalletTransferRequest,
-                   db: Session = Depends(get_db),
-                   user: User = Depends(get_current_contributor_user)) -> WalletTransferResponse:
-    result = svc_transfer(
-        db=db,
-        from_user_id=[int(user.user_id)],
-        to_user_id=body.to_user_id,
-        amount_minor=body.amount,
-        idempotency_key=body.idempotency_key,
-        source="client",
-        usernames={int(user.user_id): user.username},
-    )[0]
-    sender = db.get(Wallet, int(user.user_id))
-    return WalletTransferResponse(
-        from_user_id=result["from_user_id"],
-        to_user_id=result["to_user_id"],
-        amount_minor=result["amount_minor"],
-        balance_minor=sender.balance_minor,
-    )
+# @router.post("/transfer", response_model=WalletTransferResponse, status_code=status.HTTP_201_CREATED)
+# def transfer_funds(body: WalletTransferRequest,
+#                    db: Session = Depends(get_db),
+#                    user: User = Depends(get_current_contributor_user)) -> WalletTransferResponse:
+#     result = svc_transfer(
+#         db=db,
+#         from_user_id=[int(user.user_id)],
+#         to_user_id=body.to_user_id,
+#         amount_minor=body.amount,
+#         idempotency_key=body.idempotency_key,
+#         source="client",
+#         usernames={int(user.user_id): user.username},
+#     )[0]
+#     sender = db.get(Wallet, int(user.user_id))
+#     return WalletTransferResponse(
+#         from_user_id=result["from_user_id"],
+#         to_user_id=result["to_user_id"],
+#         amount_minor=result["amount_minor"],
+#         balance_minor=sender.balance_minor,
+#     )
 
 @router.get("/count_wallet_tx")
 def count_wallettransactions(user: User = Depends(get_current_normal_or_contributor_user),

@@ -10,7 +10,6 @@ from app.services.money import (
     reject_duplicate_key,
     require_active_wallet,
     ensure_wallets,
-    resolve_usernames,
 )
 from app.services.notifications.client import notify_users
 import logging
@@ -31,18 +30,15 @@ def getWallet(db: Session, user: User) -> WalletBalance:
         db.add(wallet)
         db.commit()
         logger.info("Created wallet for user=%s", user.user_id)
-    elif not wallet.username:
-        usernames = resolve_usernames(
-            db, [user.user_id], {user.user_id: user.username}
-        )
-        wallet.username = usernames[user.user_id]
+    elif user.username and wallet.username != user.username:
+        wallet.username = user.username
         db.commit()
 
     return WalletBalance.model_validate(wallet)
 
 
 def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpResponse:
-    usernames = resolve_usernames(db, [user.user_id], {user.user_id: user.username})
+    usernames = {user.user_id: user.username}
 
     with transaction(db):
         key = reject_duplicate_key(db, WalletTransaction, user_id=user.user_id,
