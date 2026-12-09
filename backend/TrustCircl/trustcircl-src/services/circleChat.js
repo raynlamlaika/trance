@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { WebSocket, WebSocketServer } from 'ws';
 import prisma from '../lib/prisma.js';
-import { lockCircle } from '../lib/lockCircle.js';
+import { circleRow, lockCircle } from '../lib/lockCircle.js';
 import { notifyUser } from './notifications.js';
 
 const subscriptions = new Set();
@@ -78,7 +78,9 @@ export async function createMessage(req, res) {
 
   const circleId = Number(req.params.id);
   const message = await prisma.$transaction(async (tx) => {
-    await lockCircle(tx, circleId);
+    const circle = await circleRow(tx, circleId).forUpdate();
+    if (!circle) return null;
+
     const member = await tx.circleMember.findUnique({
       where: { circleId_userId: { circleId, userId: req.user.id } },
       select: { circle: { select: { deletedAt: true } } },
