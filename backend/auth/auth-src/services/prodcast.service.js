@@ -37,8 +37,7 @@ async function callServiceDelete(service, userId) {
         const response = await fetch(serviceUrl(service, userId), {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'X-Internal-Token': process.env.INTERNAL_SERVICE_TOKEN || '',
+                'Content-Type': 'application/json'
             },
             signal: controller.signal,
         });

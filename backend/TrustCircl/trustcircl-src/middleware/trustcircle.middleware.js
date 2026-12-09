@@ -94,12 +94,7 @@ export async function isCircleMember(req, res, next) {
     }
 }
 
-// export async function isCircleCreator(req, res, next) {
-//     if (req.circle.creatorId !== req.user.id) {
-//         return res.status(403).json({ error: 'Only the creator can do this' });
-//     }
-//     next();
-// }
+
 
 
 export async function getCircleById(req, res, next) {

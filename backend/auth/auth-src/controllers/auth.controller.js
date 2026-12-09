@@ -255,7 +255,7 @@ export async function googleCallback(req, res, next) {
             maxAge: 15 * 60 * 1000,
             path: '/'
         });
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:8080';
         res.redirect(new URL('/dashboard', frontendUrl).toString());
     } catch (err) {
         next(err);
@@ -371,19 +371,3 @@ export async function getFriendStatus(req, res) {
         return res.status(400).json({ message: err.message });
     }
 }
-// export async function rejectFriendRequest(req, res) {
-//     try {
-//         const result = await authService.rejectFriendRequest(req.user.id, req.body.requestId);
-//         return res.status(200).json(result);
-//     } catch (err) {
-//         return res.status(400).json({ message: err.message });
-//     }
-// }
-// export async function removeFriend(req, res) {
-//     try {
-//         const result = await authService.removeFriend(req.user.id, req.body.friendId);
-//         return res.status(200).json(result);
-//     } catch (err) {
-//         return res.status(400).json({ message: err.message });
-//     }
-// }
