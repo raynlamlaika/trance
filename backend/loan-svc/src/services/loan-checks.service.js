@@ -2,6 +2,7 @@ import { LoanStatus } from "@prisma/client";
 import { config } from "../config.js";
 import { fmt } from "../lib/money.js";
 import { prisma } from "../lib/prisma.js";
+import { getActiveAdminIds } from "./auth.client.js";
 import { notify } from "./notify.client.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -54,6 +55,14 @@ export async function runLoanChecks(now = new Date()) {
         },
     });
 
+    const adminIds = overdueLoans.length > 0
+        ? await getActiveAdminIds()
+        : [];
+
+    if (overdueLoans.length > 0 && adminIds.length === 0) {
+        throw new Error("Auth returned no active admins");
+    }
+
     for (const loan of overdueLoans) {
         const changed = await prisma.loan.updateMany({
             where: {
@@ -77,6 +86,17 @@ export async function runLoanChecks(now = new Date()) {
             `Your loan is defaulted because an installment has been overdue for ${config.DEFAULT_AFTER_DAYS} days. Outstanding: ${fmt(loan.amountMinor - loan.totalPaidMinor)}.`,
             `/loans/${loan.id}`,
         );
+
+        for (const adminId of adminIds) {
+            await notify(
+                adminId,
+                "LOAN_DEFAULTED_ADMIN",
+                "Loan default needs review",
+                `Loan ${loan.id} defaulted. Borrower: ${loan.username || `user ${loan.userId}`}. Outstanding: ${fmt(loan.amountMinor - loan.totalPaidMinor)}.`,
+                "/admin/users",
+            );
+        }
+        
     }
 
     return { overdue, defaulted };
