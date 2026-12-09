@@ -20,6 +20,7 @@ const PROFILE_USER_SELECT = {
   created_at: true,
 };
 
+
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
   port: 587,
@@ -160,6 +161,37 @@ export async function changeUserRole(userId, newRole) {
 
     if (typeof frozen !== 'boolean') {
       throw Object.assign(new Error('frozen must be a boolean'), { status: 400 });
+    }
+
+    const poolServiceUrl = process.env.POOL_SVC_URL?.replace(/\/+$/, "");
+    if (!poolServiceUrl) {
+      throw Object.assign(new Error("POOL_SVC_URL is not configured"), { status: 503 });
+    }
+
+    const action = frozen ? "freeze" : "unfreeze";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    let response;
+
+    try {
+      response = await fetch(
+        `${poolServiceUrl}/internal/v1/wallets/${userId}/${action}`,
+        {
+          method: "POST",
+          signal: controller.signal,
+        }
+      );
+    } catch {
+      throw Object.assign(new Error("Pool service is unavailable"), { status: 503 });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      throw Object.assign(
+        new Error(`Pool service failed to ${action} wallet (HTTP ${response.status})`),
+        { status: response.status >= 500 ? 502 : response.status }
+      );
     }
 
     return prisma.$transaction(async (tx) => {
