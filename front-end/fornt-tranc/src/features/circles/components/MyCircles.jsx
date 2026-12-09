@@ -36,7 +36,9 @@ export default function MyCircles({ directory = false }) {
   }, [accessToken, load]);
 
   useEffect(() => {
-    if (accessToken && lastEvent?.type === "CIRCLE_DELETED") load();
+    if (accessToken && (lastEvent?.type === "CIRCLE_DELETED" || lastEvent?.type === "CIRCLE_MEMBER_REMOVED")) {
+      load();
+    }
   }, [accessToken, lastEvent, load]);
 
   const markChatStarted = useCallback((circleId) => {
