@@ -24,10 +24,11 @@ def pool_history(
     limit: int = Query(1, ge=1, lt=200),
     order: str = Query("DESC"),
     type: str = Query("ALL"),
+    search: str = Query("", max_length=100),
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> list[PoolTransactionOut]:
-    return get_pool_transactions(db, skip=skip, limit=limit, order=order, type=type)
+    return get_pool_transactions(db, skip=skip, limit=limit, order=order, type=type, search=search)
 
 
 @router.get("/withdrawals/queued", response_model=list[WithdrawalOut])

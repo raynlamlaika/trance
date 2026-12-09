@@ -75,32 +75,6 @@ passport.use(new GoogleStrategy(
         callbackURL: process.env.GOOGLE_CALLBACK_URL 
     },
     async (accessToken, refreshToken, profile, done) => {
-        // try {
-        //     const email = profile.emails?.[0]?.value ?? null;
-        //     const username = `google_${profile.id}`;
-        //     // const avatar = profile.photos?.[0]?.value ?? null;
-        //     const existingUser = email
-        //         ? await prisma.users.findUnique({ where: { email } })
-        //         : null;
-
-        //     const user = existingUser
-        //         ? await prisma.users.update({
-        //             where: { id: existingUser.id },
-        //             data: { email_verified: true }
-        //         })
-        //         : await prisma.users.create({
-        //             data: {
-        //                 email,
-        //                 username,
-        //                 password_hash: await bcrypt.hash(crypto.randomUUID(), 10),
-        //                 email_verified: true
-        //             }
-        //         });
-
-        //     return done(null, user);
-        // } catch (err) {
-        //     return done(err);
-        // }
         try {
             const email = profile.emails?.[0]?.value ?? null;
 

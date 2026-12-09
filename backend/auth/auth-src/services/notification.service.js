@@ -3,7 +3,7 @@ const NOTIFY_ENDPOINT = '/api/internal/notify';
 const REQUEST_TIMEOUT_MS = 5000;
 
 function notificationServiceUrl(endpoint) {
-  const baseUrl = process.env.NOTIFY_BASE_URL || 'http://notif-api:3001';
+  const baseUrl = process.env.NOTIFY_BASE_URL || 'http://notif-svc:3001';
   return `${baseUrl.replace(/\/+$/, '')}${endpoint}`;
 }
 
@@ -26,14 +26,16 @@ export async function getUsersPresence(userIds) {
 
   const key = process.env.NOTIFICATION_PRESENCE_KEY;
   if (!key) {
-    console.warn('NOTIFICATION_PRESENCE_KEY is not configured in Auth');
+    console.warn('NOTIFICATION_PRESENCE_KEY is not configured in Auth; returning offline status for all users');
     return presence;
   }
+
+  const endpointUrl = notificationServiceUrl(PRESENCE_ENDPOINT);
 
   for (let offset = 0; offset < userIds.length; offset += 200) {
     const batch = userIds.slice(offset, offset + 200);
     try {
-      const response = await fetch(notificationServiceUrl(PRESENCE_ENDPOINT), {
+      const response = await fetch(endpointUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -52,7 +54,7 @@ export async function getUsersPresence(userIds) {
         if (presence.has(user.userId)) presence.set(user.userId, user.online === true);
       }
     } catch (error) {
-      console.warn('Could not fetch friend presence:', error.message);
+      console.warn(`Could not fetch friend presence from ${endpointUrl}:`, error.message);
     }
   }
 

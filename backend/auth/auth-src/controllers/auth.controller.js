@@ -4,6 +4,7 @@ import * as FriendService from '../services/friend.service.js';
 import { getUsersPresence, notifyUser } from '../services/notification.service.js';
 import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 
 dotenv.config();
 
@@ -212,7 +213,7 @@ export async function sendVerificationCode(req, res, next) {
     }
 }
 
-export function generateJWT(user, expiresIn) {
+export function generateJWT(user, expiresIn, jwtId) {
     const payload = {
         id: user.id,
         email: user.email,
@@ -221,7 +222,12 @@ export function generateJWT(user, expiresIn) {
         role: user.role
     };
 
-    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
+    const signOptions = { expiresIn };
+    if (jwtId) {
+        signOptions.jwtid = jwtId;
+    }
+
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, signOptions);
     return accessToken;
 }
 
@@ -235,7 +241,8 @@ export function generateAccessToken(user) {
 export function generateRefreshToken(user) {
     return generateJWT(
         { ...user, tokenType: 'refresh' },
-        `7d`
+        `7d`,
+        randomUUID()
     );
 }
 
@@ -255,7 +262,7 @@ export async function googleCallback(req, res, next) {
             maxAge: 15 * 60 * 1000,
             path: '/'
         });
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:8080';
         res.redirect(new URL('/dashboard', frontendUrl).toString());
     } catch (err) {
         next(err);
@@ -371,19 +378,3 @@ export async function getFriendStatus(req, res) {
         return res.status(400).json({ message: err.message });
     }
 }
-// export async function rejectFriendRequest(req, res) {
-//     try {
-//         const result = await authService.rejectFriendRequest(req.user.id, req.body.requestId);
-//         return res.status(200).json(result);
-//     } catch (err) {
-//         return res.status(400).json({ message: err.message });
-//     }
-// }
-// export async function removeFriend(req, res) {
-//     try {
-//         const result = await authService.removeFriend(req.user.id, req.body.friendId);
-//         return res.status(200).json(result);
-//     } catch (err) {
-//         return res.status(400).json({ message: err.message });
-//     }
-// }
