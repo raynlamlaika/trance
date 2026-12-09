@@ -106,7 +106,7 @@ export default function CircleChat({ circle, userId, token, onBack, onCircleChan
           <span role="status" className={`hidden text-xs sm:inline ${status === "Live" ? "text-emerald-300" : "text-muted-foreground"}`}>{status}</span>
           <div className="flex shrink-0 items-center gap-1">
             {!circle.deletedAt && <CircleActions circle={circle} userId={userId} token={token} onChanged={onCircleChanged} onLeft={onBack} />}
-            <CircleInfoMenu circle={circle} userId={userId} />
+            <CircleInfoMenu circle={circle} userId={userId} token={token} onChanged={onCircleChanged} />
           </div>
         </header>
         <div className="relative flex min-h-0 flex-1 flex-col">

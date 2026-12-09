@@ -6,11 +6,12 @@ import { notifyUser } from './notifications.js';
 
 const subscriptions = new Set();
 
-export function broadcastCircleChange(circleId) {
+export function broadcastCircleChange(circleId, formerMemberId) {
+  const event = JSON.stringify({ type: 'circle-changed' });
   for (const { socket, user, circleId: subscribedId } of subscriptions) {
     if (subscribedId !== circleId || socket.readyState !== WebSocket.OPEN) continue;
-    if (user.exp && Date.now() >= user.exp * 1000) continue;
-    socket.send(JSON.stringify({ type: 'circle-changed' }));
+    if (!user.exp || Date.now() < user.exp * 1000) socket.send(event);
+    if (user.id === formerMemberId) socket.close(1008, 'Circle membership ended');
   }
 }
 
@@ -159,15 +160,19 @@ export function attachCircleChat(server, origins) {
         if (!Number.isInteger(circleId) || circleId < 1 || circleId > 2147483647) {
           throw new Error('Invalid circle');
         }
-        const member = await prisma.circleMember.findUnique({
-          where: { circleId_userId: { circleId, userId: user.id } },
-          select: { id: true },
+        await prisma.$transaction(async (tx) => {
+          await lockCircle(tx, circleId);
+          const member = await tx.circleMember.findUnique({
+            where: { circleId_userId: { circleId, userId: user.id } },
+            select: { id: true },
+          });
+          if (!member) throw new Error('Membership required');
+          if (socket.readyState !== WebSocket.OPEN) return;
+          subscription = { socket, user, circleId };
+          subscriptions.add(subscription);
         });
-        if (!member) throw new Error('Membership required');
-        if (socket.readyState !== WebSocket.OPEN) return;
+        if (!subscription || socket.readyState !== WebSocket.OPEN) return;
         clearTimeout(timeout);
-        subscription = { socket, user, circleId };
-        subscriptions.add(subscription);
         socket.send(JSON.stringify({ type: 'ready' }));
       } catch {
         socket.close(1008, 'Subscription denied');
