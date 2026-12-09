@@ -432,7 +432,40 @@ export async function verifyEmail(email, code) {
   return { message: 'Email verified successfully' };
 }
 
+export async function changePassword(userId, oldPassword, newPassword, confirmNewPassword) {
+  try {
+    if (typeof oldPassword !== 'string' || !oldPassword ||
+        typeof newPassword !== 'string' || !newPassword ||
+        typeof confirmNewPassword !== 'string' || !confirmNewPassword) {
+      throw new Error('Current password, new password, and confirmation are required');
+    }
+    if (newPassword !== confirmNewPassword) {
+      throw new Error('New passwords do not match');
+    }
 
+    const user = await prisma.users.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new Error('User not found');
+    }
+    if (!user.password_hash) {
+      throw new Error('This account does not have a password set');
+    }
+
+    const isMatch = await bcrypt.compare(oldPassword, user.password_hash);
+    if (!isMatch) {
+      throw new Error('Current password is incorrect');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    return await prisma.users.update({
+      where: { id: user.id },
+      data: { password_hash: passwordHash },
+      select: PROFILE_USER_SELECT,
+    });
+  } catch (error) {
+    throw new Error('Error changing password: ' + error.message);
+  }
+}
 
 export async function functionimplemetation(req, res) {
     try {

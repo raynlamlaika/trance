@@ -26,6 +26,20 @@ export async function circleApi(path, token, { method = "GET", body, signal } = 
   return data;
 }
 
+export async function getPublicCreatedTrustCircles(userId, signal) {
+  const response = await fetch(
+    `${BASE}/trustcircle/users/${encodeURIComponent(userId)}/created-circles`,
+    { signal }
+  );
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok || data.success === false) {
+    throw new Error(data.error || data.message || `Request failed (${response.status})`);
+  }
+
+  return data.data ?? [];
+}
+
 // OPEN = not started, ACTIVE = started, CLOSED = finished (per schema.prisma)
 export function statusLabel(status) {
   if (status === "OPEN") return "Not started yet";
