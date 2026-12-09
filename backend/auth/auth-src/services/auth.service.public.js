@@ -97,7 +97,6 @@ export async function getFrozenUsers(req, res) {
       },
       orderBy: { username: 'asc' },
     });
-
     return res.json(users);
   } catch (error) {
     console.error('Error fetching frozen users:', error);
