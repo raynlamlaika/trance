@@ -15,7 +15,7 @@ from app.services.pool.operations import (
 )
 from app.services.wallet import get_member_balance as svc_get_member_balance
 from app.services.wallet.user_deletion import anonymize_user
-from app.services.queue.set, WalletStatustlement import  schedule_settlement
+from app.services.queue.settlement import  schedule_settlement
 from app.models import Pool, WalletStatus, WalletStatus
 
 router = APIRouter(prefix="/internal/v1", tags=["internal"])
