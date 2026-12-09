@@ -19,6 +19,7 @@ import {
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { toast } from "sonner";
+import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/components/CircleApi.jsx";
 
 const CONTRIBUTION_AMOUNTS = [50, 100, 200, 300];
 const POOL_API_BASE_URL = `${window.location.origin}/m2`;
@@ -42,6 +43,9 @@ export default function PublicProfile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [createdCircles, setCreatedCircles] = useState([]);
+  const [circlesLoading, setCirclesLoading] = useState(false);
+  const [circlesError, setCirclesError] = useState(null);
 
   const [friendStatus, setFriendStatus] = useState("none");
   const [friendStatusLoading, setFriendStatusLoading] = useState(false);
@@ -170,6 +174,33 @@ export default function PublicProfile() {
       cancelled = true;
     };
   }, [username]);
+
+  useEffect(() => {
+    if (!profile?.id) return undefined;
+
+    let cancelled = false;
+    const controller = new AbortController();
+    setCirclesLoading(true);
+    setCirclesError(null);
+
+    getPublicCreatedTrustCircles(profile.id, controller.signal)
+      .then((circles) => {
+        if (!cancelled) setCreatedCircles(circles);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setCirclesError(err.message || "Could not load created circles.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCirclesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [profile?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -458,6 +489,48 @@ export default function PublicProfile() {
           </div>
         </CardContent>
       </Card>
+
+      <section className="mt-6 space-y-3" aria-labelledby="created-circles-title">
+        <h2 id="created-circles-title" className="text-xl font-semibold text-white">
+          Recent circles
+        </h2>
+        {circlesLoading ? (
+          <p className="text-sm text-muted-foreground">Loading circles...</p>
+        ) : circlesError ? (
+          <p role="alert" className="text-sm text-destructive">{circlesError}</p>
+        ) : createdCircles.length ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {createdCircles.map((circle) => (
+              <Card key={circle.id} className="h-full p-3">
+                <CardContent className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-semibold text-white">{circle.name}</h3>
+                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
+                      {statusLabel(circle.status)}
+                    </span>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <dt className="text-muted-foreground">Rounds</dt>
+                      <dd className="text-white">{circle.NumberOfRounds}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Contribution amount</dt>
+                      <dd className="text-white">
+                        {Number(circle.monthlyAmount).toFixed(2)} MAD
+                      </dd>
+                    </div>
+                  </dl>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
+            No circles created yet.
+          </p>
+        )}
+      </section>
 
       {canModerateProfile && (
         <div className="mt-4 flex flex-wrap justify-center gap-3">

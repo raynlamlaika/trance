@@ -281,6 +281,22 @@ export async function forgotPassword(req, res) {
 }
 
 
+export async function chnagePassword(req, res) {
+    try {
+        const { oldPassword, newPassword, confirmNewPassword } = req.body ?? {};
+        const result = await authService.changePassword(
+            req.user.id,
+            oldPassword,
+            newPassword,
+            confirmNewPassword
+        );
+        return res.status(200).json(result);
+    } catch (err) {
+        return res.status(400).json({ message: err.message });
+    }
+}
+
+
 export async function sendFriendRequest(req, res) {
     try {
         const existingStatus = await FriendService.getFriendStatus(req.user.id, req.body.friendId);

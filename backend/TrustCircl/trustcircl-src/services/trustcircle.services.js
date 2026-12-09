@@ -578,6 +578,29 @@ const trustCircleService = {
       };
     }
   },
+  async listPublicCreatedTrustCircles(userId) {
+    const circles = await prisma.trustCircle.findMany({
+      where: {
+        creatorId: userId,
+        deletedAt: null,
+      },
+      orderBy: { id: 'desc' },
+      take: 5,
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        monthlyAmount: true,
+        NumberOfRounds: true,
+      },
+    });
+
+    return {
+      success: true,
+      message: 'Recent created trust circles listed',
+      data: circles,
+    };
+  },
   async getCurrentCycle(user, trustCircleId) {
     return {
       success: true,
