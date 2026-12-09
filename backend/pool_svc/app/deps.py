@@ -34,7 +34,16 @@ def get_current_user(cookie : str = Cookie(default=None, alias="accessToken"),
         logger.warning("Authentication failed: invalid token (%s)", exc)
         raise HTTPException(401, "Invalid token", headers={"WWW-Authenticate": "Bearer"})
 
-    return  User(user_id = int(data["id"]), role = data.get("role", "user"), username = data.get("username", ""))
+    username = data.get("username")
+    if not isinstance(username, str) or not username.strip():
+        logger.warning("Authentication failed: token has no username")
+        raise HTTPException(401, "Invalid token", headers={"WWW-Authenticate": "Bearer"})
+
+    return User(
+        user_id=int(data["id"]),
+        role=data.get("role", "user"),
+        username=username,
+    )
 
 
 

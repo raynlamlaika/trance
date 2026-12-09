@@ -59,58 +59,58 @@ def settle(
     return _process_queued_withdrawals(db=db)
 
 
-@router.post("/wallets/{user_id}/freeze", response_model=WalletBalance)
-def freeze_wallet(
-    user_id: int = Path(...),
-    db: Session = Depends(get_db),
-    _admin: User = Depends(get_current_admin_user),
-) -> WalletBalance:
-    ids = [user_id]
-    wallets = ensure_wallets(db, ids)
-    if not wallets:
-        raise HTTPException(404, "Wallet not found")
-    if wallets[user_id].status == WalletStatus.DELETED:
-        raise HTTPException(409, "Deleted wallets cannot be frozen")
-    wallets[user_id].status = WalletStatus.FROZEN
-    db.commit()
-    try:
-        notify_users([{
-            "targetedUserId": str(user_id),
-            "type": "WALLET_FROZEN",
-            "title": "Wallet Frozen",
-            "body": "Your wallet has been frozen.",
-            "link": "/wallet",
-        }])
-    except Exception:
-        logger.exception("Failed to send freeze notification")
-    return WalletBalance.model_validate(wallets[user_id])
+# @router.post("/wallets/{user_id}/freeze", response_model=WalletBalance)
+# def freeze_wallet(
+#     user_id: int = Path(...),
+#     db: Session = Depends(get_db),
+#     _admin: User = Depends(get_current_admin_user),
+# ) -> WalletBalance:
+#     ids = [user_id]
+#     wallets = ensure_wallets(db, ids)
+#     if not wallets:
+#         raise HTTPException(404, "Wallet not found")
+#     if wallets[user_id].status == WalletStatus.DELETED:
+#         raise HTTPException(409, "Deleted wallets cannot be frozen")
+#     wallets[user_id].status = WalletStatus.FROZEN
+#     db.commit()
+#     try:
+#         notify_users([{
+#             "targetedUserId": str(user_id),
+#             "type": "WALLET_FROZEN",
+#             "title": "Wallet Frozen",
+#             "body": "Your wallet has been frozen.",
+#             "link": "/wallet",
+#         }])
+#     except Exception:
+#         logger.exception("Failed to send freeze notification")
+#     return WalletBalance.model_validate(wallets[user_id])
 
 
-@router.post("/wallets/{user_id}/unfreeze", response_model=WalletBalance)
-def unfreeze_wallet(
-    user_id: int = Path(...),
-    db: Session = Depends(get_db),
-    _admin: User = Depends(get_current_admin_user),
-) -> WalletBalance:
-    ids = [user_id]
-    wallets = ensure_wallets(db, ids)
-    if not wallets:
-        raise HTTPException(404, "Wallet not found")
-    if wallets[user_id].status == WalletStatus.DELETED:
-        raise HTTPException(409, "Deleted wallets cannot be unfrozen")
-    wallets[user_id].status = WalletStatus.ACTIVE
-    db.commit()
-    try:
-        notify_users([{
-            "targetedUserId": str(user_id),
-            "type": "WALLET_UNFROZEN",
-            "title": "Wallet Unfrozen",
-            "body": "Your wallet has been unfrozen.",
-            "link": "/wallet",
-        }])
-    except Exception:
-        logger.exception("Failed to send unfreeze notification")
-    return WalletBalance.model_validate(wallets[user_id])
+# @router.post("/wallets/{user_id}/unfreeze", response_model=WalletBalance)
+# def unfreeze_wallet(
+#     user_id: int = Path(...),
+#     db: Session = Depends(get_db),
+#     _admin: User = Depends(get_current_admin_user),
+# ) -> WalletBalance:
+#     ids = [user_id]
+#     wallets = ensure_wallets(db, ids)
+#     if not wallets:
+#         raise HTTPException(404, "Wallet not found")
+#     if wallets[user_id].status == WalletStatus.DELETED:
+#         raise HTTPException(409, "Deleted wallets cannot be unfrozen")
+#     wallets[user_id].status = WalletStatus.ACTIVE
+#     db.commit()
+#     try:
+#         notify_users([{
+#             "targetedUserId": str(user_id),
+#             "type": "WALLET_UNFROZEN",
+#             "title": "Wallet Unfrozen",
+#             "body": "Your wallet has been unfrozen.",
+#             "link": "/wallet",
+#         }])
+#     except Exception:
+#         logger.exception("Failed to send unfreeze notification")
+#     return WalletBalance.model_validate(wallets[user_id])
 
 @router.get("/withdrawals/queued/count")
 def get_queued_withdrawals_count(
