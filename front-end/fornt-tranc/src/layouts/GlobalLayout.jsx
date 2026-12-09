@@ -24,42 +24,20 @@ export default function GlobalLayout() {
       
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background">
         
-        {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 border-b border-border bg-surface shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <button 
-                onClick={() => setIsSidebarOpen(true)} 
-                className="text-gray-400 hover:text-white mr-4"
-              >
-                <Menu size={24} />
-              </button>
-              <MicroLendBrand />
-            </div>
-            <Notification />
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-surface p-4 md:h-16 md:justify-end md:px-6 md:py-0">
+          <div className="flex min-w-0 items-center gap-4 md:hidden">
+            <button
+              type="button"
+              aria-label="Open sidebar"
+              aria-expanded={isSidebarOpen}
+              onClick={() => setIsSidebarOpen(true)}
+              className="shrink-0 text-gray-400 hover:text-white"
+            >
+              <Menu size={24} />
+            </button>
+            <MicroLendBrand />
           </div>
-          
           {showNotifications && <Notification />}
-        </header>
-
-        {/* Desktop Header (hidden on mobile) */}
-                {/* Desktop Header (hidden on mobile) */}
-
-        {/* Desktop Header (hidden on mobile) */}
-        {/* Removed the fixed h-[73px] and changed p-6 to match the sidebar's border box */}
-       {/* Desktop Header (hidden on mobile) */}
-        {/* Set fixed height h-16 and adjusted padding to py-0 px-6 to center items vertically */}
-       {/* Desktop Header (hidden on mobile) */}
-        {/* Set fixed height h-16 and adjusted padding to py-0 px-6 to center items vertically */}
-        <header className="hidden md:flex items-center justify-end px-6 h-16 border-b border-border bg-surface shrink-0">
-          
-          <div className="flex items-center gap-4">
-            {/* Notification Bell */}
-            {showNotifications && <Notification />}
-            
-            {/* Removed the user avatar completely */}
-          </div>
-          
         </header>
         {/* Scrollable Page Content */}
         <div className={`flex-1 overflow-y-auto ${hideScrollbar ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
