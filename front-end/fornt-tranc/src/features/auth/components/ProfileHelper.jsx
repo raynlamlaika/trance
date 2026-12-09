@@ -24,7 +24,6 @@ import { AUTH_API_BASE_URL } from "@/lib/api";
 
 
 const profileInfoSchema = z.object({
-  username: z.string().trim().min(3, "Username must be at least 3 characters long"),
   email: z.union([
     z.string().trim().email("Invalid email address"),
     z.literal(""),
@@ -47,7 +46,6 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
   }
 
   const payload = {
-    username: result.data.username,
     ...(result.data.email && { email: result.data.email }),
     phone: result.data.phone ?? "",
     bio: result.data.bio ?? "",
@@ -108,7 +106,6 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
 export function ProfileInformationForm({ setOpen }) {
   const { auth, setAccessToken, setAuth } = useAuth();
   const [info, setInfo] = useState({
-    username: auth?.user?.username ?? "",
     email: auth?.user?.email ?? "",
     phone: auth?.user?.phone ?? "",
     bio: auth?.user?.bio ?? "",
@@ -202,7 +199,8 @@ export function PutInformation({ info, setInfo }) {
   const handleClick = () => {
     fileInputRef.current?.click();
   };
-  const initials = (info.username || "U")
+  const username = auth?.user?.username || "";
+  const initials = (username || "U")
     .trim()
     .split(/\s+/)
     .map((part) => part[0])
@@ -233,7 +231,7 @@ export function PutInformation({ info, setInfo }) {
               <Avatar className="m-1 h-20 w-20 p-0 sm:h-24 sm:w-24 lg:h-40 lg:w-40">
                 <AvatarImage
                   src={auth?.user?.avatar_url || undefined}
-                  alt={`${info.username || "User"}'s profile picture`}
+                  alt={`${username || "User"}'s profile picture`}
                 />
                 <AvatarFallback className="text-3xl">{initials}</AvatarFallback>
               </Avatar>
@@ -244,12 +242,11 @@ export function PutInformation({ info, setInfo }) {
               <label htmlFor="username" className="text-slate-300">Username</label>
               <Input
                 id="username"
-                name="username"
                 type="text"
-                value={info.username}
-                onChange={(e) => setInfo({ ...info, username: e.target.value })}
-                placeholder="alexxx123"
-                className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
+                value={username}
+                readOnly
+                aria-readonly="true"
+                className="cursor-not-allowed bg-slate-900 border-slate-800 text-white opacity-70"
               />
             </div>
 

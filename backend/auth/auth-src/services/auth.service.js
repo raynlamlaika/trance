@@ -324,7 +324,6 @@ export async function updateMe(user, data)
             id: user.id
         },
         data: {
-            username: data.username,
             email: data.email,
             phone: data.phone,
             bio: data.bio,
