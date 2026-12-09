@@ -21,12 +21,17 @@ const PERIODS = [
   { value: "custom", label: "Custom…" },
 ];
 
-// TODO: the limits below are placeholders, pick the real ones
+const MIN_CONTRIBUTION = 100;
+const MAX_CONTRIBUTION = 10_000;
+const amountFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const contributionRange = `${amountFormat.format(MIN_CONTRIBUTION)} to ${amountFormat.format(MAX_CONTRIBUTION)} MLC`;
+
 const baseSchema = z.object({
   name: z.string().trim().min(3, "Name must be at least 3 characters").max(40, "Name is too long"),
   amount: z.coerce
     .number({ invalid_type_error: "Enter a number" })
-    .min(1, "Amount must be at least 1 MAD"),
+    .min(MIN_CONTRIBUTION, `Amount must be at least ${amountFormat.format(MIN_CONTRIBUTION)} MLC`)
+    .max(MAX_CONTRIBUTION, `Amount must be at most ${amountFormat.format(MAX_CONTRIBUTION)} MLC`),
   period: z.enum(PERIODS.map((p) => p.value)),
   customDays: z.string(),
   rounds: z.coerce
@@ -108,7 +113,6 @@ export default function CreateCircle() {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState(null); // null | { type: "success", id } | { type: "error", message }
   const [copied, setCopied] = useState(false);
-  const [view, setView] = useState("form"); // "form" | "terms"
 
   // change one field; if it's already showing an error, re-check it live
   const update = (key, value) => {
@@ -154,7 +158,7 @@ export default function CreateCircle() {
       const payload = {
         name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,
         description: "Circle created via front-end form",
-        monthlyAmount: Number(result.data.amount) || Math.floor(Math.random() * 900) + 100,
+        monthlyAmount: result.data.amount,
         maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
         startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
         cycleTimeDays: result.data.period === "custom"
@@ -202,22 +206,10 @@ export default function CreateCircle() {
     }
   };
 
-  if (view === "terms") {
-    return (
-      <TermsView
-        onBack={() => setView("form")}
-        onAccept={() => {
-          update("agreed", true);
-          setView("form");
-        }}
-      />
-    );
-  }
-
   const amount = Number(values.amount);
   const members = Number(values.maxParticipants);
   const rounds = Number(values.rounds);
-  const showSummary = amount > 0 && members > 1 && rounds > 0;
+  const showSummary = amount >= MIN_CONTRIBUTION && amount <= MAX_CONTRIBUTION && members > 1 && rounds > 0;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
@@ -232,13 +224,19 @@ export default function CreateCircle() {
           />
         </FormField>
 
-        <FormField id="amount" label="Amount (MAD)" hint="How much each member gives" error={errors.amount}>
+        <FormField
+          id="amount"
+          label="Amount (MLC)"
+          hint={`Each member’s payment per round (${contributionRange})`}
+          error={errors.amount}
+        >
           <NumberInput
             id="amount"
             value={values.amount}
             onValueChange={(v) => update("amount", v)}
             onBlur={() => validateField("amount")}
-            min={1}
+            min={MIN_CONTRIBUTION}
+            max={MAX_CONTRIBUTION}
             invalid={!!errors.amount}
           />
         </FormField>
@@ -297,11 +295,13 @@ export default function CreateCircle() {
 
         {showSummary && (
           <div className="self-end rounded-lg border border-border bg-background p-3 text-sm text-gray-400">
-            Each round the pot is <b className="text-white">{amount * members} MAD</b>. Over {rounds}{" "}
-            rounds, each member pays <b className="text-white">{amount * rounds} MAD</b> in total.
+            Each round the pot is <b className="text-white">{amountFormat.format(amount * members)} MLC</b>. Over {rounds}{" "}
+            rounds, each member pays <b className="text-white">{amountFormat.format(amount * rounds)} MLC</b> in total.
           </div>
         )}
       </div>
+
+      <TermsView />
 
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">
@@ -310,20 +310,17 @@ export default function CreateCircle() {
             type="checkbox"
             checked={values.agreed}
             onChange={(e) => update("agreed", e.target.checked)}
+            aria-invalid={!!errors.agreed}
+            aria-describedby={errors.agreed ? "circle-agreement-error" : undefined}
             className="mt-0.5 size-4 accent-primary"
           />
           <Label htmlFor="agreed" className="font-normal leading-snug">
-            I agree to the{" "}
-            <button
-              type="button"
-              onClick={() => setView("terms")}
-              className="text-primary underline underline-offset-2"
-            >
-              policy and terms
-            </button>
+            I agree to the policy and terms
           </Label>
         </div>
-        {errors.agreed && <p role="alert" className="text-xs text-red-400">{errors.agreed}</p>}
+        {errors.agreed && (
+          <p id="circle-agreement-error" role="alert" className="text-xs text-red-400">{errors.agreed}</p>
+        )}
       </div>
 
       {/* Footer: status on the left, buttons on the right */}

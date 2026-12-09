@@ -55,6 +55,16 @@ export async function getTrustCircleMemberDetails(req, res, next) {
     }
 }
 
+export async function removeTrustCircleMember(req, res, next) {
+    try {
+        const result = await trustCircleService.removeTrustCircleMember(req.user, req.params.id, req.params.userId);
+        res.status(200).json(result);
+    } catch (err) {
+        if (!err.status) return next(err);
+        res.status(err.status).json({ message: err.message });
+    }
+}
+
 export async function closeTrustCircle(req, res, next) {
     try {
         const result = await trustCircleService.closeTrustCircle(req.user, req.params.id);
