@@ -415,9 +415,9 @@ export async function verifyEmail(email, code) {
 
   const enteredHash = hashCode(code);
 
-  // if (verification.code_hash !== enteredHash) {
-  //   throw new Error('Invalid verification code');
-  // }
+  if (verification.code_hash !== enteredHash) {
+    throw new Error('Invalid verification code');
+  }
 
   await prisma.users.update({
     where: { id: user.id },
