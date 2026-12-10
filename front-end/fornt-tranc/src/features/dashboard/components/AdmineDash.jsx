@@ -20,24 +20,7 @@ const PAGE_SIZE = 100;
 export default function AdmineDash() {
   const { userRole, isLoading } = useAuth();
 
-  // if (userRole !== "admin") {
-  //   return (
-  //     <div className="p-8 flex items-center justify-center min-h-[400px]">
-  //       <Card>
-  //         <CardContent className="p-8 text-center">
-  //           <ShieldAlert size={48} className="mx-auto mb-4 text-red-500" />
-  //           <h2 className="text-xl font-bold text-white mb-2">Admin Access Required</h2>
-  //           <p className="text-gray-400">
-  //             You do not have permission to view the admin dashboard.
-  //           </p>
-  //         </CardContent>
-  //       </Card>
-  //     </div>
-  //   );
-  // }
-
   const [poolSummary, setPoolSummary] = useState(null);
-  // const [poolHistory, setPoolHistory] = useState([]);
   const [queuedCount, setQueuedCount] = useState(0);
   const [poolTxCounts, setPoolTxCounts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,20 +28,15 @@ export default function AdmineDash() {
   const navigate = useNavigate();
 
   const loadData = async () => {
-    // console.log("AdminDash: loadData called");
     setLoading(true);
     setError(null);
     try {
-      // const [summary, history, queuedData, poolCounts] = await Promise.all([
       const [summary, queuedData, poolCounts] = await Promise.all([
         getPoolSummary(),
-        // getAdminPoolHistory(0, PAGE_SIZE).catch(() => []),
-        // getQueuedWithdrawals(0, PAGE_SIZE).catch(() => []),
         getQueuedWithdrawalsCount(0, PAGE_SIZE).catch(() => []),
         getPoolTxCount().catch(() => []),
       ]);
       setPoolSummary(summary);
-      // setPoolHistory(history);
       setQueuedCount(queuedData);
       setPoolTxCounts(poolCounts || []);
     } catch (err) {
@@ -69,13 +47,8 @@ export default function AdmineDash() {
   };
 
   useEffect(() => {
-    // console.log("AdminDash: useEffect");
     loadData();
   }, []);
-
-  // console.log("poooool admin", getPoolTxCount());
-
-  // const poolBallance = { value: poolSummary?.available_cash_minor ?? 0 };
 
   if (loading) {
     return (
@@ -151,28 +124,6 @@ export default function AdmineDash() {
           </CardFooter>
         </Card>
 
-        {/* <Card>
-          <CardHeader>
-            <CardTitle className="text-xs text-gray-400 uppercase tracking-wider">
-              Pool Transactions
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-3xl font-black text-white">
-                  {poolHistory.length}
-                </p>
-                <p className="text-xs text-gray-500">Recorded transactions</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400">
-                <List size={20} />
-              </div>
-            </div>
-          </CardContent>
-        </Card> */}
-
-
         <Card>
           <CardHeader>
             <CardTitle className="text-xs text-gray-400 uppercase tracking-wider">
@@ -193,33 +144,13 @@ export default function AdmineDash() {
             </div>
           </CardContent>
           <CardFooter>
-            {/* <Button
-              onClick={handleNavigationToQueued}
-              disabled={queued.length === 0}
-              size="sm"
-              className="w-full"
-            >
-              {settling ? (
-                <span className="flex items-center gap-2">
-                  <RefreshCw className="animate-spin" size={14} />
-                  Settling...
-                </span>
-              ) : (
-                <>
-                  <RefreshCw size={16} /> Review Queued Withdrawals
-                </>
-              )}
-            </Button> */}
-
             <Button
               onClick={handleNavigationToQueued}
               disabled={queuedCount === 0}
               size="sm"
               className="w-full"
             >
-
               <RefreshCw size={16} /> Review Queued Withdrawals
-
             </Button>
 
           </CardFooter>
@@ -254,43 +185,6 @@ export default function AdmineDash() {
             />
           </CardContent>
         </Card>
-
-        {/* Admin Quick Actions */}
-        {/* <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold text-white">
-              Admin Actions
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="flex flex-col gap-2">
-              <Button
-                onClick={() => {}}
-                variant="default"
-                className="w-full justify-between"
-              >
-                <span>Review Queued Withdrawals</span>
-                <List size={16} />
-              </Button>
-              <Button
-                onClick={() => {}}
-                variant="outline"
-                className="w-full justify-between"
-              >
-                <span>Manage Users</span>
-                <List size={16} />
-              </Button>
-              <Button
-                onClick={() => {}}
-                variant="outline"
-                className="w-full justify-between"
-              >
-                <span>Loan Policies</span>
-                <List size={16} />
-              </Button>
-            </div>
-          </CardContent>
-        </Card>*/}
       </div>
 
       <p className="text-[10px] text-gray-500 text-center">

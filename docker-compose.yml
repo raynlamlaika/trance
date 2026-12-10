@@ -3,10 +3,7 @@ services:
   # Auth service
   # ============================================
   auth-db:
-    build: ./backend/auth/auth-database
-    image: auth-db:latest
-    # ports:
-    #   - "5432:5432"
+    image: postgres:16-alpine
     container_name: auth-db
     env_file:
       - ./backend/auth/.env
@@ -114,11 +111,7 @@ services:
     restart: on-failure
 
   trustcircle-db:
-    build: ./backend/TrustCircl/trustcircl-database
-    image: trustcircle-db:latest
-    # ports:
-    #   - "5434:5432"
-    #   postgres@trustcircle-db
+    image: postgres:16-alpine
     container_name: trustcircle-db
     env_file:
       - ./backend/TrustCircl/.env
