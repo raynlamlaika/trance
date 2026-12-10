@@ -55,6 +55,9 @@ async function deleteCircleMember(tx, circleId, userId) {
 const trustCircleService = {
   async createTrustCircle(user, payload) {
     const { name, maxMembers, monthlyAmount: contribution } = payload;
+    if (!Number.isInteger(maxMembers) || maxMembers < 2 || maxMembers > 20) {
+      throw httpError(400, 'Maximum members must be an integer between 2 and 20');
+    }
     const monthlyAmount = typeof contribution === 'string' ? Number(contribution) : contribution;
     if (!Number.isFinite(monthlyAmount) || monthlyAmount < MIN_CONTRIBUTION || monthlyAmount > MAX_CONTRIBUTION) {
       throw new Error('Contribution amount must be between 100 and 10,000 MLC');
@@ -449,6 +452,10 @@ const trustCircleService = {
     if (data.name !== undefined) {
       if (typeof data.name !== 'string' || !data.name.trim()) throw new Error('Circle name is required');
       data.name = data.name.trim();
+    }
+    if (data.maxMembers !== undefined &&
+        (!Number.isInteger(data.maxMembers) || data.maxMembers < 2 || data.maxMembers > 20)) {
+      throw httpError(400, 'Maximum members must be an integer between 2 and 20');
     }
     if (data.startDate !== undefined) {
       if (typeof data.startDate !== 'string' || !Number.isFinite(Date.parse(data.startDate))) {

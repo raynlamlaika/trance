@@ -38,8 +38,10 @@ function validateCircleFields(body, { creating = false } = {}) {
     }
 
     if (body.maxMembers !== undefined &&
-        (!Number.isInteger(body.maxMembers) || body.maxMembers < 2 || body.maxMembers > 10)) {
-        return 'Maximum members must be an integer between 2 and 10';
+        (!Number.isInteger(body.maxMembers) || body.maxMembers < 2 || body.maxMembers > 20)) {
+        return 'Maximum members must be an integer between 2 and 20';
+    } else if (creating && body.maxMembers === undefined) {
+        return 'Maximum members are required';
     }
 
     if (body.NumberOfRounds !== undefined &&
