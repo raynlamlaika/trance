@@ -89,7 +89,6 @@ export default function Wallet() {
             error={error}
             onTopupSuccess={handleTopupSuccess}
           />
-          {/* <TopupForm onSuccess={handleTopupSuccess} frozen={isFrozen} /> */}
           <div className="flex flex-auto items-center justify-center">
             <BalanceDonut balance={balance} />
           </div>

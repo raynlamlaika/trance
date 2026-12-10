@@ -19,12 +19,6 @@ export default function WeeklyBarChart({
 }) {
   const now = new Date();
   const dayNow = now.toLocaleDateString('en-US', { weekday: 'short' });
-  // Step 1: Create a map with all 7 days initialized to 0
-  // const dayMap = new Map();
-  // DAYS.forEach((day) => {
-  //   dayMap.set(day, 0);
-  // });
-
   const findDayObj = (day) => {
     for (let i = 0; i < dailyCounts.length; i++) {
       if (dailyCounts[i].day === day) {
@@ -44,13 +38,10 @@ export default function WeeklyBarChart({
     }
     else {
       const dayObj = findDayObj(day);
-      // dayListOfObj.push({ day: day, count: dayObj ? dayObj.count : 0 });
       dayListOfObj.push(dayObj || { day: day, count: 0 });
     }
   });
 
-
-  console.log("dayListOfObj: ", dayListOfObj);
 
   return (
     <div className="w-full">
@@ -58,7 +49,6 @@ export default function WeeklyBarChart({
         <BarChart
           width={width}
           height={height}
-          // data={data}
           data={dayListOfObj}
           margin={{ top: 10, right: 10, bottom: 30, left: 5 }}
         >

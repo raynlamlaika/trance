@@ -178,7 +178,6 @@ export default function AdmineDash() {
           <CardContent className="pt-0">
             <WeeklyBarChart
               dailyCounts={poolTxCounts}
-              // barColor="#3b82f6"
               height={280}
               width={500}
               currency={currency}

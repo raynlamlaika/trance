@@ -48,7 +48,6 @@ export default function TransactionHistory() {
       setItems(data || []);
     } catch (err) {
       setError(err.message);
-      console.error("Failed to load pool history", err);
     } finally {
       setIsLoading(false);
     }
@@ -69,9 +68,6 @@ export default function TransactionHistory() {
   useEffect(() => {
     load();
   }, [page, sortDir, typeFilter, debouncedSearch]);
-
-  // const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
-  // const paginated = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
     <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4">

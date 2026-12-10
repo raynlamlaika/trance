@@ -1,5 +1,3 @@
-// import { getAccessToken, setAuthTokens } from "./authStore";
-
 const API_URL = import.meta.env.DEV
   ? `http://${window.location.hostname}:8080/m2`
   : `${window.location.origin}/m2`;
@@ -17,11 +15,9 @@ export async function refreshAccessToken() {
       method: "POST",
       credentials: "include",
     });
-    // console.log(`refreshAccessToken response: ${res.status}`);
     if (!res.ok) return false;
     return true;
   } catch {
-    // console.error("Error refreshing access token");
     return false;
   }
 }
@@ -36,10 +32,8 @@ export async function apiRequest(path, { method = "GET", body, retry = true } = 
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });
-      // console.log(`Access token expired, refreshing...  retrying request to ${path} rety = ${retry}`);
 
   if (res.status === 401 && retry) {
-    console.log(`in retry`);
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       return apiRequest(path, { method, body, retry: false });

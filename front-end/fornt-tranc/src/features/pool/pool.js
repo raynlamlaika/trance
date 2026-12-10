@@ -1,23 +1,5 @@
 import { apiRequest as request } from "@/lib/api";
 
-// async function request(path, { method = "GET", body } = {}) {
-//   const res = await fetch(`${API_URL}${path}`, {
-//     method,
-//     credentials: "include",
-//     headers: { "Content-Type": "application/json" },
-//     body: body ? JSON.stringify(body) : undefined,
-//   });
-
-//   if (!res.ok) {
-//     const err = await res.json().catch(() => ({}));
-//     throw new Error(err.detail ?? `Request failed with status ${res.status}`);
-//   }
-
-//   return res.json();
-// }
-
-
-
 export function getPoolSummary() {
   return request("/api/v1/pool");
 }

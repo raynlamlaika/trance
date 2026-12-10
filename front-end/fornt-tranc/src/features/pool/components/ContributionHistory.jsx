@@ -145,28 +145,6 @@ export default function ContributionHistory({
                 frozen={isFrozen}
                 setShowContributeDialog={setShowContributeDialog}
               />
-          // <div
-          //   onClick={() => setShowContributeDialog(false)}
-          //   className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
-          // >
-          //   <div
-          //     onClick={(e) => e.stopPropagation()}
-          //     className="relative w-full max-w-sm rounded-xl border border-gray-700 bg-gray-900 p-6 shadow-2xl"
-          //   >
-          //     <button
-          //       onClick={() => setShowContributeDialog(false)}
-          //       className="absolute right-3 top-3 rounded-lg p-1.5 text-gray-400 hover:bg-gray-700 hover:text-white"
-          //       aria-label="Close"
-          //     >
-          //       ✕
-          //     </button>
-          //     <h3 className="mb-4 text-lg font-semibold text-white">Contribute to pool</h3>
-          //     <ContributeForm
-          //       onSuccess={handleContributeSuccess}
-          //       frozen={isFrozen}
-          //     />
-          //   </div>
-          // </div>
         )}
       </div>
 
