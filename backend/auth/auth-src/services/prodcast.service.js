@@ -110,13 +110,15 @@ async function runProdcast({ userId = null, service = null } = {}) {
 }
 
 export async function add_and_prodcast(userId) {
+
     await prisma.prodcast.upsert({
         where: { user_id: userId },
         create: { user_id: userId },
         update: {},
     });
+    const service = process.env.PRODCAST_SERVICE || null;
 
-    return prodcast({ userId });
+    return prodcast({ userId, service });
 }
 
 export async function prodcast(options = {}) {

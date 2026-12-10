@@ -70,6 +70,14 @@ const getErrors = (values) => {
   return result.success ? {} : firstMessages(result.error);
 };
 
+const getCreateCircleErrorMessage = (error) => {
+  const message = error?.message;
+  if (message?.includes("TrustCircle_creatorId_name_key")) {
+    return "You already created a TrustCircle with this name. Please choose another name.";
+  }
+  return message || "Could not create the circle.";
+};
+
 const initial = {
   name: "",
   amount: "",
@@ -80,16 +88,6 @@ const initial = {
   agreed: false,
   startDate: "", // today in YYYY-MM-DD
 };
-
-// TEMP fake backend: delete this when the real API exists.
-// Name the circle "fail" to see the red alert.
-const fakeCreateCircle = (data) =>
-  new Promise((resolve, reject) =>
-    setTimeout(() => {
-      if (data.name.toLowerCase() === "fail") reject(new Error("Server error"));
-      else resolve({ id: "CIR-" + Math.random().toString(36).slice(2, 8).toUpperCase() });
-    }, 600)
-  );
 
 function FormField({ id, label, hint, error, children }) {
   return (
@@ -159,14 +157,13 @@ export default function CreateCircle() {
         name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,
         description: "Circle created via front-end form",
         monthlyAmount: result.data.amount,
-        maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
+        maxMembers: Number(result.data.maxParticipants),
         startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
         cycleTimeDays: result.data.period === "custom"
           ? Number(result.data.customDays)
           : { weekly: 7, every10: 10, every15: 15, monthly: 30 }[result.data.period],
         NumberOfRounds: Number(result.data.rounds) || Math.floor(Math.random() * 5) + 3,
       };
-      console.log("Submitting payload:", payload);
       const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
         method: "POST",
         credentials: "include",
@@ -182,15 +179,14 @@ export default function CreateCircle() {
       if (!res.ok) {
         throw new Error(data.message || "Failed to create circle");
       }
-      console.log("Circle created:", data);
       setStatus({ type: "success", id: data.joinCode });
       toast.success("The circle has been created");
       setValues(initial);
       setErrors({});
     } catch (error) {
-      console.error(error);
-      setStatus({ type: "error", message: error.message || "Could not create the circle." });
-      toast.error(error.message || "Failed to create circle.");
+      const message = getCreateCircleErrorMessage(error);
+      setStatus({ type: "error", message });
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -281,7 +277,7 @@ export default function CreateCircle() {
           />
         </FormField>
 
-        <FormField id="maxParticipants" label="Max participants" hint="How many people can join" error={errors.maxParticipants}>
+        <FormField id="maxParticipants" label="Max participants" hint="How many people can join (2–20)" error={errors.maxParticipants}>
           <NumberInput
             id="maxParticipants"
             value={values.maxParticipants}

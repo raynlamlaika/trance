@@ -57,8 +57,7 @@ export default async function clientRoutes(fastify, options) {
 
     return reply.status(200).send({ success: true, count: updated.count });
   } catch (error) {
-    request.log.warn(`JWT verify failed: ${error.message}`);
-    request.log.error(error);
+    request.log.error({ err: error }, 'Could not mark notifications as read');
     return reply.status(500).send({ error: 'Internal Server Error' });
   }
 });

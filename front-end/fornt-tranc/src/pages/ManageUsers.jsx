@@ -101,6 +101,8 @@ export default function ManageUsers() {
     }
   }
 
+  const visibleFrozenUsers = frozenUsers.slice(-5);
+
   return (
     <main className="mx-auto w-full max-w-5xl p-4 text-foreground sm:p-6 lg:p-8">
       <header className="mb-6 border-b border-border pb-5">
@@ -178,7 +180,7 @@ export default function ManageUsers() {
         )}
         {frozenUsers.length > 0 && (
           <ul className="divide-y divide-border border-y border-border">
-            {frozenUsers.map((frozenUser) => (
+            {visibleFrozenUsers.map((frozenUser) => (
               <li key={frozenUser.id}>
                 <Link
                   to={`/users/${encodeURIComponent(frozenUser.username)}`}
