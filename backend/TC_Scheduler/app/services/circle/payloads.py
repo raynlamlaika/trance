@@ -54,3 +54,16 @@ def _pause_payload(user_id: int, circle_id: int, reason: str,
         "body": f"{username}: Circle {circle_id} is paused: {reason}.",
         "link": "/circles",
     }
+
+
+def _suspend_payload(user_id: int, circle_id: int, reason: str,
+                     id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
+    return {
+        "targetedUserId": str(user_id),
+        "username": username,
+        "type": "CIRCLE_SUSPENDED",
+        "title": "Circle Suspended",
+        "body": f"{username}: Circle {circle_id} is suspended: {reason}.",
+        "link": "/circles",
+    }

@@ -84,7 +84,10 @@ def _persist(payloads: List[Dict[str, Any]]) -> List[int]:
     db = session()
     try:
         rows = [
-            Notification(user_id=p.get("user_id"), payload=p)
+            Notification(
+                user_id=p.get("user_id") or p.get("targetedUserId"),
+                payload=p,
+            )
             for p in payloads
         ]
         db.add_all(rows)

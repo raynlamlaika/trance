@@ -32,6 +32,7 @@ class CircleOut(BaseModel):
     status: str
     created_at: datetime
     completed_at: Optional[datetime] = None
+    suspend_reason: Optional[str] = None
     currency: str = "MLC"
 
     @field_serializer("amount_minor")
@@ -59,6 +60,7 @@ class MyCircleOut(BaseModel):
     last_turn_at: datetime
     completed_at: Optional[datetime] = None
     pause_reason: Optional[str] = None
+    suspend_reason: Optional[str] = None
     currency: str = "MLC"
 
     @field_serializer("amount_minor")

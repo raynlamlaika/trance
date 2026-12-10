@@ -20,6 +20,10 @@ const STATUS = {
     label: "Paused",
     className: "border-amber-500/20 bg-amber-500/10 text-amber-400",
   },
+  suspended: {
+    label: "Suspended",
+    className: "border-rose-500/20 bg-rose-500/10 text-rose-400",
+  },
   completed: {
     label: "Completed",
     className: "border-sky-500/20 bg-sky-500/10 text-sky-400",
@@ -35,7 +39,7 @@ function parseDate(value) {
 }
 
 function nextTurnAt(circle) {
-  if (circle.status === "completed") return null;
+  if (circle.status === "completed" || circle.status === "suspended") return null;
   const last = parseDate(circle.last_turn_at);
   const days = Number(circle.cycle_time_days);
   if (!last || !Number.isFinite(days)) return null;
@@ -130,6 +134,12 @@ function CircleDetails({ circle, currentUserId, onBack, onResume, resuming }) {
             <Play size={13} aria-hidden="true" />
             {resuming ? "Resuming…" : "Resume"}
           </button>
+        </div>
+      )}
+
+      {circle.status === "suspended" && (
+        <div className="mt-4 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          Suspended: {circle.suspend_reason || "Suspended by the scheduler."}
         </div>
       )}
 
@@ -302,40 +312,55 @@ export default function SchedulerCircles() {
               <nav aria-label="Scheduled circles" className="space-y-2">
                 {circles.map((circle) => {
                   const isSelected = circle.id === selectedId;
+                  const isResuming = resumingId === circle.id;
                   return (
-                    <button
-                      type="button"
-                      key={circle.id}
-                      onClick={() => setSelectedId(circle.id)}
-                      aria-current={isSelected ? "true" : undefined}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left ${
-                        isSelected
-                          ? "bg-primary/15 text-foreground"
-                          : "bg-background text-foreground hover:bg-muted"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-sm font-semibold text-primary"
+                    <div key={circle.id} className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(circle.id)}
+                        aria-current={isSelected ? "true" : undefined}
+                        className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-3 text-left ${
+                          isSelected
+                            ? "bg-primary/15 text-foreground"
+                            : "bg-background text-foreground hover:bg-muted"
+                        }`}
                       >
-                        {circle.name.trim().slice(0, 2).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">
-                          {circle.name}
+                        <span
+                          aria-hidden="true"
+                          className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-sm font-semibold text-primary"
+                        >
+                          {circle.name.trim().slice(0, 2).toUpperCase()}
                         </span>
-                        <span className="mt-0.5 flex items-center gap-2">
-                          <StatusPill status={circle.status} />
-                          <span className="text-xs text-muted-foreground">
-                            Round {circle.current_round}/{circle.rounds}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">
+                            {circle.name}
+                          </span>
+                          <span className="mt-0.5 flex items-center gap-2">
+                            <StatusPill status={circle.status} />
+                            <span className="text-xs text-muted-foreground">
+                              Round {circle.current_round}/{circle.rounds}
+                            </span>
                           </span>
                         </span>
-                      </span>
-                      <ChevronRight
-                        size={15}
-                        className="shrink-0 text-muted-foreground"
-                      />
-                    </button>
+                        <ChevronRight
+                          size={15}
+                          className="shrink-0 text-muted-foreground"
+                        />
+                      </button>
+                      {circle.status === "paused" && (
+                        <button
+                          type="button"
+                          onClick={() => resume(circle.id)}
+                          disabled={isResuming}
+                          aria-busy={isResuming}
+                          aria-label={`Resume ${circle.name}`}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/15 px-2.5 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-60"
+                        >
+                          <Play size={13} aria-hidden="true" />
+                          {isResuming ? "…" : "Resume"}
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </nav>
