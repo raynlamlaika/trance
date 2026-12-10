@@ -55,6 +55,9 @@ async function deleteCircleMember(tx, circleId, userId) {
 const trustCircleService = {
   async createTrustCircle(user, payload) {
     const { name, maxMembers, monthlyAmount: contribution } = payload;
+    if (!Number.isInteger(maxMembers) || maxMembers < 2 || maxMembers > 20) {
+      throw httpError(400, 'Maximum members must be an integer between 2 and 20');
+    }
     const monthlyAmount = typeof contribution === 'string' ? Number(contribution) : contribution;
     if (!Number.isFinite(monthlyAmount) || monthlyAmount < MIN_CONTRIBUTION || monthlyAmount > MAX_CONTRIBUTION) {
       throw new Error('Contribution amount must be between 100 and 10,000 MLC');
@@ -64,8 +67,6 @@ const trustCircleService = {
     if (!Number.isInteger(cycleTimeDays) || cycleTimeDays < 1 || cycleTimeDays > 365) {
       throw new Error('Payment period must be between 1 and 365 days');
     }
-    console.log("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",payload);
-    console.log('Creating trust circle with name:', name, 'monthlyAmount:', monthlyAmount, 'maxMembers:', maxMembers, 'startDate:', startDate, 'by user:', user);
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const joinCode = generateJoinCode();
@@ -91,67 +92,21 @@ const trustCircleService = {
           throw err; // let the error handler deal with it
         }
       } catch (err) {
+        const constraintTarget = Array.isArray(err.meta?.target)
+          ? err.meta.target.join('_')
+          : String(err.meta?.target ?? '');
+        const isNameCollision = err.code === 'P2002' &&
+          constraintTarget.includes('creatorId') &&
+          constraintTarget.includes('name');
         const isCodeCollision = err.code === 'P2002' && err.meta?.target?.includes('joinCode');
+        if (isNameCollision) {
+          throw httpError(409, 'You already created a TrustCircle with this name. Please choose another name.');
+        }
         if (!isCodeCollision) throw err;   // other errors go to the error handler
       }
     }
     throw httpError(500, 'Could not generate a unique join code');
   },
-  
-  // async joinRequest(user, payload) {
-  //   try{
-  //     const { joinCode } = payload;
-  //     console.log('Join request for trust circle with mYYYYYYYYYYYYYYYYYYYYY code',joinCode, 'by user', user,  'this sithe pay ', payload);
-  //     const trustCircle = await prisma.trustCircle.findUnique({
-  //       where: { joinCode: joinCode },
-  //        include: {
-  //         members: true,
-  //         requests: true
-  //       }
-  //     });
-  //     if (!trustCircle) {
-  //       throw new Error('Trust circle not found');
-  //     }
-  //     if (trustCircle.members.some(member => member.userId === user.id)) {
-  //       throw new Error('User is already a member of this trust circle');
-  //     }
-  //     if (trustCircle.members.length >= trustCircle.maxMembers) {
-  //       throw new Error('Trust circle is full');
-  //     }
-  //     if (trustCircle.startDate <= new Date()) {
-  //       throw new Error('Trust circle has already started');
-  //     }
-  //     console.log('Trust circle found:', trustCircle);
-  //     const result = await prisma.trustCircleMember.create({
-  //       data: {
-  //         trustCircleId: trustCircle.id,
-  //         userId: user.id,
-  //         status: 'PENDING'
-  //       }
-  //     });
-  //     return {
-  //       success: true,
-  //       message: 'Join request sent',
-  //       data: {
-  //         user,
-  //         trustCircleId: trustCircle.id,
-  //         payload
-  //       }
-  //     };
-  //   }
-  //   catch(err) {
-  //     return {
-  //       success: false,
-  //       message: 'Failed to send join request',
-  //       error: err.message,
-  //       data: {
-  //         user,
-  //         trustCircleId,
-  //         payload
-  //       }
-  //     };
-  //   }
-  // },
 
   async joinRequest(user, payload) {
     const { joinCode } = payload;
@@ -209,7 +164,6 @@ const trustCircleService = {
   
   async listRequests(user, userId) {
     try{
-      console.log('Listing requests for trust circle with id', userId, 'by user', user);
 
       const requests = await prisma.requestJoinCircle.findMany({
         where: {
@@ -231,7 +185,6 @@ const trustCircleService = {
           requestedAt: 'asc',
         },
       });
-      console.log('PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP : Requests found:', requests);
       return {
         success: true,
         message: 'Requests listed successfully',
@@ -250,31 +203,19 @@ const trustCircleService = {
       };
     }
   },
-  async joinTrustCircle(user, trustCircleId) {
-    // const JoinCircle =
-    console.log('Joining trust circle', trustCircleId, 'for user', user);
-
-    return {
-      success: true,
-      message: 'Joined trust circle',
-      data: {
-        user,
-        trustCircleId
-      }
-    };
-
-  },
-
   async leaveTrustCircle(user, trustCircleId) {
     const circleId = Number(trustCircleId);
-    await prisma.$transaction(async (tx) => {
+    const circle = await prisma.$transaction(async (tx) => {
       await lockCircle(tx, circleId);
       const circle = await tx.trustCircle.findUnique({ where: { id: circleId } });
       if (!circle || circle.status !== 'OPEN') throw new Error('You can only quit an open circle');
       if (circle.creatorId === user.id) throw new Error('The circle admin cannot quit');
       await deleteCircleMember(tx, circleId, user.id);
+      return circle;
     });
     broadcastCircleChange(circleId, user.id);
+    const memberName = user.username || `Member #${user.id}`;
+    await notifyCircleOwner(circle, 'CIRCLE_MEMBER_LEFT', 'A member left your circle', `${memberName} left "${circle.name}".`);
     return { success: true, message: 'Left trust circle' };
   },
 
@@ -307,130 +248,6 @@ const trustCircleService = {
       link: '/circles/circles',
     }).catch((error) => console.error('Could not notify removed circle member', { circleId, userId, error }));
     return { success: true, message: 'Member removed from trust circle' };
-  },
-
-  async inviteToTrustCircle(user, trustCircleId, payload) {
-    return {
-      success: true,
-      message: 'Invitation sent',
-      data: {
-        user,
-        trustCircleId,
-        payload
-      }
-    };
-  },
-
-  // async getTrustCircleMembers(user, trustCircleId) {
-  //   try{
-  //     console.log('Fetching members for trust circle with id', trustCircleId, 'by user', user);
-  //     const members = await prisma.trustCircleMember.findMany({
-  //       where: {
-  //         trustCircleId: Number(trustCircleId)
-  //       },
-  //       include: {
-  //         user: true
-  //       }
-  //     });
-  //     console.log('Trust circle members are:', members);
-      
-  //     return {
-  //       success: true,
-  //       message: 'Trust circle members fetched',
-  //       data: members
-  //     };
-  //   }
-  //   catch(err){
-  //     console.error('Error fetching trust circle members:', err);
-  //     return {
-  //       success: false,
-  //       message: 'Failed to fetch trust circle members',
-  //       error: err.message,
-  //       data: {
-  //         user,
-  //         trustCircleId
-  //       }
-  //     };
-  //   }
-  // },
-
-  async getTrustCircleMembers(user, trustCircleId) {
-  try {
-    console.log(
-      'Fetching members for trust circle with id',
-      trustCircleId,
-      'by user',
-      user
-    );
-
-    const members = await prisma.circleMember.findMany({
-      where: {
-        circleId: Number(trustCircleId)
-      },
-      include: {
-        circle: true
-      }
-    });
-
-    console.log('Trust circle members are:', members);
-
-    return {
-      success: true,
-      message: 'Trust circle members fetched',
-      data: members
-    };
-
-  } catch (err) {
-    console.error('Error fetching trust circle members:', err);
-
-    return {
-      success: false,
-      message: 'Failed to fetch trust circle members',
-      error: err.message,
-      data: {
-        user,
-        trustCircleId
-      }
-    };
-  }
-  },
-  async getTrustCircleMemberDetails(user, trustCircleId, memberId) {
-    try {
-      const result = await prisma.trustCircleMember.findUnique({
-        where: {
-          trustCircleId_userId: {
-            trustCircleId: Number(trustCircleId),
-            userId: Number(memberId)
-          }
-        },
-        include: {
-          user: true
-        }
-      });
-
-      if (!result) {
-        throw new Error('Member not found in this trust circle');
-      }
-      console.log('Trust circle memebers is:', result);
-      return {
-        success: true,
-        message: 'Trust circle member details fetched',
-        data: result
-      };
-    }
-    catch (err) {
-      console.error('Error fetching member details:', err);
-      return {
-        success: false,
-        message: 'Failed to fetch member details',
-        error: err.message,
-        data: {
-          user,
-          trustCircleId,
-          memberId
-        }
-      };
-    }
   },
 
   async closeTrustCircle(user, trustCircleId) {
@@ -511,7 +328,6 @@ const trustCircleService = {
       amount: Number(prepared.monthlyAmount),
       idempotency_key: `circle:${circleId}:start:${prepared.startedAt.getTime()}`,
     };
-    console.log(`The payload is: ${JSON.stringify(payload)}`);
 
     const schedulerUrl = process.env.TC_SCHEDULER_URL;
     let response;
@@ -523,7 +339,6 @@ const trustCircleService = {
         signal: AbortSignal.timeout(20000),
       });
     } catch {
-      console.log("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY(*((((((((((((((((((Ybr")
       throw new Error('The scheduler is unavailable. Retry start to confirm the original request');
     }
     if (!response.ok) {
@@ -547,50 +362,8 @@ const trustCircleService = {
     };
   },
 
-  async getTrustCircle(user, trustCircleId) {
-    return {
-      success: true,
-      message: 'Trust circle details fetched',
-      data: {
-        user,
-        trustCircleId
-      }
-    };
-  },
-  async updateTrustCircle(user, trustCircleId, payload) {
-    const data = {};
-    for (const field of ['name', 'monthlyAmount', 'maxMembers', 'NumberOfRounds', 'startDate']) {
-      if (payload?.[field] !== undefined) data[field] = payload[field];
-    }
-    if (!Object.keys(data).length) throw new Error('Provide at least one circle field to update');
-    if (data.name !== undefined) {
-      if (typeof data.name !== 'string' || !data.name.trim()) throw new Error('Circle name is required');
-      data.name = data.name.trim();
-    }
-    if (data.startDate !== undefined) {
-      if (typeof data.startDate !== 'string' || !Number.isFinite(Date.parse(data.startDate))) {
-        throw new Error('Invalid circle start date');
-      }
-      data.startDate = new Date(data.startDate);
-    }
-    const circle = await prisma.trustCircle.update({
-      where: { id: Number(trustCircleId), creatorId: Number(user.id), status: 'OPEN' },
-      data,
-    });
-    await notifyCircleOwner(circle, 'CIRCLE_UPDATED', 'Circle updated', `"${circle.name}" has been updated.`);
-    return {
-      success: true,
-      message: 'Trust circle updated',
-      data: {
-        user,
-        trustCircleId,
-        payload
-      }
-    };
-  },
   async listMyTrustCircles(user) {
     try{
-      console.log('Listing my trust circles for user', user);
       const circles = await prisma.trustCircle.findMany({
         where: {
           OR: [
@@ -603,7 +376,6 @@ const trustCircleService = {
           _count: { select: { messages: true } },
         }
       });
-      console.log('My trust circles are:', circles);
       
       return {
         success: true,
@@ -646,46 +418,8 @@ const trustCircleService = {
       data: circles,
     };
   },
-  async getCurrentCycle(user, trustCircleId) {
-    return {
-      success: true,
-      message: 'Current cycle fetched',
-      data: {
-        user,
-        trustCircleId
-      }
-    };
-  },
-  async createContribution(user, trustCircleId, payload) {
-    return {
-      success: true,
-      message: 'Contribution created',
-      data: {
-        user,
-        trustCircleId,
-        payload
-      }
-    };
-  },
-  async listContributions(user, trustCircleId) {
-    return {
-      success: true,
-      message: 'Contributions fetched',
-      data: {
-        user,
-        trustCircleId,
-        contributions: []
-      }
-    };
-  },
   async rejectRequest(user, trustCircleId, payload) {
     const requestId = Number(payload.requestId);
-
-    console.log(
-      'Rejecting request with ID:', requestId,
-      'for trust circle:', trustCircleId,
-      'by user:', user
-    );
 
     try {
       const { updatedRequest, circleName } = await prisma.$transaction(async (tx) => {
@@ -707,10 +441,6 @@ const trustCircleService = {
           throw new Error('You are not authorized to reject requests');
         }
 
-        // // Check if the circle is open
-        // if (circle.status !== 'OPEN') {
-        //   throw new Error('Trust circle is not open');
-        // }
 
         // Find the join request
         const request = await tx.requestJoinCircle.findUnique({
@@ -775,12 +505,6 @@ const trustCircleService = {
   
   async acceptRequest(user, trustCircleId, payload) {
   const requestId = Number(payload.requestId);
-
-  console.log(
-    'Accepting request with ID:', requestId,
-    'for trust circle:', trustCircleId,
-    'by user:', user
-  );
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -872,9 +596,6 @@ const trustCircleService = {
     });
 
     broadcastCircleChange(result.newMember.circleId);
-    console.log('Accepted request:', result.updatedRequest);
-    console.log('New member added:', result.newMember);
-
     void notifyUser(result.newMember.userId, {
       type: 'CIRCLE_JOIN',
       title: 'Join request accepted',
