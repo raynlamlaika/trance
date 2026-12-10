@@ -31,7 +31,6 @@ export default async function internalRoutes(fastify, option) {
   });
   
   fastify.post('/notify', async (request, reply) => {
-    console.log("RECEIVED BODY:", request.body);
     const { targetedUserId, type, title, body, link, senderId } = request.body;
     if (!targetedUserId || !type || !title || !body || !link) {
       if (!targetedUserId)

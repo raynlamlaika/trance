@@ -9,14 +9,10 @@ const WebSocketContext = createContext(null);
 export function WebSocketProvider({ children }) {
   const { auth } = useAuth();
   const accessToken = auth?.accessToken;
-  // console.log(`the token is ${accessToken}`);
-  // console.log("the connected user id is: ", user?.id);
 
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   
-  // THE FIX: Add a ref to track instant connection status for the socket callbacks
-  const isConnectedRef = useRef(false); 
   
   const [lastEvent, setLastEvent] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -28,7 +24,6 @@ export function WebSocketProvider({ children }) {
   useEffect(() => {
     if (!accessToken) {
       setIsConnected(false);
-      isConnectedRef.current = false;
       setSocket(null);
       setNotifications([]);
       return;
@@ -79,14 +74,7 @@ export function WebSocketProvider({ children }) {
       ws = new WebSocket(url);
 
       ws.onopen = () => {
-        console.log("[WebSocket] Connected");
-        
-        // Update both the React State (for UI) and the Ref (for instant internal logic)
         setIsConnected(true);
-        isConnectedRef.current = true;
-        
-        console.log("-------------------------------------------connected: ", isConnectedRef.current);
-        
         reconnectDelay = 1000;
         if (isReconnect) fetchHistory();
 
@@ -110,7 +98,6 @@ export function WebSocketProvider({ children }) {
       return;
     }
 
-    console.log("[WebSocket] Event received:", parsedData);
     setLastEvent(parsedData);
 
     const uniqueNotif = {
@@ -129,13 +116,10 @@ export function WebSocketProvider({ children }) {
 
       ws.onclose = (event) => {
         if (!shouldReconnect) return;
-        console.warn("[WebSocket] Closed:", event.code, event.reason);
-        console.log("Was it connected before closing: ", isConnectedRef.current);
-        
+        if (event.code !== 1000 && event.code !== 1001) {
+          console.warn("[WebSocket] Unexpected close:", event.code, event.reason);
+        }
         setIsConnected(false);
-        isConnectedRef.current = false;
-        
-        console.log("Is it connected now: ", isConnectedRef.current);
 
         setSocket(null);
         if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
