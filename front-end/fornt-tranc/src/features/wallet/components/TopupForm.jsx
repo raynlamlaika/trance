@@ -12,7 +12,6 @@ export default function TopupForm({ onSuccess, frozen = false }) {
   const [loading, setLoading] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const disabled = frozen || loading;
-  // const idem_key = crypto.randomUUID();
   const idem_key = createIdem();
 
   const handleSubmit = async (e) => {
@@ -99,7 +98,6 @@ export default function TopupForm({ onSuccess, frozen = false }) {
                 {loading ? "Processing…" : "Top up"}
               </Button>
             </form>
-          {/* </div> */}
         </div>
       )}
     </>

@@ -71,19 +71,19 @@ def test_withdrawal_blocked_for_inactive_wallet(
 
 @pytest.mark.parametrize("status", [WalletStatus.FROZEN, WalletStatus.DELETED])
 def test_transfer_blocked_for_inactive_sender(
-    client, contributor_headers, db_session, status
+    client, db_session, status
 ):
     _add_wallet(db_session, user_id=1, status=status)
     _add_wallet(db_session, user_id=2, username="otheruser", balance_minor=0)
 
     response = client.post(
-        "/m2/api/v1/wallet/transfer",
+        "/internal/v1/transfer",
         json={
+            "from_user_id": [1],
             "to_user_id": 2,
-            "amount": 1000,
+            "amount_minor": 1000,
             "idempotency_key": f"transfer-out-{status.value}",
         },
-        headers=contributor_headers,
     )
 
     assert response.status_code == 409
@@ -91,7 +91,7 @@ def test_transfer_blocked_for_inactive_sender(
 
 @pytest.mark.parametrize("status", [WalletStatus.FROZEN, WalletStatus.DELETED])
 def test_transfer_blocked_for_inactive_receiver(
-    client, contributor_headers, db_session, status
+    client, db_session, status
 ):
     _add_wallet(db_session, user_id=1)
     _add_wallet(
@@ -103,13 +103,13 @@ def test_transfer_blocked_for_inactive_receiver(
     )
 
     response = client.post(
-        "/m2/api/v1/wallet/transfer",
+        "/internal/v1/transfer",
         json={
+            "from_user_id": [1],
             "to_user_id": 2,
-            "amount": 1000,
+            "amount_minor": 1000,
             "idempotency_key": f"transfer-in-{status.value}",
         },
-        headers=contributor_headers,
     )
 
     assert response.status_code == 409
@@ -160,21 +160,21 @@ def test_repayment_blocked_for_inactive_wallet(
     assert response.status_code == 409
 
 
-def test_transfer_records_both_usernames(client, contributor_headers, db_session):
+def test_transfer_records_both_usernames(client, db_session):
     _add_wallet(db_session, user_id=1)
     _add_wallet(db_session, user_id=2, username="otheruser", balance_minor=0)
 
     response = client.post(
-        "/m2/api/v1/wallet/transfer",
+        "/internal/v1/transfer",
         json={
+            "from_user_id": [1],
             "to_user_id": 2,
-            "amount": 1000,
+            "amount_minor": 1000,
             "idempotency_key": "transfer-usernames",
         },
-        headers=contributor_headers,
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 200
 
     db_session.expire_all()
     transactions = db_session.query(WalletTransaction).all()
