@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 340" font-family="system-ui, sans-serif">
-    <rect x="0" y="0" width="560" height="340" rx="0" fill="#0b0f19"/>
-    <rect x="16" y="16" width="528" height="308" rx="18" fill="#111827"/>
-    <text x="36" y="53" fill="#f8fafc" font-size="22" font-weight="650">Withdrawal queue</text>
-    <text x="36" y="78" fill="#a3afc2" font-size="15" font-weight="400">Example requests awaiting settlement</text>
-    <rect x="36" y="104" width="488" height="55" rx="12" fill="#192438"/><text x="52" y="137" fill="#f8fafc" font-size="16" font-weight="550">Withdrawal · 250 MLC</text><text x="368" y="137" fill="#fcd34d" font-size="15" font-weight="600">Queued</text><rect x="36" y="169" width="488" height="55" rx="12" fill="#192438"/><text x="52" y="202" fill="#f8fafc" font-size="16" font-weight="550">Withdrawal · 100 MLC</text><text x="368" y="202" fill="#fcd34d" font-size="15" font-weight="600">Queued</text><rect x="36" y="234" width="488" height="55" rx="12" fill="#192438"/><text x="52" y="267" fill="#f8fafc" font-size="16" font-weight="550">Withdrawal · 75 MLC</text><text x="368" y="267" fill="#fcd34d" font-size="15" font-weight="600">Queued</text>
-    </svg>

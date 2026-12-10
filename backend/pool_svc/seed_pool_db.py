@@ -25,10 +25,10 @@ from datetime import datetime, timedelta
 # Add the app directory to the path so we can import the models
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "app"))
 
-from sqlalchemy import create_engine, select, func, delete
+from sqlalchemy import create_engine, delete
 from sqlalchemy.orm import Session
 
-from app.db.database import base, engine
+from app.db.database import base
 from app.models import (
     Pool, PoolTransaction, PoolTransactionType,
     Wallet, WalletTransaction, WalletTransactionType,
@@ -42,8 +42,6 @@ DB_URL = os.environ.get(
     "DB_URL_POOL",
     "postgresql+psycopg://pool_svc:12345678@backend-postgresql:5432/pool_db",
 )
-
-# DB_URL = "postgresql+psycopg://micro:12345678@localhost:5433/mlend"
 
 NUM_WALLETS = 13
 DAYS_BACK = 30
@@ -61,11 +59,6 @@ def new_idem_key(prefix: str, user_id: int, day_offset: int, seq: int) -> str:
 def random_amount(minor_min: int = 1000, minor_max: int = 50000) -> int:
     """Random amount in minor units (e.g. 1000 = 10.00 MLC)."""
     return random.randint(minor_min, minor_max)
-
-
-def random_day_offset() -> int:
-    """Return a day offset between 0 (20 days ago) and DAYS_BACK-1 (yesterday)."""
-    return random.randint(0, DAYS_BACK - 1)
 
 
 def random_time_of_day() -> timedelta:

@@ -74,7 +74,7 @@ def _make_token(role: str, user_id: int = 1, username: str = "testuser") -> str:
         "username": username,
         "tokenType": "access",
         "iat": now,
-        "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        "exp": now + timedelta(minutes=60),
     }
     return str(jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGO))
 
@@ -89,6 +89,12 @@ def auth_headers():
 def user2_headers():
     """Mock JWT token for a second normal user."""
     return {"Authorization": f"Bearer {_make_token('user', user_id=2, username='otheruser')}"}
+
+
+@pytest.fixture
+def contributor_headers():
+    """Mock JWT token for a contributor user."""
+    return {"Authorization": f"Bearer {_make_token('contributor')}"}
 
 
 @pytest.fixture
