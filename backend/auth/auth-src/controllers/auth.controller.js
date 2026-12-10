@@ -86,7 +86,6 @@ export async function login(req, res, next) {
 export async function changeUserRole(req, res, next) {
     try {
         const { userId, newRole } = req.body;
-        console.log("thiis tehi sthe TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT", userId, newRole);
         const result = await authService.changeUserRole(userId, newRole);
         res.status(200).json(result);
     } catch (err) {
@@ -120,7 +119,10 @@ export async function adminSetUserFrozen(req, res) {
     }
 
     try {
-        const user = await authService.setUserFrozen(userId, req.body?.frozen);
+        const user = await authService.setUserFrozen(
+            userId,
+            req.body?.frozen
+        );
         return res.status(200).json({ id: user.id, status: user.status });
     } catch (error) {
         return res.status(error.status || 400).json({ message: error.message });
