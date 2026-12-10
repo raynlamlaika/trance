@@ -53,8 +53,8 @@ export function WebSocketProvider({ children }) {
           });
           return Array.from(map.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         });
-      } catch (err) {
-        console.error("[Notifications] Failed to fetch DB history:", err);
+      } catch {
+        // Keep any notifications already loaded when the history request fails.
       }
     };
 
@@ -109,16 +109,13 @@ export function WebSocketProvider({ children }) {
       if (prevList.some((n) => n.id === uniqueNotif.id)) return prevList;
       return [uniqueNotif, ...prevList];
     });
-  } catch (err) {
-    console.error("[WebSocket] Failed to parse message:", err);
+  } catch {
+    // Ignore malformed events and keep listening for new notifications.
   }
 }; 
 
-      ws.onclose = (event) => {
+      ws.onclose = () => {
         if (!shouldReconnect) return;
-        if (event.code !== 1000 && event.code !== 1001) {
-          console.warn("[WebSocket] Unexpected close:", event.code, event.reason);
-        }
         setIsConnected(false);
 
         setSocket(null);
@@ -163,13 +160,12 @@ export function WebSocketProvider({ children }) {
         body: JSON.stringify({}),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    } catch (error) {
+    } catch {
       setNotifications((previous) =>
         previous.map((notification) =>
           notification.readAt === readAt ? { ...notification, readAt: null } : notification
         )
       );
-      console.error("Failed to mark notifications as read:", error);
     }
   };
 
