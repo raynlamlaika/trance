@@ -184,14 +184,8 @@ export default function CreateCircle() {
       setValues(initial);
       setErrors({});
     } catch (error) {
-<<<<<<< HEAD
-      const message = getCreateCircleErrorMessage(error);
-      setStatus({ type: "error", message });
-      toast.error(message);
-=======
       setStatus({ type: "error", message: error.message || "Could not create the circle." });
       toast.error(error.message || "Failed to create circle.");
->>>>>>> 1bba0428fb47b07ff4aaab7e1cb451ca95e98ffe
     } finally {
       setSubmitting(false);
     }
