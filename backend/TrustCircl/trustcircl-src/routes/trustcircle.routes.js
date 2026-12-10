@@ -3,7 +3,6 @@ import { authenticateChat, listMessages, createMessage } from '../services/circl
 import {
   createTrustCircle,
   leaveTrustCircle,
-  // inviteToTrustCircle,
   getTrustCircleMembers,
   getTrustCircleMemberDetails,
   removeTrustCircleMember,

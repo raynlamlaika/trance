@@ -15,9 +15,6 @@ export default function ManageUsers() {
   const [frozenUsers, setFrozenUsers] = useState([]);
   const [frozenLoading, setFrozenLoading] = useState(true);
   const [frozenError, setFrozenError] = useState("");
-  const [usersToBeFrozen, setUsersToBeFrozen] = useState([]);
-  const [toBeFrozenLoading, setToBeFrozenLoading] = useState(true);
-  const [toBeFrozenError, setToBeFrozenError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -74,66 +71,6 @@ export default function ManageUsers() {
     };
   }, [accessToken, setAccessToken, user?.role]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadUsersToBeFrozen() {
-      setToBeFrozenLoading(true);
-      setToBeFrozenError("");
-
-      try {
-        const request = (token) => fetch(
-          `${API_BASE_URL_LOANS}/tobefrezzed`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-            credentials: "include",
-          },
-        );
-
-        let token = accessToken;
-        let response = token ? await request(token) : null;
-
-        if (!response || response.status === 401) {
-          const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
-            method: "POST",
-            credentials: "include",
-          });
-
-          if (!refreshResponse.ok) {
-            throw new Error("Your session has expired. Please log in again.");
-          }
-
-          const refreshData = await refreshResponse.json();
-          token = refreshData.accessToken;
-          setAccessToken(token);
-          response = await request(token);
-        }
-
-        const data = await response.json().catch(() => null);
-        if (!response.ok || !Array.isArray(data)) {
-          throw new Error(data?.message || "Could not load accounts to be frozen.");
-        }
-
-        if (!cancelled) setUsersToBeFrozen(data);
-      } catch (requestError) {
-        if (!cancelled) {
-          setUsersToBeFrozen([]);
-          setToBeFrozenError(
-            requestError.message || "Could not load accounts to be frozen.",
-          );
-        }
-      } finally {
-        if (!cancelled) setToBeFrozenLoading(false);
-      }
-    }
-
-    if (user?.role === "admin") loadUsersToBeFrozen();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, setAccessToken, user?.role]);
-
   if (user?.role !== "admin") {
     return <Navigate to="/data" replace />;
   }
@@ -165,7 +102,6 @@ export default function ManageUsers() {
   }
 
   const visibleFrozenUsers = frozenUsers.slice(-5);
-  const visibleUsersToBeFrozen = usersToBeFrozen.slice(-5);
 
   return (
     <main className="mx-auto w-full max-w-5xl p-4 text-foreground sm:p-6 lg:p-8">
@@ -265,52 +201,6 @@ export default function ManageUsers() {
                     {frozenUser.username}
                   </span>
                   <span className="text-sm text-muted-foreground">Frozen</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="mt-8">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold">To be frozen</h2>
-          {!toBeFrozenLoading && !toBeFrozenError && (
-            <span className="text-sm text-muted-foreground">{usersToBeFrozen.length}</span>
-          )}
-        </div>
-
-        {toBeFrozenLoading && (
-          <p className="text-sm text-muted-foreground">Loading accounts to be frozen...</p>
-        )}
-        {toBeFrozenError && (
-          <p role="alert" className="text-sm text-destructive">{toBeFrozenError}</p>
-        )}
-        {!toBeFrozenLoading && !toBeFrozenError && usersToBeFrozen.length === 0 && (
-          <p className="text-sm text-muted-foreground">No accounts are scheduled to be frozen.</p>
-        )}
-        {visibleUsersToBeFrozen.length > 0 && (
-          <ul className="divide-y divide-border border-y border-border">
-            {visibleUsersToBeFrozen.map((scheduledUser) => (
-              <li key={scheduledUser.id}>
-                <Link
-                  to={`/users/${encodeURIComponent(scheduledUser.username)}`}
-                  className="flex min-h-16 items-center gap-3 py-3 hover:bg-muted/40"
-                >
-                  {scheduledUser.avatar_url ? (
-                    <img
-                      src={scheduledUser.avatar_url}
-                      alt=""
-                      className="h-10 w-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="grid h-10 w-10 place-items-center rounded-full bg-muted text-muted-foreground">
-                      <UserRound size={18} aria-hidden="true" />
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {scheduledUser.username}
-                  </span>
-                  <span className="text-sm text-muted-foreground">Scheduled</span>
                 </Link>
               </li>
             ))}

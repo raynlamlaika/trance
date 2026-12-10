@@ -89,16 +89,6 @@ const initial = {
   startDate: "", // today in YYYY-MM-DD
 };
 
-// TEMP fake backend: delete this when the real API exists.
-// Name the circle "fail" to see the red alert.
-const fakeCreateCircle = (data) =>
-  new Promise((resolve, reject) =>
-    setTimeout(() => {
-      if (data.name.toLowerCase() === "fail") reject(new Error("Server error"));
-      else resolve({ id: "CIR-" + Math.random().toString(36).slice(2, 8).toUpperCase() });
-    }, 600)
-  );
-
 function FormField({ id, label, hint, error, children }) {
   return (
     <div className="space-y-1.5">
