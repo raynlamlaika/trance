@@ -18,39 +18,60 @@ async function persistNotification(userId, type, title, body, link) {
 }
 
 async function sendPendingNotifications() {
-    const messages = await prisma.notificationOutbox.findMany({
-        orderBy: { createdAt: "asc" },
-    });
-
-    for (const message of messages) {
+    while (true) {
         try {
-            const response = await fetch(
-                `${config.NOTIFY_BASE_URL.replace(/\/+$/, "")}${ENDPOINT}`,
-                {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({
-                        targetedUserId: message.targetedUserId,
-                        type: message.type,
-                        title: message.title,
-                        body: message.body,
-                        link: message.link,
-                    }),
-                    signal: AbortSignal.timeout(TIMEOUT_MS),
+            const sent = await prisma.$transaction(
+                async (tx) => {
+                    const [message] = await tx.$queryRaw`
+                        SELECT
+                            id,
+                            targeted_user_id AS "targetedUserId",
+                            type,
+                            title,
+                            body,
+                            link
+                        FROM "notification_outbox"
+                        ORDER BY created_at ASC
+                        LIMIT 1
+                        FOR UPDATE SKIP LOCKED
+                    `;
+
+                    if (!message) return false;
+
+                    const response = await fetch(
+                        `${config.NOTIFY_BASE_URL.replace(/\/+$/, "")}${ENDPOINT}`,
+                        {
+                            method: "POST",
+                            headers: { "content-type": "application/json" },
+                            body: JSON.stringify({
+                                targetedUserId: message.targetedUserId,
+                                type: message.type,
+                                title: message.title,
+                                body: message.body,
+                                link: message.link,
+                            }),
+                            signal: AbortSignal.timeout(TIMEOUT_MS),
+                        },
+                    );
+
+                    if (!response.ok) {
+                        logger.warn(
+                            { status: response.status },
+                            "notification not sent; keeping it queued",
+                        );
+                        return false;
+                    }
+
+                    await tx.notificationOutbox.delete({
+                        where: { id: message.id },
+                    });
+
+                    return true;
                 },
+                { timeout: 10_000 },
             );
 
-            if (!response.ok) {
-                logger.warn(
-                    { status: response.status },
-                    "notification not sent; keeping it queued",
-                );
-                break;
-            }
-
-            await prisma.notificationOutbox.delete({
-                where: { id: message.id },
-            });
+            if (!sent) break;
         } catch (error) {
             logger.warn(
                 { err: error },
