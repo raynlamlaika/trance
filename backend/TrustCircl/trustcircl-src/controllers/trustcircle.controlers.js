@@ -5,22 +5,13 @@ export async function createTrustCircle(req, res, next) {
         const result = await trustCircleService.createTrustCircle(req.user, req.body);
         res.status(201).json(result);
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        res.status(err.status || 400).json({ message: err.message });
     }
 }
 
 export async function leaveTrustCircle(req, res, next) {
     try {
         const result = await trustCircleService.leaveTrustCircle(req.user, req.params.id);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function inviteToTrustCircle(req, res, next) {
-    try {
-        const result = await trustCircleService.inviteToTrustCircle(req.user, req.params.id, req.body);
         res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
