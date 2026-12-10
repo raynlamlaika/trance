@@ -244,7 +244,7 @@ sequenceDiagram
 |---|---|---|
 | Password registration | `RegisterForm.jsx` | Auth `POST /auth/register` |
 | Email verification | `RegisterForm.jsx` | Auth `POST /auth/verify-email` |
-| Google/GitHub sign-in | `LoginForm.jsx` | Auth `/auth/google`, `/auth/github`, callbacks |
+| GitHub sign-in | `LoginForm.jsx`, `RegisterForm.jsx` | Auth `/auth/github`, callback |
 | Current user/session | `useAuth.jsx` | Auth `POST /auth/refresh`, `GET /auth/users/me` |
 | Avatar upload/removal | `ProfileHelper.jsx` | Auth `POST/DELETE /auth/users/me/avatar` |
 | Public profile | `PublicProfile.jsx` | Auth `GET /auth/users/:username` |

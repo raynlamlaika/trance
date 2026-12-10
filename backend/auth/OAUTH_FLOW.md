@@ -1,6 +1,6 @@
 # OAuth sign-in flow
 
-This project uses Passport strategies for Google and GitHub. The provider
+This project uses Passport for GitHub OAuth. The provider
 authenticates the person; the auth service then finds or creates a local user
 and issues the app's own tokens.
 
@@ -12,15 +12,15 @@ sequenceDiagram
     actor User
     participant UI as React app
     participant API as Auth service (Express + Passport)
-    participant Provider as Google or GitHub
+    participant Provider as GitHub
     participant DB as Prisma database
 
-    User->>UI: Click Google or GitHub sign-in
-    UI->>API: Navigate to GET /auth/{provider}
+    User->>UI: Click GitHub sign-in
+    UI->>API: Navigate to GET /auth/github
     API->>Provider: Redirect to authorize (requested scopes)
     Provider->>User: Sign in and approve access
     User->>Provider: Approve
-    Provider-->>API: Redirect to /auth/{provider}/callback?code=...
+    Provider-->>API: Redirect to /auth/github/callback?code=...
     Note over API,Provider: Passport exchanges the code and obtains the provider profile.
     API->>DB: Find or create the local user
     DB-->>API: Local user
@@ -51,16 +51,16 @@ flowchart LR
     end
 
     subgraph Auth["Auth backend"]
-        StartRoute["GET /auth/google<br/>GET /auth/github<br/>auth.routes.js"]
+        StartRoute["GET /auth/github<br/>auth.routes.js"]
         Strategy["Passport strategy<br/>lib/passport.js"]
         Callback["Provider callback route<br/>auth.routes.js"]
-        LocalUser["Find or create local user<br/>Google email / GitHub ID"]
+        LocalUser["Find or create local user<br/>GitHub ID"]
         IssueTokens["Create app JWTs<br/>auth.controller.js"]
         Refresh["POST /auth/refresh"]
         CurrentUser["GET /auth/users/me"]
     end
 
-    Provider[("Google or GitHub")]
+    Provider[("GitHub")]
     Database[("Prisma database")]
 
     User -->|click sign-in| Login
@@ -111,19 +111,19 @@ sequenceDiagram
     participant Browser
     participant App as React app
     participant Auth as Auth API + Passport
-    participant IdP as Google or GitHub
+    participant IdP as GitHub
     participant DB as Prisma database
 
     User->>Browser: Click provider button
     Browser->>App: Run window.location.href
-    App-->>Browser: Navigate to /auth/{provider}
-    Browser->>Auth: GET /auth/{provider}
+    App-->>Browser: Navigate to /auth/github
+    Browser->>Auth: GET /auth/github
     Auth-->>Browser: 302 redirect to provider authorization page
     Browser->>IdP: Request authorization
     IdP->>User: Authenticate and request consent
     User->>IdP: Approve
     IdP-->>Browser: Redirect to callback with short-lived code
-    Browser->>Auth: GET /auth/{provider}/callback?code=...
+    Browser->>Auth: GET /auth/github/callback?code=...
     Auth->>IdP: Server-side code-to-provider-token exchange
     IdP-->>Auth: Provider access token and profile
     Note over Auth,IdP: GitHub uses its provider access token to request the verified primary email when needed.
@@ -149,25 +149,16 @@ sequenceDiagram
 
 | Token | Issued by | Used for | Where this project keeps it |
 |---|---|---|---|
-| Provider authorization code | Google or GitHub | One-time backend exchange for provider credentials/profile | Callback query, handled by Passport |
-| Provider access token | Google or GitHub | Provider API access; GitHub uses it to fetch email details | Backend strategy callback only |
+| Provider authorization code | GitHub | One-time backend exchange for provider credentials/profile | Callback query, handled by Passport |
+| Provider access token | GitHub | Provider API access to fetch verified email details | Backend strategy callback only |
 | App access JWT | This auth backend | Authenticate API calls such as `/auth/users/me` | HttpOnly cookie and React auth state |
 | App refresh JWT | This auth backend | Renew the app access token | HttpOnly cookie and `user_sessions` row |
 
-## Provider-specific user handling
+## GitHub account handling
 
 ```mermaid
 flowchart LR
-    Start([Provider returns profile]) --> Which{Provider?}
-
-    Which -->|Google| GEmail[Read profile email]
-    GEmail --> GFind{Local account has same email?}
-    GFind -->|Yes| GVerify[Mark email verified]
-    GFind -->|No| GCreate[Create local account<br/>with generated random password]
-    GVerify --> Common
-    GCreate --> Common
-
-    Which -->|GitHub| GHId[Look up immutable GitHub ID]
+    Start([GitHub returns profile]) --> GHId[Look up immutable GitHub ID]
     GHId --> GHFound{Linked account exists?}
     GHFound -->|Yes, active| Common
     GHFound -->|Yes, inactive| GHFail[Reject sign-in]
@@ -185,13 +176,12 @@ flowchart LR
     classDef decision fill:#fff7d6,stroke:#d69e00,color:#111827
     classDef local fill:#e8f7ed,stroke:#238636,color:#111827
     classDef failure fill:#ffe8e8,stroke:#dc2626,color:#111827
-    class Which,GFind,GHFound,GHTaken decision
-    class GEmail,GVerify,GCreate,GHId,GHEmail,GHNoEmail,GHCreate provider
+    class GHFound,GHTaken decision
+    class GHId,GHEmail,GHNoEmail,GHCreate provider
     class Common,Cookies,Redirect local
     class GHFail failure
 ```
 
-**Important distinction:** Google reuses a local account when its email matches.
 GitHub accounts are associated by GitHub ID; a matching email alone does not
 link a GitHub identity to an existing account.
 
@@ -199,11 +189,10 @@ link a GitHub identity to an existing account.
 
 ### 1. The browser starts OAuth
 
-Both login and registration screens navigate to the auth service; the browser
+The login and registration screens navigate to the auth service; the browser
 does not send the provider credentials to the React app.
 
 ```jsx
-window.location.href = `${AUTH_API_BASE_URL}/auth/google`;
 window.location.href = `${AUTH_API_BASE_URL}/auth/github`;
 ```
 
@@ -211,29 +200,16 @@ Source: [LoginForm.jsx](../../front-end/fornt-tranc/src/features/auth/components
 
 ### 2. Routes hand off to Passport
 
-The start routes choose scopes and redirect through Passport. The callback
-routes invoke the provider strategy, then the shared callback issues app
-tokens.
+The GitHub start route chooses scopes and redirects through Passport. Its
+callback invokes the provider strategy, then the callback issues app tokens.
 
 ```js
 authRoutes.get(
-  '/google',
-  passport.authenticate('google', {
-    scope: ['openid', 'profile', 'email'],
+  '/github',
+  passport.authenticate('github', {
+    scope: ['user:email'],
     session: false
   })
-);
-
-authRoutes.get(
-  '/google/callback',
-  passport.authenticate('google', {
-    session: false,
-    failureRedirect: new URL(
-      '/login',
-      process.env.FRONTEND_URL || 'http://localhost:8080'
-    ).toString()
-  }),
-  googleCallback
 );
 ```
 
@@ -245,13 +221,11 @@ Source: [auth.routes.js](./auth-src/routes/auth.routes.js)
 
 ### 3. Passport maps the provider identity to a local user
 
-Google checks the provider email and either verifies the matching local account
-or creates one. GitHub first checks the immutable GitHub ID, then creates a
-local account if that identity is new.
+GitHub first checks the immutable GitHub ID, then creates a local account if
+that identity is new.
 
 Sources:
 [passport.js](./auth-src/lib/passport.js),
-[Google strategy](./auth-src/lib/passport.js#L71),
 [GitHub strategy](./auth-src/lib/passport.js#L132)
 
 ### 4. The callback creates the app session

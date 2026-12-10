@@ -89,7 +89,16 @@ const trustCircleService = {
           throw err; // let the error handler deal with it
         }
       } catch (err) {
+        const constraintTarget = Array.isArray(err.meta?.target)
+          ? err.meta.target.join('_')
+          : String(err.meta?.target ?? '');
+        const isNameCollision = err.code === 'P2002' &&
+          constraintTarget.includes('creatorId') &&
+          constraintTarget.includes('name');
         const isCodeCollision = err.code === 'P2002' && err.meta?.target?.includes('joinCode');
+        if (isNameCollision) {
+          throw httpError(409, 'You already created a TrustCircle with this name. Please choose another name.');
+        }
         if (!isCodeCollision) throw err;   // other errors go to the error handler
       }
     }

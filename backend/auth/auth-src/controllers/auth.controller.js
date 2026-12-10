@@ -224,7 +224,7 @@ export function generateRefreshToken(user) {
     );
 }
 
-export async function googleCallback(req, res, next) {
+export async function githubCallback(req, res, next) {
     try {
         const user = req.user;
         const accessToken = generateAccessToken(user);
@@ -246,8 +246,6 @@ export async function googleCallback(req, res, next) {
         next(err);
     }
 }
-
-export const githubCallback = googleCallback;
 
 
 export async function chnagePassword(req, res) {

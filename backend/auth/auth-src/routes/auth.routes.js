@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { validationDic, loginValidation, registerValidation, updateUserSchema, validate } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen, chnagePassword} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen, chnagePassword} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
 import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } from '../services/auth.service.public.js';
 import passport, { githubOAuthEnabled } from '../lib/passport.js';
@@ -46,27 +46,7 @@ authRoutes.delete('/users/me/avatar', authenticate, removeAvatar);
 authRoutes.post('/users/me/change-password', authenticate, chnagePassword); // Add this line to handle changing user password
 
 
-//oauth routes
-authRoutes.get(
-    '/google',
-    passport.authenticate('google', {
-        scope: ['openid', 'profile', 'email'],
-        session: false
-    })
-);
-
-authRoutes.get(
-    '/google/callback',
-    passport.authenticate('google', {
-        session: false,
-        failureRedirect: new URL(
-            '/login',
-            process.env.FRONTEND_URL || 'http://localhost:8080'
-        ).toString()
-    }),
-    googleCallback
-);
-
+// OAuth routes
 const githubOAuthUnavailable = (req, res, next) => {
     if (!githubOAuthEnabled) {
         return res.status(503).json({ message: 'GitHub OAuth is not configured' });
@@ -101,7 +81,7 @@ authRoutes.get(
 );
 
 
-authRoutes.post('/internal/auth/role', changeUserRole); // Add this line to handle Google OAuth callback
+authRoutes.post('/internal/auth/role', changeUserRole);
 
 
 
