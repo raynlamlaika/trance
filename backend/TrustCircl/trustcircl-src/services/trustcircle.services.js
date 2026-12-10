@@ -193,14 +193,17 @@ const trustCircleService = {
   },
   async leaveTrustCircle(user, trustCircleId) {
     const circleId = Number(trustCircleId);
-    await prisma.$transaction(async (tx) => {
+    const circle = await prisma.$transaction(async (tx) => {
       await lockCircle(tx, circleId);
       const circle = await tx.trustCircle.findUnique({ where: { id: circleId } });
       if (!circle || circle.status !== 'OPEN') throw new Error('You can only quit an open circle');
       if (circle.creatorId === user.id) throw new Error('The circle admin cannot quit');
       await deleteCircleMember(tx, circleId, user.id);
+      return circle;
     });
     broadcastCircleChange(circleId, user.id);
+    const memberName = user.username || `Member #${user.id}`;
+    await notifyCircleOwner(circle, 'CIRCLE_MEMBER_LEFT', 'A member left your circle', `${memberName} left "${circle.name}".`);
     return { success: true, message: 'Left trust circle' };
   },
 

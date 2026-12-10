@@ -1,77 +1,7 @@
-# import logging
-# from typing import List, Dict, Any
-
-# import httpx
-# from app.config import settings
-
-# logger = logging.getLogger(__name__)
-
-# NOTIFY_ENDPOINT = "/api/internal/notify"
-# AUTH_ENDPOINT = "/api/internal/auth"
-
-# notify_client = httpx.Client(base_url=settings.NOTIFY_BASE_URL, timeout=5.0)
-# auth_client = httpx.Client(base_url=settings.AUTH_BASE_URL, timeout=5.0)
-
-
-# def _send(payload: Dict[str, Any], client: httpx.Client = notify_client, endpoint: str = NOTIFY_ENDPOINT) -> bool:
-#     try:
-#         response = client.post(endpoint, json=payload)
-#         response.raise_for_status()
-#         logger.info(
-#             "Notification sent to %s (%s -> %s)",
-#             payload.get("user_id"), endpoint, response.status_code,
-#         )
-#         return True
-#     except httpx.HTTPStatusError as exc:
-#         logger.warning(
-#             "Notification rejected by %s for %s: %s %s",
-#             endpoint, payload.get("user_id"),
-#             exc.response.status_code, exc.response.text,
-#         )
-#         return False
-#     except httpx.RequestError as exc:
-#         logger.warning("Notification request failed for %s: %s", payload.get("user_id"), exc)
-#         return False
-#     except Exception as exc:
-#         logger.warning("Unexpected error sending notification for %s: %s", payload.get("user_id"), exc)
-#         return False
-
-
-# def notify_user(payload: Dict[str, Any]) -> bool:
-
-#     return _send(payload)
-
-
-# def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
-
-#     return [_send(payload) for payload in payloads]
-
-
-# def send_add_contribution_role(user_id: int) -> bool:
-#     # payload = {
-#     #     "user_id": str(user_id),
-#     #     "type": "ADD_CONTRIBUTION_ROLE",
-#     #     "message": "You have been granted the contribution role.",
-#     # }
-#     # return _send(payload, client=auth_client, endpoint=AUTH_ENDPOINT)
-#     return True  # Temporarily bypassing the notification for adding contribution role
-
-# def send_delete_contribution_role(user_id: int) -> bool:
-#     # payload = {
-#     #     "user_id": str(user_id),
-#     #     "type": "DELETE_CONTRIBUTION_ROLE",
-#     #     "message": "You have lost the contribution role.",
-#     # }
-#     # return _send(payload, client=auth_client, endpoint=AUTH_ENDPOINT)
-#     return True  # Temporarily bypassing the notification for deleting contribution role
-
-
-
 import logging
 from typing import List, Dict, Any
 
 import httpx
-# from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import session
@@ -109,7 +39,7 @@ def _send() -> List[int]:
 
         for notif in pending:
             try:
-                resp =notify_client.post(NOTIFY_ENDPOINT, json=notif.payload)
+                resp = notify_client.post(NOTIFY_ENDPOINT, json=notif.payload)
             except httpx.RequestError as exc:
                 logger.warning(
                     "Notification request failed for %s (id=%s): %s",
@@ -159,39 +89,12 @@ def _persist(payloads: List[Dict[str, Any]]) -> List[int]:
         ]
         db.add_all(rows)
         db.commit()
-
-        # ids: List[int] = []
-        # for r in rows:
-        #     db.refresh(r)
-        #     ids.append(r.id)
-        # return ids
     except Exception as exc:
         db.rollback()
         logger.error("Failed to persist notifications: %s", exc)
         raise
     finally:
         db.close()
-
-
-def notify_user(payload: Dict[str, Any]) -> bool:
-    """
-    Persist the notification, then try to flush the queue.
-    Returns True iff this specific notification was actually delivered
-    (i.e. it was sent and deleted from the DB in this call).
-    """
-    # try:
-    #     notif_id = _persist([payload])[0]
-    # except Exception:
-    #     return False
-
-    try:
-        _persist([payload])
-        _send()
-    except Exception as exc:
-        logger.warning("Flush after persist failed: %s", exc)
-        # return False
-
-    # return notif_id in sent_ids
 
 
 def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
@@ -208,7 +111,6 @@ def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
         _send()
     except Exception as exc:
         logger.warning("Flush after bulk persist failed: %s", exc)
-        
 
 
 def send_add_contribution_role(user_id: int) -> bool:
@@ -241,16 +143,3 @@ def send_add_contribution_role(user_id: int) -> bool:
     except Exception as exc:
         logger.warning("Unexpected error updating role for user=%s: %s", user_id, exc)
         raise
-
-
-# def flush_pending() -> int:
-#     """
-#     Public hook for a background task / cron / startup hook.
-#     Attempts to drain the notification table.
-#     Returns the number of notifications successfully sent.
-#     """
-#     try:
-#         return len(_send())
-#     except Exception as exc:
-#         logger.warning("flush_pending failed: %s", exc)
-#         return 0
