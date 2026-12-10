@@ -8,21 +8,10 @@ import {
 } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { toast } from "sonner";
 import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/components/CircleApi.jsx";
-
-const CONTRIBUTION_AMOUNTS = [50, 100, 200, 300];
-const POOL_API_BASE_URL = `${window.location.origin}/m2`;
 
 export function getPublicProfile(username) {
   return fetch(
@@ -51,10 +40,6 @@ export default function PublicProfile() {
   const [friendStatusLoading, setFriendStatusLoading] = useState(false);
   const [friendLoading, setFriendLoading] = useState(false);
   const [friendError, setFriendError] = useState(null);
-  const [contributionDialogOpen, setContributionDialogOpen] = useState(false);
-  const [contributionAmount, setContributionAmount] = useState(null);
-  const [contributionLoading, setContributionLoading] = useState(false);
-  const [contributionError, setContributionError] = useState(null);
   const [moderationLoading, setModerationLoading] = useState(false);
   const [moderationInfo, setModerationInfo] = useState(null);
   const isItYou = Boolean(
@@ -345,64 +330,6 @@ export default function PublicProfile() {
       setFriendLoading(false);
     }
   }
-  async function sendContribution() {
-    if (
-      !profile ||
-      !user ||
-      contributionAmount === null ||
-      contributionLoading
-    ) {
-      return;
-    }
-
-    setContributionLoading(true);
-    setContributionError(null);
-
-    try {
-      if (!accessToken) {
-        throw new Error("Sign in to send a contribution.");
-      }
-
-      const response = await fetch(
-        `${POOL_API_BASE_URL.replace(/\/+$/, "")}/api/v1/wallet/transfer`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            to_user_id: profile.id,
-            amount: contributionAmount,
-            idempotency_key: crypto.randomUUID(),
-          }),
-        }
-      );
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(data.detail || data.message || "Failed to send contribution");
-      }
-
-      toast.success(`Sent ${contributionAmount} MLC to ${profile.username}`);
-      setContributionDialogOpen(false);
-      setContributionAmount(null);
-    } catch (err) {
-      setContributionError(err.message || "Failed to send contribution.");
-    } finally {
-      setContributionLoading(false);
-    }
-  }
-
-  function closeContributionDialog() {
-    if (contributionLoading) return;
-    setContributionDialogOpen(false);
-    setContributionAmount(null);
-    setContributionError(null);
-  }
-
   async function removeFriend() {
     if (!profile || friendLoading) return;
 
@@ -583,81 +510,11 @@ export default function PublicProfile() {
             </Button>
           )}
 
-          <Button
-            onClick={() => {
-              setContributionError(null);
-              setContributionDialogOpen(true);
-            }}
-            disabled={contributionLoading}
-          >
-            Send contribution
-          </Button>
-
           {friendError && (
             <p className="text-sm text-red-500">{friendError}</p>
           )}
         </div>
       )}
-
-      <Dialog
-        open={contributionDialogOpen}
-        onOpenChange={(open) => {
-          if (open) {
-            setContributionDialogOpen(open);
-          } else {
-            closeContributionDialog();
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Send a contribution</DialogTitle>
-            <DialogDescription>
-              Choose a one-time amount to send to {profile.username}.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid grid-cols-2 gap-3">
-            {CONTRIBUTION_AMOUNTS.map((amount) => (
-              <Button
-                key={amount}
-                type="button"
-                variant={contributionAmount === amount ? "default" : "outline"}
-                aria-pressed={contributionAmount === amount}
-                disabled={contributionLoading}
-                onClick={() => setContributionAmount(amount)}
-                className="h-12 text-base"
-              >
-                {amount} MLC
-              </Button>
-            ))}
-          </div>
-
-          {contributionError && (
-            <p role="alert" className="text-sm text-destructive">
-              {contributionError}
-            </p>
-          )}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={contributionLoading}
-              onClick={closeContributionDialog}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={contributionAmount === null || contributionLoading}
-              onClick={sendContribution}
-            >
-              {contributionLoading ? "Sending..." : "Send once"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
     </div>
   );

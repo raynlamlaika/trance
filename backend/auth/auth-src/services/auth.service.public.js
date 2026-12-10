@@ -97,10 +97,18 @@ export async function getFrozenUsers(req, res) {
       },
       orderBy: { username: 'asc' },
     });
-
     return res.json(users);
   } catch (error) {
     console.error('Error fetching frozen users:', error);
     return res.status(500).json({ message: 'Internal server error' });
   }
+}
+
+export async function getActiveAdminIds() {
+  const admins = await prisma.users.findMany({
+    where: { role: "admin", status: "active" },
+    select: { id: true },
+  });
+
+  return admins.map((admin) => admin.id);
 }
