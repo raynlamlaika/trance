@@ -1,17 +1,30 @@
-// DRAFT: the rules below are decisions your team must make. Replace each [TODO].
-// I'm not a lawyer; have the final text reviewed before real users see it.
 export const TERMS = [
   {
-    title: "1. How a circle works",
-    text: "A trust circle is a private agreement between its members. Every period, each member pays the agreed amount. Each round, the collected pot goes to one member. [TODO: confirm how the payout order is decided.]",
+    title: "1. Circle setup",
+    text: "The creator chooses the contribution amount per member, payment interval, number of rounds, and maximum membership. The creator is also a member and counts toward the membership limit. Review these settings before creating the circle.",
   },
   {
-    title: "2. Your commitment",
-    text: "By joining, you promise to pay on time for every round, including the rounds after you have received the pot. [TODO: confirm.]",
+    title: "2. Joining and approval",
+    text: "Using a circle code sends a request to join; it does not add you automatically. The creator must approve your request while the circle is open. Do not share the code publicly.",
   },
-  { title: "3. Late or missed payments", text: "[TODO: describe the grace period, any penalty, and who is notified.]" },
-  { title: "4. Leaving a circle", text: "[TODO: describe when a member can leave and what happens to money already paid in.]" },
-  { title: "5. Disputes", text: "[TODO: describe how disagreements between members are handled.]" },
-  { title: "6. Your data", text: "[TODO: describe which data is stored and who can see it.]" },
-  { title: "7. What MicroLend does and does not do", text: "[TODO: state clearly what MicroLend guarantees and what it does not.]" },
+  {
+    title: "3. Contributions and payouts",
+    text: "For each turn, every member except the designated recipient contributes the agreed amount, and the recipient receives the transfers. Each member is scheduled to receive one payout per round. Your contribution commitment continues after you receive a payout.",
+  },
+  {
+    title: "4. Payout order",
+    text: "The payout order is set when the creator starts the full circle and follows the members’ join order. The order cannot be changed after the circle starts.",
+  },
+  {
+    title: "5. Payment schedule and failed transfers",
+    text: "The first transfer turn is initiated when the circle starts. Later turns follow the payment interval shown in the circle settings. Transfers depend on members having available funds and eligible accounts. If Pool rejects a transfer, the circle is paused and its members are notified. If Pool is temporarily unavailable, the turn can be retried. The Trust Circle scheduler does not add a late-payment fee.",
+  },
+  {
+    title: "6. Leaving and changing a circle",
+    text: "Before the circle starts, members may leave, and the creator may update the circle, remove members, or close it. After it starts, these changes and exits are unavailable through the Trust Circle service. Members remain responsible for their scheduled contributions.",
+  },
+  {
+    title: "7. Member and platform responsibilities",
+    text: "MicroLend coordinates membership, schedules, notifications, and payment requests, but cannot guarantee that every member has sufficient funds or that every transfer will succeed. Members are responsible for reviewing the schedule and resolving payment issues promptly.",
+  },
 ];
