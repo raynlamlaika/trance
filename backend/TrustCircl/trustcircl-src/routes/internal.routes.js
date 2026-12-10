@@ -1,0 +1,19 @@
+import { Router } from 'express';
+import { deleteUserData } from '../services/user-deletion.service.js';
+
+export const internalRouter = Router();
+
+internalRouter.post('/users/:userId/delete', async (req, res, next) => {
+  try {
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId < 1 || userId > 2147483647) {
+      return res.status(400).json({ error: 'Invalid user id' });
+    }
+
+    const result = await deleteUserData(userId);
+    if (result.updated === 0) return res.status(404).json({ error: 'User not found' });
+    return res.status(200).json({ user_id: userId, ...result });
+  } catch (error) {
+    return next(error);
+  }
+});
