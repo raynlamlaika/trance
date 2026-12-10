@@ -25,6 +25,7 @@ class WithdrawalStatus(str, Enum):
 class WalletStatus(str, Enum):
     ACTIVE = "ACTIVE"
     FROZEN = "FROZEN"
+    DELETED = "DELETED"
 
 
 class ContributionStatus(str, Enum):
