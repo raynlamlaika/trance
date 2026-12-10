@@ -24,11 +24,10 @@ def pool_history(
     limit: int = Query(1, ge=1, lt=200),
     order: str = Query("DESC"),
     type: str = Query("ALL"),
-    search: str = Query("", max_length=100),
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ) -> list[PoolTransactionOut]:
-    return get_pool_transactions(db, skip=skip, limit=limit, order=order, type=type, search=search)
+    return get_pool_transactions(db, skip=skip, limit=limit, order=order, type=type)
 
 
 @router.get("/withdrawals/queued", response_model=list[WithdrawalOut])
@@ -60,56 +59,58 @@ def settle(
     return _process_queued_withdrawals(db=db)
 
 
-@router.post("/wallets/{user_id}/freeze", response_model=WalletBalance)
-def freeze_wallet(
-    user_id: int = Path(...),
-    db: Session = Depends(get_db),
-    _admin: User = Depends(get_current_admin_user),
-) -> WalletBalance:
-    ids = [user_id]
-    wallets = ensure_wallets(db, ids)
-    if not wallets:
-        raise HTTPException(404, "Wallet not found")
-    wallets[user_id].status = WalletStatus.FROZEN
-    db.commit()
-    username = wallets[user_id].username or f"user_{user_id}"
-    try:
-        notify_users([{
-            "targetedUserId": str(user_id),
-            "type": "WALLET_FROZEN",
-            "title": "Wallet Frozen",
-            "body": "Your wallet has been frozen.",
-            "link": "/wallet",
-        }])
-    except Exception:
-        logger.exception("Failed to send freeze notification")
-    return WalletBalance.model_validate(wallets[user_id])
+# @router.post("/wallets/{user_id}/freeze", response_model=WalletBalance)
+# def freeze_wallet(
+#     user_id: int = Path(...),
+#     db: Session = Depends(get_db),
+#     _admin: User = Depends(get_current_admin_user),
+# ) -> WalletBalance:
+#     ids = [user_id]
+#     wallets = ensure_wallets(db, ids)
+#     if not wallets:
+#         raise HTTPException(404, "Wallet not found")
+#     if wallets[user_id].status == WalletStatus.DELETED:
+#         raise HTTPException(409, "Deleted wallets cannot be frozen")
+#     wallets[user_id].status = WalletStatus.FROZEN
+#     db.commit()
+#     try:
+#         notify_users([{
+#             "targetedUserId": str(user_id),
+#             "type": "WALLET_FROZEN",
+#             "title": "Wallet Frozen",
+#             "body": "Your wallet has been frozen.",
+#             "link": "/wallet",
+#         }])
+#     except Exception:
+#         logger.exception("Failed to send freeze notification")
+#     return WalletBalance.model_validate(wallets[user_id])
 
 
-@router.post("/wallets/{user_id}/unfreeze", response_model=WalletBalance)
-def unfreeze_wallet(
-    user_id: int = Path(...),
-    db: Session = Depends(get_db),
-    _admin: User = Depends(get_current_admin_user),
-) -> WalletBalance:
-    ids = [user_id]
-    wallets = ensure_wallets(db, ids)
-    if not wallets:
-        raise HTTPException(404, "Wallet not found")
-    wallets[user_id].status = WalletStatus.ACTIVE
-    db.commit()
-    username = wallets[user_id].username or f"user_{user_id}"
-    try:
-        notify_users([{
-            "targetedUserId": str(user_id),
-            "type": "WALLET_UNFROZEN",
-            "title": "Wallet Unfrozen",
-            "body": "Your wallet has been unfrozen.",
-            "link": "/wallet",
-        }])
-    except Exception:
-        logger.exception("Failed to send unfreeze notification")
-    return WalletBalance.model_validate(wallets[user_id])
+# @router.post("/wallets/{user_id}/unfreeze", response_model=WalletBalance)
+# def unfreeze_wallet(
+#     user_id: int = Path(...),
+#     db: Session = Depends(get_db),
+#     _admin: User = Depends(get_current_admin_user),
+# ) -> WalletBalance:
+#     ids = [user_id]
+#     wallets = ensure_wallets(db, ids)
+#     if not wallets:
+#         raise HTTPException(404, "Wallet not found")
+#     if wallets[user_id].status == WalletStatus.DELETED:
+#         raise HTTPException(409, "Deleted wallets cannot be unfrozen")
+#     wallets[user_id].status = WalletStatus.ACTIVE
+#     db.commit()
+#     try:
+#         notify_users([{
+#             "targetedUserId": str(user_id),
+#             "type": "WALLET_UNFROZEN",
+#             "title": "Wallet Unfrozen",
+#             "body": "Your wallet has been unfrozen.",
+#             "link": "/wallet",
+#         }])
+#     except Exception:
+#         logger.exception("Failed to send unfreeze notification")
+#     return WalletBalance.model_validate(wallets[user_id])
 
 @router.get("/withdrawals/queued/count")
 def get_queued_withdrawals_count(

@@ -17,7 +17,8 @@ def lock_pool(db: Session) -> Pool:
 
     return pool
 
-def ensure_wallets(db: Session, user_ids) -> dict:
+def ensure_wallets(db: Session, user_ids, usernames: dict | None = None) -> dict:
+    usernames = usernames or {}
     sorted_ids = sorted({int(user_id) for user_id in user_ids})
     if not sorted_ids:
         return {}
@@ -29,7 +30,7 @@ def ensure_wallets(db: Session, user_ids) -> dict:
     )
     for user_id in sorted_ids:
         if user_id not in existing:
-            db.add(Wallet(user_id=user_id))
+            db.add(Wallet(user_id=user_id, username=usernames.get(user_id)))
     db.flush()
 
     rows = db.execute(select(Wallet)
@@ -38,6 +39,11 @@ def ensure_wallets(db: Session, user_ids) -> dict:
                          .with_for_update()
                          ).scalars().all()
     wallets = {wallet.user_id: wallet for wallet in rows}
+
+    for wallet in wallets.values():
+        username = usernames.get(wallet.user_id)
+        if username and wallet.username != username:
+            wallet.username = username
 
     return wallets
 
@@ -59,6 +65,12 @@ def reject_duplicate_key(db: Session, model, user_id: int, idem_key) -> str | No
 
 
 def require_active_wallet(wallet: Wallet) -> None:
+    label = wallet.username or f"user_{wallet.user_id}"
+
+    if wallet.status == WalletStatus.DELETED:
+        logger.warning("Rejected operation on deleted wallet: user=%s", wallet.user_id)
+        raise HTTPException(409, f"{label}: Wallet is deleted")
+
     if wallet.status != WalletStatus.ACTIVE:
         logger.warning("Rejected operation on frozen wallet: user=%s", wallet.user_id)
-        raise HTTPException(409, f"{wallet.username}: Wallet is frozen")
+        raise HTTPException(409, f"{label}: Wallet is frozen")
