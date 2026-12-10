@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import { validationDic, loginValidation, registerValidation, updateUserSchema ,validate, middelewareFP  } from '../middleware/validate.js';
+import { validationDic, loginValidation, registerValidation, updateUserSchema, validate } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, googleCallback, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen, chnagePassword} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
-import { forgotPassword } from '../controllers/auth.controller.js';
 import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } from '../services/auth.service.public.js';
 import passport, { githubOAuthEnabled } from '../lib/passport.js';
 import { uploadAvatar } from '../middleware/avatarUpload.js';
@@ -41,8 +40,6 @@ authRoutes.get('/users/frozen', authenticate, requireAdmin, getFrozenUsers);
 authRoutes.get('/users/:id/moderation', authenticate, requireAdmin, getUserModerationInfo);
 authRoutes.get('/users/:username', getPublicProfile); // Add this line to handle fetching public profile by username
 
-
-authRoutes.post('/password/forgot',middelewareFP, forgotPassword); // Implement middlewareFunction to handle the request
 
 authRoutes.post('/users/me/avatar', authenticate, uploadAvatar, setAvatar);
 authRoutes.delete('/users/me/avatar', authenticate, removeAvatar);

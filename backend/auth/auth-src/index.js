@@ -36,8 +36,6 @@ app.use(session({
     },
 }));
 app.use(passport.initialize());
-// DELETE the CORS_ORIGINS array setup. 
-// Just use this brute-force configuration:
 
 app.use(cors({
     origin: true, 

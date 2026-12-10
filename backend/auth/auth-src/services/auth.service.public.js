@@ -103,3 +103,12 @@ export async function getFrozenUsers(req, res) {
     return res.status(500).json({ message: 'Internal server error' });
   }
 }
+
+export async function getActiveAdminIds() {
+  const admins = await prisma.users.findMany({
+    where: { role: "admin", status: "active" },
+    select: { id: true },
+  });
+
+  return admins.map((admin) => admin.id);
+}

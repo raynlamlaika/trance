@@ -417,6 +417,63 @@ export default function PublicProfile() {
         </CardContent>
       </Card>
 
+      {canModerateProfile && (
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={toggleProfileFreeze}
+            disabled={moderationLoading}
+          >
+            {moderationLoading
+              ? "Updating..."
+              : moderationInfo?.status === "frozen"
+                ? "Unfreeze account"
+                : "Freeze account"}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={deleteProfile}
+            disabled={moderationLoading}
+          >
+            {moderationLoading ? "Working..." : "Delete account"}
+          </Button>
+        </div>
+      )}
+
+      {!isItYou && (
+        <div className="mt-4 flex flex-col items-center justify-center gap-2">
+          {friendStatusLoading ? (
+            <p className="text-sm text-muted-foreground">Checking friendship...</p>
+          ) : friendStatus === "accepted" ? (
+            <Button
+              variant="destructive"
+              onClick={removeFriend}
+              disabled={friendLoading}
+            >
+              {friendLoading ? "Updating..." : "Remove friend"}
+            </Button>
+          ) : friendStatus === "pending" ? (
+            <Button variant="secondary" disabled>
+              Request Pending
+            </Button>
+          ) : (
+            <Button
+              onClick={addFriend}
+              disabled={friendLoading}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {friendLoading ? "Sending..." : "Add friend"}
+            </Button>
+          )}
+
+          {friendError && (
+            <p className="text-sm text-red-500">{friendError}</p>
+          )}
+        </div>
+      )}
+
       <section className="mt-6 space-y-3" aria-labelledby="created-circles-title">
         <h2 id="created-circles-title" className="text-xl font-semibold text-white">
           Recent circles
@@ -458,63 +515,6 @@ export default function PublicProfile() {
           </p>
         )}
       </section>
-
-      {canModerateProfile && (
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={toggleProfileFreeze}
-            disabled={moderationLoading}
-          >
-            {moderationLoading
-              ? "Updating..."
-              : moderationInfo?.status === "frozen"
-                ? "Unfreeze account"
-                : "Freeze account"}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={deleteProfile}
-            disabled={moderationLoading}
-          >
-            {moderationLoading ? "Working..." : "Delete account"}
-          </Button>
-        </div>
-      )}
-
-      {!isItYou && (
-        <div className="flex flex-col items-center justify-center mt-4 gap-2">
-          {friendStatusLoading ? (
-            <p className="text-sm text-muted-foreground">Checking friendship...</p>
-          ) : friendStatus === "accepted" ? (
-            <Button
-              variant="destructive"
-              onClick={removeFriend}
-              disabled={friendLoading}
-            >
-              {friendLoading ? "Updating..." : "Remove friend"}
-            </Button>
-          ) : friendStatus === "pending" ? (
-            <Button variant="secondary" disabled>
-              Request Pending
-            </Button>
-          ) : (
-            <Button
-              onClick={addFriend}
-              disabled={friendLoading}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              {friendLoading ? "Sending..." : "Add friend"}
-            </Button>
-          )}
-
-          {friendError && (
-            <p className="text-sm text-red-500">{friendError}</p>
-          )}
-        </div>
-      )}
 
     </div>
   );
