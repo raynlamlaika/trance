@@ -81,16 +81,6 @@ const initial = {
   startDate: "", // today in YYYY-MM-DD
 };
 
-// TEMP fake backend: delete this when the real API exists.
-// Name the circle "fail" to see the red alert.
-const fakeCreateCircle = (data) =>
-  new Promise((resolve, reject) =>
-    setTimeout(() => {
-      if (data.name.toLowerCase() === "fail") reject(new Error("Server error"));
-      else resolve({ id: "CIR-" + Math.random().toString(36).slice(2, 8).toUpperCase() });
-    }, 600)
-  );
-
 function FormField({ id, label, hint, error, children }) {
   return (
     <div className="space-y-1.5">
@@ -166,7 +156,6 @@ export default function CreateCircle() {
           : { weekly: 7, every10: 10, every15: 15, monthly: 30 }[result.data.period],
         NumberOfRounds: Number(result.data.rounds) || Math.floor(Math.random() * 5) + 3,
       };
-      console.log("Submitting payload:", payload);
       const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
         method: "POST",
         credentials: "include",
@@ -182,13 +171,11 @@ export default function CreateCircle() {
       if (!res.ok) {
         throw new Error(data.message || "Failed to create circle");
       }
-      console.log("Circle created:", data);
       setStatus({ type: "success", id: data.joinCode });
       toast.success("The circle has been created");
       setValues(initial);
       setErrors({});
     } catch (error) {
-      console.error(error);
       setStatus({ type: "error", message: error.message || "Could not create the circle." });
       toast.error(error.message || "Failed to create circle.");
     } finally {
