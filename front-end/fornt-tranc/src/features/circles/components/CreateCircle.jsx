@@ -157,7 +157,7 @@ export default function CreateCircle() {
         name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,
         description: "Circle created via front-end form",
         monthlyAmount: result.data.amount,
-        maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
+        maxMembers: Number(result.data.maxParticipants),
         startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
         cycleTimeDays: result.data.period === "custom"
           ? Number(result.data.customDays)
@@ -279,7 +279,7 @@ export default function CreateCircle() {
           />
         </FormField>
 
-        <FormField id="maxParticipants" label="Max participants" hint="How many people can join" error={errors.maxParticipants}>
+        <FormField id="maxParticipants" label="Max participants" hint="How many people can join (2–20)" error={errors.maxParticipants}>
           <NumberInput
             id="maxParticipants"
             value={values.maxParticipants}
