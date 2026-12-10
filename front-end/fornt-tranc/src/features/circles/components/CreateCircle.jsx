@@ -164,7 +164,6 @@ export default function CreateCircle() {
           : { weekly: 7, every10: 10, every15: 15, monthly: 30 }[result.data.period],
         NumberOfRounds: Number(result.data.rounds) || Math.floor(Math.random() * 5) + 3,
       };
-      console.log("Submitting payload:", payload);
       const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
         method: "POST",
         credentials: "include",
@@ -180,15 +179,19 @@ export default function CreateCircle() {
       if (!res.ok) {
         throw new Error(data.message || "Failed to create circle");
       }
-      console.log("Circle created:", data);
       setStatus({ type: "success", id: data.joinCode });
       toast.success("The circle has been created");
       setValues(initial);
       setErrors({});
     } catch (error) {
+<<<<<<< HEAD
       const message = getCreateCircleErrorMessage(error);
       setStatus({ type: "error", message });
       toast.error(message);
+=======
+      setStatus({ type: "error", message: error.message || "Could not create the circle." });
+      toast.error(error.message || "Failed to create circle.");
+>>>>>>> 1bba0428fb47b07ff4aaab7e1cb451ca95e98ffe
     } finally {
       setSubmitting(false);
     }

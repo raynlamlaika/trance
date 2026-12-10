@@ -29,6 +29,7 @@ def to_circle_out(circle: Circle) -> CircleOut:
         status=circle.status,
         created_at=circle.created_at,
         completed_at=circle.completed_at,
+        suspend_reason=circle.suspended_reason,
     )
 
 
@@ -51,4 +52,5 @@ def to_my_circle_out(circle: Circle) -> MyCircleOut:
         last_turn_at=circle.last_turn_at,
         completed_at=circle.completed_at,
         pause_reason=circle.pause_reason,
+        suspend_reason=circle.suspended_reason,
     )

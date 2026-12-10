@@ -39,6 +39,8 @@ def _migrate_database():
         "creator_id": "INTEGER",
         "creator_name": "VARCHAR(255)",
         "current_round": "INTEGER NOT NULL DEFAULT 1",
+        "suspended_at": "TIMESTAMP",
+        "suspended_reason": "VARCHAR(255)",
     }
 
     with engine.begin() as connection:
