@@ -247,19 +247,6 @@ const trustCircleService = {
     return { success: true, message: 'Member removed from trust circle' };
   },
 
-  async inviteToTrustCircle(user, trustCircleId, payload) {
-    return {
-      success: true,
-      message: 'Invitation sent',
-      data: {
-        user,
-        trustCircleId,
-        payload
-      }
-    };
-  },
-
-
   async getTrustCircleMembers(user, trustCircleId) {
   try {
 

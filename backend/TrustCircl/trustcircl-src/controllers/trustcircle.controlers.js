@@ -18,15 +18,6 @@ export async function leaveTrustCircle(req, res, next) {
     }
 }
 
-export async function inviteToTrustCircle(req, res, next) {
-    try {
-        const result = await trustCircleService.inviteToTrustCircle(req.user, req.params.id, req.body);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
 export async function getTrustCircleMembers(req, res, next) {
     try {
         const result = await trustCircleService.getTrustCircleMembers(req.user, req.params.id);
