@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, DateTime, Index, UniqueConstraint
+from sqlalchemy import BigInteger, Column, Integer, String, DateTime, Index, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 import uuid
 
@@ -15,7 +15,7 @@ class Wallet(base):
 
     user_id = Column(Integer, primary_key=True)
     username = Column(String, nullable=True)
-    balance_minor = Column(Integer, nullable=False, default=0)
+    balance_minor = Column(BigInteger, nullable=False, default=0)
     contribution_active = Column(Integer, default=0)
     member_since = Column(DateTime, nullable=True, default=None)
     total_withdrawal_queued = Column(Integer, default=0)

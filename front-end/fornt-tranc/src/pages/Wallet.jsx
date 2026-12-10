@@ -68,12 +68,6 @@ export default function Wallet() {
 
   };
 
-  const handleTransferSuccess = (data) => {
-    setBalance((prev) => (prev ? { ...prev, balance_minor: data.balance_minor } : data));
-    loadWallet();
-
-  };
-
   const isFrozen = balance?.status === "FROZEN";
 
   return (
@@ -94,7 +88,6 @@ export default function Wallet() {
             loading={loading}
             error={error}
             onTopupSuccess={handleTopupSuccess}
-            onTransferSuccess={handleTransferSuccess}
           />
           {/* <TopupForm onSuccess={handleTopupSuccess} frozen={isFrozen} /> */}
           <div className="flex flex-auto items-center justify-center">
