@@ -75,8 +75,6 @@ export default function UserDash() {
     }
   };
 
-  console.log("UserDash: userRole =", userRole);
-  console.log("UserDash: poolTxCounts =", poolTxCounts);
   useEffect(() => {
     loadData();
   }, []);
