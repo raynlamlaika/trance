@@ -7,6 +7,7 @@ from app.models.base import base
 class CircleStatus:
     ACTIVE = "active"
     PAUSED = "paused"
+    SUSPENDED = "suspended"
     COMPLETED = "completed"
 
 
@@ -36,6 +37,8 @@ class Circle(base):
     paused_at = Column(DateTime, nullable=True)
     resumed_at = Column(DateTime, nullable=True)
     pause_reason = Column(String, nullable=True)
+    suspended_at = Column(DateTime, nullable=True)
+    suspended_reason = Column(String, nullable=True)
 
     __table_args__ = (
         Index("ix_circles_status_created", "status", "created_at"),
