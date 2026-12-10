@@ -31,17 +31,6 @@ export function topupWallet(amount, idem_key){
     });
 }
 
-export function transferWallet(to_user_id, amount, idem_key){
-    return request("/api/v1/wallet/transfer", {
-        method : "POST",
-        body : {
-            to_user_id: Number(to_user_id),
-            amount: Number(amount),
-            idempotency_key: idem_key,
-        }
-    });
-}
-
 export function getWalletTransactions(skip = 0, limit = 10, type = "ALL", order = "DESC"){
     return request(`/api/v1/wallet/transactions?skip=${skip}&limit=${limit}&type=${type}&order=${order}`);
 }
