@@ -1,9 +1,8 @@
-from backend.pool_svc.app.schemas.wallet import WalletBalance
-from backend.pool_svc.app.services.money import ensure_wallets
+from app.schemas.wallet import WalletBalance
+from app.services.money import ensure_wallets
 from fastapi import HTTPException, Response
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
-from app.deps import get_current_user, User
 from app.db.session import get_db
 from app.schemas import DisbursementOut, DisburseRequest, RepaymentOut, RepaymentRequest
                          
@@ -24,16 +23,13 @@ router = APIRouter(prefix="/internal/v1", tags=["internal"])
 @router.post("/disburse", response_model=DisbursementOut)
 def disburse(
     body: DisburseRequest,
-    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DisbursementOut:
-    if user.user_id != body.user_id:
-        raise HTTPException(403, "User ID does not match token")
 
     result = svc_disburse(
         db,
-        user_id=user.user_id,
-        username=user.username,
+        user_id=body.user_id,
+        username=body.username,
         amount=body.amount_minor,
         loan_id=body.loan_id,
         idempotency_key=body.idempotency_key,
@@ -56,15 +52,12 @@ def transfer(body: TransferRequest, db: Session = Depends(get_db)) -> list[Trans
 @router.post("/repayment", response_model=RepaymentOut)
 def repayment(body: RepaymentRequest,
               bg: BackgroundTasks,
-              user: User = Depends(get_current_user),
               db: Session = Depends(get_db)) -> RepaymentOut:
-    if user.user_id != body.user_id:
-        raise HTTPException(403, "User ID does not match token")
 
     result = svc_repayment(
         db,
-        user_id=user.user_id,
-        username=user.username,
+        user_id=body.user_id,
+        username=body.username,
         amount=body.amount_minor,
         principal=body.principal_minor,
         loan_id=body.loan_id,
