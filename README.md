@@ -38,3 +38,13 @@ the `frontend` waits for every application service to start.
 
 Older Docker installs only ship the legacy binary; use `docker-compose up --build`
 if `docker compose` reports `unknown command`.
+
+## Architecture and user flows
+
+For diagrams and implementation notes covering account registration, email
+verification, public profiles, and TrustCircle creation, see
+[Authentication and user-flow guide](./backend/auth/README.md). Deeper guides
+are available for [avatar handling](./backend/auth/AVATAR_FLOW.md),
+[online status](./backend/auth/PRESENCE_FLOW.md),
+[OAuth](./backend/auth/OAUTH_FLOW.md), and
+[JWT sessions](./backend/auth/JWT_FLOW.md).
