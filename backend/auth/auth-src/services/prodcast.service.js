@@ -21,9 +21,9 @@ function serviceUrl(service, userId) {
         case 'tc_scheduler':
             return `${process.env.TC_SCHEDULER_URL}/internal/v1/users/${userId}/delete`;
         case 'notif':
-            return `${process.env.NOTIFY_BASE_URL}/api/internal/users/${userId}/delete`;
+            return `${process.env.NOTIFY_BASE_URL || 'http://notif-svc:3001'}/api/internal/users/${userId}/delete`;
         case 'trustcircle':
-            return `${process.env.TRUSTCIRCLE_URL}/internal/v1/users/${userId}/delete`;
+            return `${process.env.TRUSTCIRCLE_URL || 'http://trustcircle-svc:8080'}/internal/v1/users/${userId}/delete`;
         default:
             throw new Error(`Unknown Prodcast service: ${service}`);
     }

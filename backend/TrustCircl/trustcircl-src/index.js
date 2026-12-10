@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import trustCircleRoutes from './routes/trustcircle.routes.js';
+import { internalRouter } from './routes/internal.routes.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { createServer } from 'node:http';
@@ -21,6 +22,7 @@ app.use(cors({
 }));
 
 app.use('/trustcircle', trustCircleRoutes);
+app.use('/internal/v1', internalRouter);
 
 app.use((err, req, res, next) => {
     console.error(err.stack);
