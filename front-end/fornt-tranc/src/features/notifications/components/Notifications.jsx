@@ -55,9 +55,6 @@ export default function Notification() {
             <span className="font-semibold text-white">Notifications</span>
             <div className="flex items-center gap-2">
               <span className={`h-2 w-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></span>
-              {
-                console.log("is connected", isConnected)
-              }
               <span className="text-xs text-gray-400">{isConnected ? "Live" : "Offliiiiine"}</span>
             </div>
           </div>
