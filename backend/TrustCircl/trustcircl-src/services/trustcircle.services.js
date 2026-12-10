@@ -55,6 +55,9 @@ async function deleteCircleMember(tx, circleId, userId) {
 const trustCircleService = {
   async createTrustCircle(user, payload) {
     const { name, maxMembers, monthlyAmount: contribution } = payload;
+    if (!Number.isInteger(maxMembers) || maxMembers < 2 || maxMembers > 20) {
+      throw httpError(400, 'Maximum members must be an integer between 2 and 20');
+    }
     const monthlyAmount = typeof contribution === 'string' ? Number(contribution) : contribution;
     if (!Number.isFinite(monthlyAmount) || monthlyAmount < MIN_CONTRIBUTION || monthlyAmount > MAX_CONTRIBUTION) {
       throw new Error('Contribution amount must be between 100 and 10,000 MLC');
@@ -89,7 +92,16 @@ const trustCircleService = {
           throw err; // let the error handler deal with it
         }
       } catch (err) {
+        const constraintTarget = Array.isArray(err.meta?.target)
+          ? err.meta.target.join('_')
+          : String(err.meta?.target ?? '');
+        const isNameCollision = err.code === 'P2002' &&
+          constraintTarget.includes('creatorId') &&
+          constraintTarget.includes('name');
         const isCodeCollision = err.code === 'P2002' && err.meta?.target?.includes('joinCode');
+        if (isNameCollision) {
+          throw httpError(409, 'You already created a TrustCircle with this name. Please choose another name.');
+        }
         if (!isCodeCollision) throw err;   // other errors go to the error handler
       }
     }
@@ -237,19 +249,6 @@ const trustCircleService = {
     }).catch((error) => console.error('Could not notify removed circle member', { circleId, userId, error }));
     return { success: true, message: 'Member removed from trust circle' };
   },
-
-  async inviteToTrustCircle(user, trustCircleId, payload) {
-    return {
-      success: true,
-      message: 'Invitation sent',
-      data: {
-        user,
-        trustCircleId,
-        payload
-      }
-    };
-  },
-
 
   async getTrustCircleMembers(user, trustCircleId) {
   try {
@@ -453,6 +452,10 @@ const trustCircleService = {
     if (data.name !== undefined) {
       if (typeof data.name !== 'string' || !data.name.trim()) throw new Error('Circle name is required');
       data.name = data.name.trim();
+    }
+    if (data.maxMembers !== undefined &&
+        (!Number.isInteger(data.maxMembers) || data.maxMembers < 2 || data.maxMembers > 20)) {
+      throw httpError(400, 'Maximum members must be an integer between 2 and 20');
     }
     if (data.startDate !== undefined) {
       if (typeof data.startDate !== 'string' || !Number.isFinite(Date.parse(data.startDate))) {
