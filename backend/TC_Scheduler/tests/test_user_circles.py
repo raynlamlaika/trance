@@ -169,6 +169,91 @@ def test_delete_unknown_user_returns_204(client: TestClient):
     assert client.post("/internal/v1/users/999/delete").status_code == 204
 
 
+def test_deleting_user_suspends_non_completed_circles(
+    client: TestClient, db_session, monkeypatch
+):
+    captured: list[dict] = []
+    monkeypatch.setattr(
+        "app.services.circle.users.notify_users",
+        lambda payloads: captured.extend(payloads),
+    )
+
+    _create_circle(client, 801, [1, 2])
+
+    assert client.post("/internal/v1/users/1/delete").status_code == 204
+
+    db_session.expire_all()
+    circle = db_session.get(Circle, 801)
+    assert circle.status == CircleStatus.SUSPENDED
+    assert circle.suspended_at is not None
+    assert circle.suspended_reason == "A member of this circle was deleted."
+    assert circle.paused_at is None
+    assert circle.pause_reason is None
+
+    assert len(captured) == 1
+    assert captured[0]["targetedUserId"] == "2"
+    assert captured[0]["type"] == "CIRCLE_SUSPENDED"
+
+
+def test_deleting_user_suspends_paused_circle(
+    client: TestClient, db_session, monkeypatch
+):
+    monkeypatch.setattr(
+        "app.services.circle.users.notify_users",
+        lambda payloads: None,
+    )
+
+    _create_circle(client, 802, [1, 2])
+    _pause_circle(db_session, 802)
+
+    assert client.post("/internal/v1/users/1/delete").status_code == 204
+
+    db_session.expire_all()
+    circle = db_session.get(Circle, 802)
+    assert circle.status == CircleStatus.SUSPENDED
+    assert circle.pause_reason is None
+    assert circle.suspended_reason == "A member of this circle was deleted."
+
+
+def test_deleting_user_keeps_completed_circle_completed(
+    client: TestClient, db_session, monkeypatch
+):
+    monkeypatch.setattr(
+        "app.services.circle.users.notify_users",
+        lambda payloads: None,
+    )
+
+    _create_circle(client, 803, [1, 2])
+    completed = client.post("/internal/v1/circles/803/run")
+    assert completed.status_code == 200
+    assert completed.json()["completed"] is True
+    db_session.expire_all()
+    completed_at = db_session.get(Circle, 803).completed_at
+
+    assert client.post("/internal/v1/users/1/delete").status_code == 204
+
+    db_session.expire_all()
+    circle = db_session.get(Circle, 803)
+    assert circle.status == CircleStatus.COMPLETED
+    assert circle.completed_at == completed_at
+    assert circle.suspended_at is None
+    assert circle.suspended_reason is None
+
+
+def test_resume_suspended_circle_returns_409(client: TestClient, db_session, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.circle.users.notify_users",
+        lambda payloads: None,
+    )
+
+    _create_circle(client, 804, [1, 2])
+    assert client.post("/internal/v1/users/1/delete").status_code == 204
+
+    response = client.post("/m6/api/v1/circles/804/resume", headers=_auth(2))
+
+    assert response.status_code == 409
+
+
 def test_resume_requires_token(client: TestClient, db_session):
     _create_circle(client, 701, [1, 2])
     _pause_circle(db_session, 701)
