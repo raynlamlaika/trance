@@ -8,6 +8,15 @@ function formatDate(value) {
   return new Date(value).toLocaleDateString();
 }
 
+function formatUtcDateTime(value) {
+  if (!value) return "—";
+  return `${new Intl.DateTimeFormat(undefined, {
+    timeZone: "UTC",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value))} UTC`;
+}
+
 function formatAmount(value) {
   return `${Number(value).toFixed(2)} MLC`;
 }
@@ -122,7 +131,7 @@ export default function LoanDetails({ loanId, accessToken, onRepaid }) {
                 {formatAmount(installment.amount)}
               </span>
               <span className="text-gray-400">
-                Due {formatDate(installment.due_at)}
+                Due {formatUtcDateTime(installment.due_at)}
                 {installment.paid && installment.paid_at
                   ? ` · Paid ${formatDate(installment.paid_at)}`
                   : ""}

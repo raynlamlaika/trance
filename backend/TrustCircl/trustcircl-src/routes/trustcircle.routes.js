@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { authenticateChat, listMessages, createMessage } from '../services/circleChat.js';
 import {
   createTrustCircle,
-  joinTrustCircle,
   leaveTrustCircle,
   // inviteToTrustCircle,
   getTrustCircleMembers,
@@ -31,6 +30,7 @@ import {
   validateTrustCircleUpdate,
   validateJoin,
   joinLimiter,
+  validateStarting,
   getCircleById
 } from '../middleware/trustcircle.middleware.js';
 
@@ -44,8 +44,7 @@ const creator = [authenticateToken, getCircleById, isCircleCreator];
 trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
 trustCircleRoutes.get('/circles',                       authenticateToken, listMyTrustCircles);
 trustCircleRoutes.get('/users/:userId/created-circles', listPublicCreatedTrustCircles);
-trustCircleRoutes.post('/join',                         ...auth, joinLimiter, validateJoin, joinTrustCircle); // changed: joinCode in body, rate limit, validation
-trustCircleRoutes.post('/request',                      ...auth, joinRequest);                      // NEW
+trustCircleRoutes.post('/request',                      ...auth, validateJoin, joinLimiter, joinRequest);
 trustCircleRoutes.post('/:trustcircleId/reject',        ...auth, rejectRequest);                      // NEW
 trustCircleRoutes.post('/:trustcircleId/accept',        ...auth, acceptRequest);                      // NEW
 
@@ -59,7 +58,7 @@ trustCircleRoutes.get('/requests/:id',   ...auth, listRequests); // NEW (only wh
 
 // --- Lifecycle ---
 trustCircleRoutes.delete('/:id', ...creator, closeTrustCircle);
-trustCircleRoutes.post('/:id/start', ...creator, startTrustCircle);                 // changed: replaces PATCH /:id/confirm
+trustCircleRoutes.post('/:id/start', ...creator, validateStarting, startTrustCircle); // changed: replaces PATCH /:id/confirm
 trustCircleRoutes.post('/:id/close', ...creator, closeTrustCircle);                 // changed: creator only (was PATCH, any contributor)
 trustCircleRoutes.post('/:id/leave', ...member,  leaveTrustCircle);                 // changed: member check (only while OPEN)
 

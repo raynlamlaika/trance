@@ -3,17 +3,7 @@ export async function createTrustCircle(req, res, next) {
     try
     {
         const result = await trustCircleService.createTrustCircle(req.user, req.body);
-        console.log("Circle created:", result);
         res.status(201).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function joinTrustCircle(req, res, next) {
-    try {
-        const result = await trustCircleService.joinTrustCircle(req.user, req.params.id);
-        res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -76,8 +66,6 @@ export async function closeTrustCircle(req, res, next) {
 
 export async function startTrustCircle(req, res, next) {
     try {
-    console.log('Requestǘ  thi si th frst middelle ewareeee we are in the conteooleeer'  );
-
         const result = await trustCircleService.startTrustCircle(req.user, req.params.id,req.body);
         res.status(200).json(result);
     } catch (err) {
@@ -155,7 +143,6 @@ export async function listContributions(req, res, next) {
 
 export async function rejectRequest(req, res, next) {
     try {
-        console.log('RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRejecting request with ID:', req.body.requestId, 'for trust circle with ID:', req.params.trustcircleId, 'by user:', req.user);
         const result = await trustCircleService.rejectRequest(req.user, req.params.trustcircleId, req.body);
         res.status(200).json(result);
     } catch (err) {
@@ -165,7 +152,6 @@ export async function rejectRequest(req, res, next) {
 
 export async function acceptRequest(req, res, next) {
     try {
-        console.log('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAccepting request with ID:', req.body.requestId, 'for trust circle with ID:', req.params.trustcircleId, 'by user:', req.user);
         const result = await trustCircleService.acceptRequest(req.user, req.params.trustcircleId, req.body);
         res.status(200).json(result);
     } catch (err) {
@@ -175,7 +161,6 @@ export async function acceptRequest(req, res, next) {
 
 export async function joinRequest(req, res, next) {
     try {
-        console.log("joinRequest called with user:", req.user, "and body:", req.body);
         const result = await trustCircleService.joinRequest(req.user, req.body);
         res.status(200).json(result);
     } catch (err) {

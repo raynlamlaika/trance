@@ -9,14 +9,10 @@ const WebSocketContext = createContext(null);
 export function WebSocketProvider({ children }) {
   const { auth } = useAuth();
   const accessToken = auth?.accessToken;
-  // console.log(`the token is ${accessToken}`);
-  // console.log("the connected user id is: ", user?.id);
 
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   
-  // THE FIX: Add a ref to track instant connection status for the socket callbacks
-  const isConnectedRef = useRef(false); 
   
   const [lastEvent, setLastEvent] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -28,7 +24,6 @@ export function WebSocketProvider({ children }) {
   useEffect(() => {
     if (!accessToken) {
       setIsConnected(false);
-      isConnectedRef.current = false;
       setSocket(null);
       setNotifications([]);
       return;
@@ -58,8 +53,8 @@ export function WebSocketProvider({ children }) {
           });
           return Array.from(map.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         });
-      } catch (err) {
-        console.error("[Notifications] Failed to fetch DB history:", err);
+      } catch {
+        // Keep any notifications already loaded when the history request fails.
       }
     };
 
@@ -79,14 +74,7 @@ export function WebSocketProvider({ children }) {
       ws = new WebSocket(url);
 
       ws.onopen = () => {
-        console.log("[WebSocket] Connected");
-        
-        // Update both the React State (for UI) and the Ref (for instant internal logic)
         setIsConnected(true);
-        isConnectedRef.current = true;
-        
-        console.log("-------------------------------------------connected: ", isConnectedRef.current);
-        
         reconnectDelay = 1000;
         if (isReconnect) fetchHistory();
 
@@ -110,7 +98,6 @@ export function WebSocketProvider({ children }) {
       return;
     }
 
-    console.log("[WebSocket] Event received:", parsedData);
     setLastEvent(parsedData);
 
     const uniqueNotif = {
@@ -122,20 +109,14 @@ export function WebSocketProvider({ children }) {
       if (prevList.some((n) => n.id === uniqueNotif.id)) return prevList;
       return [uniqueNotif, ...prevList];
     });
-  } catch (err) {
-    console.error("[WebSocket] Failed to parse message:", err);
+  } catch {
+    // Ignore malformed events and keep listening for new notifications.
   }
 }; 
 
-      ws.onclose = (event) => {
+      ws.onclose = () => {
         if (!shouldReconnect) return;
-        console.warn("[WebSocket] Closed:", event.code, event.reason);
-        console.log("Was it connected before closing: ", isConnectedRef.current);
-        
         setIsConnected(false);
-        isConnectedRef.current = false;
-        
-        console.log("Is it connected now: ", isConnectedRef.current);
 
         setSocket(null);
         if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
@@ -179,13 +160,12 @@ export function WebSocketProvider({ children }) {
         body: JSON.stringify({}),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    } catch (error) {
+    } catch {
       setNotifications((previous) =>
         previous.map((notification) =>
           notification.readAt === readAt ? { ...notification, readAt: null } : notification
         )
       );
-      console.error("Failed to mark notifications as read:", error);
     }
   };
 
