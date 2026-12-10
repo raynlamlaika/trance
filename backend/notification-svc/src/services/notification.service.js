@@ -28,25 +28,22 @@ export async function processNotification(targetUserId, type, title, body, link,
       }
     });
     
-    // . FORWARD/SEND IF CONNECTED
-    const cleanId = String(targetUserId).trim();
-    console.log(`🔍 Trying to fetch: "${cleanId}"`);
+    const userTabs = activeSockets.get(String(targetUserId).trim());
+    if (!userTabs?.size) return newNotification;
 
-    if (activeSockets.has(cleanId)) {
-      const userTabs = activeSockets.get(cleanId); // This is now a Set!
-      
-      if (userTabs && userTabs.size > 0) {
-        console.log(`🎯 SOCKET FOUND AND VALID! Sending message to ${userTabs.size} tab(s)...`);
-        
-        // FIX: Loop through the Set to send to every open tab
-        for (const connection of userTabs) {
-          connection.send(JSON.stringify(newNotification));
-        }
-      } else {
-        console.log(`⚠️ THE KEY EXISTS, BUT THE SET IS EMPTY!`);
+    const payload = JSON.stringify(newNotification);
+    const logSendError = (error) => {
+      if (error) console.warn('Notification WebSocket send failed:', error);
+    };
+
+    for (const connection of userTabs) {
+      if (connection.readyState !== connection.OPEN) continue;
+
+      try {
+        connection.send(payload, logSendError);
+      } catch (error) {
+        logSendError(error);
       }
-    } else {
-      console.log(`❌ STILL NOT FOUND. Map keys:`, Array.from(activeSockets.keys()));
     }
     
     return newNotification;
