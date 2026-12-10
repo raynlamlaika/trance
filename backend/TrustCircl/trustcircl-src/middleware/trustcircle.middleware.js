@@ -227,20 +227,3 @@ export function validateStarting(req, res, next) {
     }
     return next();
 }
-
-export function validateTrustCircleUpdate(req, res, next) {
-    const body = req.body;
-    if (!isObjectBody(body)) {
-        return res.status(400).json({ message: 'Request body must be an object' });
-    }
-
-    const allowedFields = new Set(['name', 'monthlyAmount', 'maxMembers', 'NumberOfRounds', 'startDate']);
-    const fields = Object.keys(body);
-    if (fields.length === 0 || fields.some((field) => !allowedFields.has(field))) {
-        return res.status(400).json({ message: 'Provide valid circle fields to update' });
-    }
-
-    const validationError = validateCircleFields(body);
-    if (validationError) return res.status(400).json({ message: validationError });
-    return next();
-}
