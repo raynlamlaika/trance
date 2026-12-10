@@ -256,6 +256,8 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     circle.status = CircleStatus.ACTIVE
     circle.pause_reason = None
     circle.paused_at = None
+    circle.suspended_reason = None
+    circle.suspended_at = None
     circle.resumed_at = now
 
     id_to_username = dict(zip(circle.member_ids, circle.member_usernames or []))
