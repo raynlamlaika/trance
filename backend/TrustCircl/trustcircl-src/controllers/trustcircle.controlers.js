@@ -5,7 +5,7 @@ export async function createTrustCircle(req, res, next) {
         const result = await trustCircleService.createTrustCircle(req.user, req.body);
         res.status(201).json(result);
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        res.status(err.status || 400).json({ message: err.message });
     }
 }
 

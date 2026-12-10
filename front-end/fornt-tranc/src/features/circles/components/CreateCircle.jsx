@@ -70,6 +70,14 @@ const getErrors = (values) => {
   return result.success ? {} : firstMessages(result.error);
 };
 
+const getCreateCircleErrorMessage = (error) => {
+  const message = error?.message;
+  if (message?.includes("TrustCircle_creatorId_name_key")) {
+    return "You already created a TrustCircle with this name. Please choose another name.";
+  }
+  return message || "Could not create the circle.";
+};
+
 const initial = {
   name: "",
   amount: "",
@@ -188,9 +196,9 @@ export default function CreateCircle() {
       setValues(initial);
       setErrors({});
     } catch (error) {
-      console.error(error);
-      setStatus({ type: "error", message: error.message || "Could not create the circle." });
-      toast.error(error.message || "Failed to create circle.");
+      const message = getCreateCircleErrorMessage(error);
+      setStatus({ type: "error", message });
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
