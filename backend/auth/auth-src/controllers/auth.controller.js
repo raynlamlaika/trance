@@ -8,30 +8,6 @@ import { randomUUID } from 'node:crypto';
 
 dotenv.config();
 
-// const cookieOptions = {
-//     httpOnly: true,
-//     secure: process.env.NODE_ENV === 'production',
-//     sameSite: 'strict',
-//     maxAge: 7 * 24 * 60 * 60 * 1000
-// };
-
-// const cookieOptions = {
-    // httpOnly: true,
-    // secure: process.env.NODE_ENV === 'production',
-    // sameSite: 'strict',
-    // maxAge: 7 * 24 * 60 * 60 * 1000,
-    // path: '/auth/refresh'
-// };
-
-// const cookieOptionsA = {
-//     httpOnly: true,
-//     secure: process.env.NODE_ENV === 'production',
-//     sameSite: 'strict',
-//     maxAge: 7 * 24 * 60 * 60 * 1000,
-//     path: '/'
-// };
-
-
 const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -272,15 +248,6 @@ export async function googleCallback(req, res, next) {
 }
 
 export const githubCallback = googleCallback;
-
-export async function forgotPassword(req, res) {
-    try {
-        const result = await authService.forgotPassword(req.body);
-        return res.status(200).json(result);
-    } catch (err) {
-        return res.status(400).json({ message: err.message });
-    }
-}
 
 
 export async function chnagePassword(req, res) {
