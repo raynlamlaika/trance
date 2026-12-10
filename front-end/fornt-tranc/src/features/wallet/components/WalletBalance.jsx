@@ -3,14 +3,12 @@ import { Wallet as WalletIcon, PiggyBank, Hourglass } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import TopupForm from "@/features/wallet/components/TopupForm";
-import TransferForm from "@/features/wallet/components/TransferForm";
 
 export default function WalletBalance({
   balance,
   loading,
   error,
   onTopupSuccess,
-  onTransferSuccess,
 }) {
   if (loading) {
     return <Skeleton className="h-56 w-full" />;
@@ -94,12 +92,6 @@ export default function WalletBalance({
           </div>
 
           <div className="flex items-center gap-2">
-            <TransferForm
-              onSuccess={onTransferSuccess}
-              frozen={isFrozen}
-              available={available}
-            />
-
             <TopupForm
               onSuccess={onTopupSuccess}
               frozen={isFrozen}

@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, DateTime, Index
+from sqlalchemy import BigInteger, Column, Integer, String, DateTime, Index
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 import uuid
 
@@ -14,8 +14,8 @@ class Pool(base):
     __tablename__ = "pool"
 
     id = Column(Integer, primary_key=True, default=1)
-    available_cash_minor = Column(Integer, nullable=False, default=0)
-    active_principal_minor = Column(Integer, nullable=False, default=0)
+    available_cash_minor = Column(BigInteger, nullable=False, default=0)
+    active_principal_minor = Column(BigInteger, nullable=False, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
