@@ -179,6 +179,11 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.attemptsRemaining === 0) {
+          toast.error(data.message || "Too many incorrect attempts. Redirecting to the dashboard.");
+          navigate("/dashboard", { replace: true });
+          return;
+        }
         throw new Error(data.message || "Verification failed");
       }
 

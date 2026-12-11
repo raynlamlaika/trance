@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Search, UserRound } from "lucide-react";
+import { Search } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { AUTH_API_BASE_URL } from "@/lib/api";
+import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { searchUsers as searchUserAccounts } from "@/features/auth/userSearch";
 
 export default function ManageUsers() {
@@ -144,17 +145,11 @@ export default function ManageUsers() {
                 to={`/users/${encodeURIComponent(listedUser.username)}`}
                 className="flex min-h-16 items-center gap-3 py-3 hover:bg-muted/40"
               >
-                {listedUser.avatar_url ? (
-                  <img
-                    src={listedUser.avatar_url}
-                    alt=""
-                    className="h-10 w-10 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-muted text-muted-foreground">
-                    <UserRound size={18} aria-hidden="true" />
-                  </span>
-                )}
+                <img
+                  src={listedUser.avatar_url || DEFAULT_AVATAR_URL}
+                  alt=""
+                  className="h-10 w-10 rounded-full object-cover"
+                />
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {listedUser.username}
                 </span>
@@ -186,17 +181,11 @@ export default function ManageUsers() {
                   to={`/users/${encodeURIComponent(frozenUser.username)}`}
                   className="flex min-h-16 items-center gap-3 py-3 hover:bg-muted/40"
                 >
-                  {frozenUser.avatar_url ? (
-                    <img
-                      src={frozenUser.avatar_url}
-                      alt=""
-                      className="h-10 w-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="grid h-10 w-10 place-items-center rounded-full bg-muted text-muted-foreground">
-                      <UserRound size={18} aria-hidden="true" />
-                    </span>
-                  )}
+                  <img
+                    src={frozenUser.avatar_url || DEFAULT_AVATAR_URL}
+                    alt=""
+                    className="h-10 w-10 rounded-full object-cover"
+                  />
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {frozenUser.username}
                   </span>

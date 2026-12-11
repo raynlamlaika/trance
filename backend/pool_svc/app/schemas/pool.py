@@ -1,17 +1,9 @@
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 from typing import Optional
 from uuid import UUID
 
-
-def to_minor(v):
-    if v is None:
-        return v
-    try:
-        return int(Decimal(str(v)) * 100)
-    except (InvalidOperation, ValueError, TypeError, OverflowError):
-        raise ValueError("must be a number!!")
+from app.schemas.money import to_whole_minor
 
 
 def to_major(v):
@@ -38,7 +30,7 @@ class ContributionRequest(BaseModel):
     @field_validator("amount", mode="before")
     @classmethod
     def multiply_amount(cls, v):
-        return to_minor(v)
+        return to_whole_minor(v)
 
 
 class ContributionOut(BaseModel):
@@ -62,7 +54,7 @@ class WithdrawalRequest(BaseModel):
     @field_validator("amount", mode="before")
     @classmethod
     def multiply_amount(cls, v):
-        return to_minor(v)
+        return to_whole_minor(v)
 
 
 class WithdrawalOut(BaseModel):
