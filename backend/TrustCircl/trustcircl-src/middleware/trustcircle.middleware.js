@@ -38,8 +38,10 @@ function validateCircleFields(body, { creating = false } = {}) {
     }
 
     if (body.maxMembers !== undefined &&
-        (!Number.isInteger(body.maxMembers) || body.maxMembers < 2 || body.maxMembers > 10)) {
-        return 'Maximum members must be an integer between 2 and 10';
+        (!Number.isInteger(body.maxMembers) || body.maxMembers < 2 || body.maxMembers > 20)) {
+        return 'Maximum members must be an integer between 2 and 20';
+    } else if (creating && body.maxMembers === undefined) {
+        return 'Maximum members are required';
     }
 
     if (body.NumberOfRounds !== undefined &&
@@ -223,22 +225,5 @@ export function validateStarting(req, res, next) {
             message: 'The start time is invalid. Please confirm the start again',
         });
     }
-    return next();
-}
-
-export function validateTrustCircleUpdate(req, res, next) {
-    const body = req.body;
-    if (!isObjectBody(body)) {
-        return res.status(400).json({ message: 'Request body must be an object' });
-    }
-
-    const allowedFields = new Set(['name', 'monthlyAmount', 'maxMembers', 'NumberOfRounds', 'startDate']);
-    const fields = Object.keys(body);
-    if (fields.length === 0 || fields.some((field) => !allowedFields.has(field))) {
-        return res.status(400).json({ message: 'Provide valid circle fields to update' });
-    }
-
-    const validationError = validateCircleFields(body);
-    if (validationError) return res.status(400).json({ message: validationError });
     return next();
 }

@@ -21,11 +21,6 @@ export default function QueuedWithdrawalsList({
     setIsLoading(true);
     setError(null);
     try {
-      // const data = await getQueuedWithdrawals(
-      //   page * PAGE_SIZE,
-      //   PAGE_SIZE,
-      //   "DESC"
-      // );
       const [data, queuedCount] = await Promise.all([
         getQueuedWithdrawals(page * PAGE_SIZE, PAGE_SIZE, "DESC"),
         getQueuedWithdrawalsCount()
@@ -34,7 +29,6 @@ export default function QueuedWithdrawalsList({
       setTotalQueuedCount(queuedCount || 0);
     } catch (err) {
       setError(err.message);
-      console.error("Failed to load queued withdrawals", err);
     } finally {
       setIsLoading(false);
     }
@@ -43,9 +37,6 @@ export default function QueuedWithdrawalsList({
   useEffect(() => {
     load();
   }, [page, refreshToken]);
-
-  // const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
-  // const paginated = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
     <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4">

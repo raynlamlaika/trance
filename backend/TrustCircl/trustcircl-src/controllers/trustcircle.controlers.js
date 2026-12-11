@@ -5,40 +5,13 @@ export async function createTrustCircle(req, res, next) {
         const result = await trustCircleService.createTrustCircle(req.user, req.body);
         res.status(201).json(result);
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        res.status(err.status || 400).json({ message: err.message });
     }
 }
 
 export async function leaveTrustCircle(req, res, next) {
     try {
         const result = await trustCircleService.leaveTrustCircle(req.user, req.params.id);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function inviteToTrustCircle(req, res, next) {
-    try {
-        const result = await trustCircleService.inviteToTrustCircle(req.user, req.params.id, req.body);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function getTrustCircleMembers(req, res, next) {
-    try {
-        const result = await trustCircleService.getTrustCircleMembers(req.user, req.params.id);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function getTrustCircleMemberDetails(req, res, next) {
-    try {
-        const result = await trustCircleService.getTrustCircleMemberDetails(req.user, req.params.id, req.params.memberId);
         res.status(200).json(result);
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -72,24 +45,6 @@ export async function startTrustCircle(req, res, next) {
         res.status(400).json({ message: err.message });
     }
 }
-export async function getTrustCircle(req, res, next) {
-    try {
-        const result = await trustCircleService.getTrustCircle(req.user, req.params.id);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function updateTrustCircle(req, res, next) {
-    try {
-        const result = await trustCircleService.updateTrustCircle(req.user, req.params.id, req.body);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
 export async function listMyTrustCircles(req, res, next) {
     try {
         const result = await trustCircleService.listMyTrustCircles(req.user);
@@ -112,34 +67,6 @@ export async function listPublicCreatedTrustCircles(req, res, next) {
         return next(err);
     }
 }
-
-export async function getCurrentCycle(req, res, next) {
-    try {
-        const result = await trustCircleService.getCurrentCycle(req.user, req.params.id);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function createContribution(req, res, next) {
-    try {
-        const result = await trustCircleService.createContribution(req.user, req.params.id, req.body);
-        res.status(201).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
-export async function listContributions(req, res, next) {
-    try {
-        const result = await trustCircleService.listContributions(req.user, req.params.id);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
-
 
 export async function rejectRequest(req, res, next) {
     try {

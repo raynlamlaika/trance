@@ -11,7 +11,6 @@ export default function WithdrawForm({ onSuccess, frozen = false, setShowWithdra
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
   const disabled = frozen || loading;
-  // const idem_key = crypto.randomUUID();
   const idem_key = createIdem();
 
   const handleSubmit = async (e) => {

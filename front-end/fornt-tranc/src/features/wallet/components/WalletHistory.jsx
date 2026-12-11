@@ -64,7 +64,6 @@ export default function WalletHistory({
               key={tx.id}
               className="flex items-center gap-3 px-3 py-3 rounded-lg border border-border bg-background sm:px-4"
             >
-              {/* <div className="flex w-2/3 gap-2 sm:gap-3"> */}
                 <div
                   className={cn(
                     "inline-flex items-center w-1/3 rounded-full border px-2.5 py-0.5 text-xs font-medium shrink-0",
@@ -76,7 +75,6 @@ export default function WalletHistory({
                 <div className="text-xs w-1/3  flex  justify-center text-gray-500 truncate">
                   {formatDate(tx.created_at)}
                 </div>
-              {/* </div> */}
               <span className="text-sm w-1/3 flex justify-center font-semibold text-white shrink-0">
                 {Number(tx.amount_minor).toFixed(2)} MLC
               </span>

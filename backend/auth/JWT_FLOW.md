@@ -2,7 +2,7 @@
 
 This guide describes how the auth service creates and handles its own JSON Web
 Tokens (JWTs). These are **application tokens**: they are different from
-Google's or GitHub's provider tokens described in [OAuth flow](./OAUTH_FLOW.md).
+GitHub's provider tokens described in [OAuth flow](./OAUTH_FLOW.md).
 
 ## At a glance
 
