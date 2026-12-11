@@ -49,19 +49,14 @@ export async function getUserOpenLoan(userId) {
             status: { in: OPEN_STATUSES },
         },
         select: {
-            id: true,
             status: true,
         },
     });
 
     return {
-        user_id: userId,
         has_open_loan: Boolean(loan),
         loan: loan
-            ? {
-                  id: loan.id,
-                  status: loan.status,
-              }
+            ? { status: loan.status }
             : null,
     };
 }
