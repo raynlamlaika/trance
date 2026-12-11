@@ -7,7 +7,7 @@ RUN apk add --no-cache libpq
 COPY pyproject.toml uv.lock .python-version README.md ./
 RUN uv sync --frozen --no-install-project --no-dev
 
-# COPY app ./app
+COPY app ./app
 
 ENV PATH="/srv/pool_svc/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
