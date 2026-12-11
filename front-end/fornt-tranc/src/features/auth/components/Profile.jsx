@@ -131,6 +131,7 @@ function ChangePasswordForm() {
               name="newPassword"
               type="password"
               autoComplete="new-password"
+              minLength={8}
               value={passwords.newPassword}
               onChange={handleChange}
               required

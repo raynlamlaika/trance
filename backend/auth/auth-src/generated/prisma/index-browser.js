@@ -134,7 +134,8 @@ exports.Prisma.Email_verification_codesScalarFieldEnum = {
   code_hash: 'code_hash',
   expires_at: 'expires_at',
   created_at: 'created_at',
-  used: 'used'
+  used: 'used',
+  attempts: 'attempts'
 };
 
 exports.Prisma.UsersScalarFieldEnum = {

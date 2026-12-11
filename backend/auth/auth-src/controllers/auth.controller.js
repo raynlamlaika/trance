@@ -37,7 +37,10 @@ export async function register(req, res, next) {
             accessToken: result.accessToken
         });
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        res.status(err.attemptsRemaining === 0 ? 429 : 400).json({
+            message: err.message,
+            ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),
+        });
     }
 }
 
@@ -54,7 +57,10 @@ export async function login(req, res, next) {
             accessToken: result.accessToken
         });
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        if (err.statusCode === 401) {
+            return res.status(401).json({ message: err.message });
+        }
+        return next(err);
     }
 }
 
@@ -176,7 +182,10 @@ export async function verifyEmail(req, res, next) {
 
         res.status(200).json(result);
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        res.status(err.attemptsRemaining === 0 ? 429 : 400).json({
+            message: err.message,
+            ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),
+        });
     }
 }
 
