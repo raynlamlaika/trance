@@ -26,8 +26,6 @@ import Loans from "./features/loan-svc/Loans";
 import Friends from "./pages/Friends";
 import ManageUsers from "./pages/ManageUsers";
 
-// const placeholder = (text) => <div className="p-8 text-white">{text}</div>;
-
 export default function App() {
   return (
     <AuthProvider>
