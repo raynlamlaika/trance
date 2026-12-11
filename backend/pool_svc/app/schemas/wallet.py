@@ -79,29 +79,6 @@ class TransferOut(BaseModel):
         return to_major(v)
 
 
-class WalletTransferRequest(BaseModel):
-    to_user_id: int = Field(..., ge=0)
-    amount: int = Field(..., ge=100, le=1000_000_00)
-    idempotency_key: str = Field(..., min_length=1, max_length=128)
-
-    @field_validator("amount", mode="before")
-    @classmethod
-    def multiply_amount(cls, v):
-        return to_minor(v)
-
-
-class WalletTransferResponse(BaseModel):
-    from_user_id: int
-    to_user_id: int
-    amount_minor: int
-    balance_minor: int
-    currency: str = "MLC"
-
-    @field_serializer("amount_minor", "balance_minor")
-    def divide_amount(self, v):
-        return to_major(v)
-
-
 class WalletTransactionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID

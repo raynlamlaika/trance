@@ -70,6 +70,14 @@ const getErrors = (values) => {
   return result.success ? {} : firstMessages(result.error);
 };
 
+const getCreateCircleErrorMessage = (error) => {
+  const message = error?.message;
+  if (message?.includes("TrustCircle_creatorId_name_key")) {
+    return "You already created a TrustCircle with this name. Please choose another name.";
+  }
+  return message || "Could not create the circle.";
+};
+
 const initial = {
   name: "",
   amount: "",
@@ -149,7 +157,7 @@ export default function CreateCircle() {
         name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,
         description: "Circle created via front-end form",
         monthlyAmount: result.data.amount,
-        maxMembers: Number(result.data.maxParticipants) || Math.floor(Math.random() * 6) + 5,
+        maxMembers: Number(result.data.maxParticipants),
         startDate: new Date(Date.now() + (Math.floor(Math.random() * 30) + 1) * 86400000).toISOString(),
         cycleTimeDays: result.data.period === "custom"
           ? Number(result.data.customDays)
@@ -176,8 +184,9 @@ export default function CreateCircle() {
       setValues(initial);
       setErrors({});
     } catch (error) {
-      setStatus({ type: "error", message: error.message || "Could not create the circle." });
-      toast.error(error.message || "Failed to create circle.");
+      const message = getCreateCircleErrorMessage(error);
+      setStatus({ type: "error", message });
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -268,7 +277,7 @@ export default function CreateCircle() {
           />
         </FormField>
 
-        <FormField id="maxParticipants" label="Max participants" hint="How many people can join" error={errors.maxParticipants}>
+        <FormField id="maxParticipants" label="Max participants" hint="How many people can join (2–20)" error={errors.maxParticipants}>
           <NumberInput
             id="maxParticipants"
             value={values.maxParticipants}

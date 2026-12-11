@@ -75,8 +75,6 @@ export default function UserDash() {
     }
   };
 
-  console.log("UserDash: userRole =", userRole);
-  console.log("UserDash: poolTxCounts =", poolTxCounts);
   useEffect(() => {
     loadData();
   }, []);
@@ -109,7 +107,6 @@ export default function UserDash() {
   const walletActive = Number(walletBalance?.contribution_active ?? 0);
   const walletQueued = Number(walletBalance?.total_withdrawal_queued ?? 0);
   const walletStatus = walletBalance?.status;
-  // const walletStatus = "FROZEN";
 
   return (
     <div className="flex flex-col gap-6">
