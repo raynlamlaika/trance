@@ -13,6 +13,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { toast } from "sonner";
 import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/components/CircleApi.jsx";
 
+
 export function getPublicProfile(username) {
   return fetch(
     `${AUTH_API_BASE_URL}/auth/users/${encodeURIComponent(username)}`
@@ -42,6 +43,9 @@ export default function PublicProfile() {
   const [friendError, setFriendError] = useState(null);
   const [moderationLoading, setModerationLoading] = useState(false);
   const [moderationInfo, setModerationInfo] = useState(null);
+  const [openLoanResult, setOpenLoanResult] = useState(null);
+  const [loansLoading, setLoansLoading] = useState(false);
+  const [loansError, setLoansError] = useState(null);
   const isItYou = Boolean(
     user && profile && (
       (user.id != null && profile.id != null && String(user.id) === String(profile.id)) ||
@@ -52,6 +56,76 @@ export default function PublicProfile() {
     user?.role === "admin" && moderationInfo?.userId === profile?.id &&
     moderationInfo?.role !== "admin" && !isItYou
   );
+
+  useEffect(() => {
+  if (!canModerateProfile || !profile?.id) {
+    setOpenLoanResult(null);
+    setLoansError(null);
+    setLoansLoading(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  async function loadOpenLoan() {
+    setLoansLoading(true);
+    setLoansError(null);
+    setOpenLoanResult(null);
+
+    try {
+      const request = (token) =>
+        fetch(
+          `/api/v1/loans/admin/users/${encodeURIComponent(profile.id)}/open-loan`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+
+      let token = accessToken;
+      let response = token ? await request(token) : null;
+
+      if (!response || response.status === 401) {
+        const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+
+        if (!refreshResponse.ok) {
+          throw new Error("Your session has expired. Please log in again.");
+        }
+
+        const refreshData = await refreshResponse.json();
+        token = refreshData.accessToken;
+        setAccessToken(token);
+        response = await request(token);
+      }
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || data.message || data.error || "Could not load loan status."
+        );
+      }
+
+      setOpenLoanResult(data);
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        setLoansError(error.message || "Could not load loan status.");
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoansLoading(false);
+      }
+    }
+  }
+
+  loadOpenLoan();
+
+  return () => controller.abort();
+}, [accessToken, canModerateProfile, profile?.id, setAccessToken]);
 
   async function sendAdminRequest(path, method, body) {
     if (!accessToken) {
@@ -440,6 +514,37 @@ export default function PublicProfile() {
             {moderationLoading ? "Working..." : "Delete account"}
           </Button>
         </div>
+      )}
+
+      {canModerateProfile && (
+        <section className="mt-6 space-y-3" aria-labelledby="user-loan-title">
+          <h2 id="user-loan-title" className="text-xl font-semibold text-white">
+            Loan status
+          </h2>
+
+          {loansLoading ? (
+            <p className="text-sm text-muted-foreground">Loading loan status...</p>
+          ) : loansError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {loansError}
+            </p>
+          ) : openLoanResult?.has_open_loan && openLoanResult.loan ? (
+            <Card className="p-3">
+              <CardContent className="space-y-2">
+                <p className="font-medium text-white">
+                  Open loan: {openLoanResult.loan.status}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Loan ID: {openLoanResult.loan.id}
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
+              No open loan.
+            </p>
+          )}
+        </section>
       )}
 
       {!isItYou && (
