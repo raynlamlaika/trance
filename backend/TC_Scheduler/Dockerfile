@@ -17,8 +17,6 @@ RUN uv sync --frozen --no-install-project --no-dev
 
 COPY app ./app
 
-WORKDIR /trust_circle_svc
-
 ENV PATH="/srv/trust_circle_svc/.venv/bin:$PATH"
 
 EXPOSE 8001
