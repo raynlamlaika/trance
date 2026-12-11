@@ -26,8 +26,6 @@ const adminNavItems = [
   { name: "Data", path: "/data", icon: BarChart },
   { name: "Manage Pool", path: "/adminpool/summary", icon: ShieldAlert },
   { name: "Manage Users", path: "/admin/users", icon: Users },
-  { name: "Loan Policies", path: "/admin/policies", icon: Settings },
-  { name: "Demo Clock", path: "/admin/time", icon: Clock },
   { name: "Notifications", path: "/notifications", icon: Bell },
 
 ];

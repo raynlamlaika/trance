@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 COMPOSE ?= $(shell if docker compose version >/dev/null 2>&1; then echo "docker compose"; elif command -v docker-compose >/dev/null 2>&1; then echo "docker-compose"; else echo "docker compose"; fi)
-FRONTEND_DIR := front-end/fornt-tranc
+FRONTEND_DIR := front-end
 SERVICE ?=
 LAN_IP ?= $(shell ./scripts/detect-lan-ip.sh 2>/dev/null)
 

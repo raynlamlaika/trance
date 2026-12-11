@@ -20,7 +20,7 @@ Thumbs.db
 
 # Local mkcert CA and TLS certificates
 /certs/
-/front-end/fornt-tranc/certs/
+/front-end/certs/
 
 .env
 node_modules/
