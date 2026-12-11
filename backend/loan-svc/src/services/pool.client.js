@@ -83,7 +83,6 @@ export async function getMember(userId) {
             throw new Error("member_since is missing");
         }
 
-        // need to confirm with mohamed abt utc handling.
         const memberSince = new Date(data.member_since);
 
         if (Number.isNaN(memberSince.getTime())) {
