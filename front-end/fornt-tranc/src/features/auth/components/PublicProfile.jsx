@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { toast } from "sonner";
 import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/components/CircleApi.jsx";
 
@@ -273,7 +274,7 @@ export default function PublicProfile() {
         }
 
         if (!["none", "pending", "accepted"].includes(data.status)) {
-          throw new Error("The server returned an invalid friend status.");
+          throw new Error("Couldn't check this friendship right now. Please try again.");
         }
 
         if (!cancelled) setFriendStatus(data.status);
@@ -381,7 +382,7 @@ export default function PublicProfile() {
       <div className="flex flex-col items-center justify-center gap-4 rounded-lg p-6">
         <Avatar className="h-40 w-40 items-center justify-center">
           <AvatarImage
-            src={profile.avatar_url || undefined}
+            src={profile.avatar_url || DEFAULT_AVATAR_URL}
             alt={`${profile.username}'s profile picture`}
           />
           <AvatarFallback className="text-4xl">
