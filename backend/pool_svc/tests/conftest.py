@@ -1,6 +1,5 @@
 import os
 
-os.environ.setdefault("IS_TEST", "true")
 os.environ.setdefault("DB_URL_POOL", "sqlite:///./test_pool_app.db")
 
 import pytest

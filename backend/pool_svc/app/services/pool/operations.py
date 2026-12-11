@@ -324,8 +324,7 @@ def repayment(db: Session, user_id: int, username: str,
 
 
 def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor: int,
-             idempotency_key=None, source : str = None,
-             usernames: dict | None = None) -> list[dict]:
+             idempotency_key=None) -> list[dict]:
     """Transfer amount_minor from each user in from_user_id to to_user_id."""
     if not from_user_id:
         raise HTTPException(422, "from_user_id cannot be empty")
@@ -336,15 +335,9 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
     if to_user_id in from_user_id:
         raise HTTPException(409, "Cannot transfer to self")
 
-    wallet_usernames = {
-        int(user_id): username
-        for user_id, username in (usernames or {}).items()
-        if username
-    }
-
     with transaction(db):
         wallets = ensure_wallets(
-            db, [to_user_id, *from_user_id], wallet_usernames
+            db, [to_user_id, *from_user_id]
         )
         to_wallet = wallets[to_user_id]
         require_active_wallet(to_wallet)
@@ -394,21 +387,6 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
             "Transfer: from_user_id=%s to_user_id=%s amount_minor=%s",
             from_user_id, to_user_id, amount_minor,
         )
-        if source == "client" :
-            notify_users([{
-                "targetedUserId": str(to_user_id),
-                "type": "TRANSFER_IN",
-                "title": "Wallet Transfer Received",
-                "body": f"You received a transfer of ${amount_minor / 100} from ${from_wallet.username}.",
-                "link": "/wallet",
-            }])
-            notify_users([{
-                "targetedUserId": str(user_id),
-                "type": "TRANSFER_OUT",
-                "title": "Wallet Transfer Sent",
-                "body": f"You sent a transfer of ${amount_minor / 100} to ${to_wallet.username}.",
-                "link": "/wallet",
-            }])
         return results
 
 
