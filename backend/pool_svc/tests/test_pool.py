@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+import pytest
 
 
 def _topup(client, headers, amount, key):
@@ -114,3 +115,37 @@ def test_contribute_rolls_back_when_role_update_fails(
     wallet = client.get("/m2/api/v1/wallet", headers=contributor_headers).json()
     assert wallet["balance_minor"] == 5000
     assert wallet["contribution_active"] == 0
+
+
+@pytest.mark.parametrize(
+    "amount",
+    [10.5, 10.999, "10.50", True, "NaN", "Infinity", "abc", 0, -5],
+)
+def test_contribute_rejects_non_whole_amounts(client, contributor_headers, amount):
+    response = client.post(
+        "/m2/api/v1/pool/contribute",
+        json={"amount": amount, "idempotency_key": "contrib-reject"},
+        headers=contributor_headers,
+    )
+    assert response.status_code == 422
+
+
+def test_contribute_accepts_whole_amount_string(client, contributor_headers):
+    _topup(client, contributor_headers, 5000, "contrib-topup-whole")
+    response = client.post(
+        "/m2/api/v1/pool/contribute",
+        json={"amount": "10", "idempotency_key": "contrib-whole"},
+        headers=contributor_headers,
+    )
+    assert response.status_code == 201
+    assert response.json()["amount_minor"] == 10
+
+
+@pytest.mark.parametrize("amount", [10.5, 10.999, "10.50"])
+def test_withdraw_rejects_fractional_amounts(client, contributor_headers, amount):
+    response = client.post(
+        "/m2/api/v1/pool/withdrawal",
+        json={"amount": amount, "idempotency_key": "wd-reject"},
+        headers=contributor_headers,
+    )
+    assert response.status_code == 422

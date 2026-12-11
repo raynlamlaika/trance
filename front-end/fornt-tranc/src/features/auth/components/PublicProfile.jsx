@@ -17,11 +17,12 @@ import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/co
 export function getPublicProfile(username) {
   return fetch(
     `${AUTH_API_BASE_URL}/auth/users/${encodeURIComponent(username)}`
-  ).then((response) => {
+  ).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error("Failed to fetch public profile");
+      throw new Error(data.error || data.message || "Failed to fetch public profile");
     }
-    return response.json();
+    return data;
   });
 }
 
@@ -502,7 +503,7 @@ export default function PublicProfile() {
                     <div>
                       <dt className="text-muted-foreground">Contribution amount</dt>
                       <dd className="text-white">
-                        {Number(circle.monthlyAmount).toFixed(2)} MAD
+                        {Number(circle.monthlyAmount).toFixed(2)} MLC
                       </dd>
                     </div>
                   </dl>

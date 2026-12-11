@@ -88,16 +88,3 @@ class RunDueResult(BaseModel):
     circles: list[CircleRunResult]
     currency: str = "MLC"
 
-
-class TransferRequest(BaseModel):
-    from_user_id: list[int] = Field(..., min_length=1)
-    to_user_id: int = Field(..., ge=0)
-    amount_minor: int = Field(..., ge=100)
-    idempotency_key: Optional[str] = Field(default=None, max_length=128)
-
-
-class TransferOut(BaseModel):
-    from_user_id: int
-    to_user_id: int
-    amount_minor: int
-    currency: str = "MLC"
