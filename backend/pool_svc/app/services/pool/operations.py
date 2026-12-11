@@ -108,7 +108,7 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
             "targetedUserId": str(user_id),
             "type": "CONTRIBUTION",
             "title": "Pool Contribution",
-            "body": f"You contributed ${amount / 100} to the pool.",
+            "body": f"You contributed {amount / 100} MLC to the pool.",
             "link": "/pool",
         }])
     except Exception:
@@ -188,7 +188,7 @@ def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: 
             "targetedUserId": str(user_id),
             "type": tx_type,
             "title": "Withdrawal Update",
-            "body": f"Your withdrawal of ${amount / 100} has been {result.status.lower()}.",
+            "body": f"Your withdrawal of {amount / 100} MLC has been {result.status.lower()}.",
             "link": "/wallet",
         }])
     except Exception:
@@ -416,7 +416,7 @@ def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
             "targetedUserId": str(wd.user_id),
             "type": "WITHDRAWAL_REJECTED",
             "title": "Withdrawal Rejected",
-            "body": f"Your withdrawal of ${wd.amount_minor / 100} has been rejected.",
+            "body": f"Your withdrawal of {wd.amount_minor / 100} MLC has been rejected.",
             "link": "/wallet",
         }])
     except Exception:
