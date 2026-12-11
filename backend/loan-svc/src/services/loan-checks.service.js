@@ -4,6 +4,7 @@ import { fmt } from "../lib/money.js";
 import { prisma } from "../lib/prisma.js";
 import { getActiveAdminIds } from "./auth.client.js";
 import { notify } from "./notify.client.js";
+import { logger } from "../lib/logger.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -55,13 +56,7 @@ export async function runLoanChecks(now = new Date()) {
         },
     });
 
-    const adminIds = overdueLoans.length > 0
-        ? await getActiveAdminIds()
-        : [];
-
-    if (overdueLoans.length > 0 && adminIds.length === 0) {
-        throw new Error("Auth returned no active admins");
-    }
+    const defaultedLoans = [];
 
     for (const loan of overdueLoans) {
         const changed = await prisma.loan.updateMany({
@@ -78,6 +73,7 @@ export async function runLoanChecks(now = new Date()) {
         if (changed.count !== 1) continue;
 
         defaulted += 1;
+        defaultedLoans.push(loan);
 
         await notify(
             loan.userId,
@@ -86,7 +82,26 @@ export async function runLoanChecks(now = new Date()) {
             `Your loan is defaulted because an installment has been overdue for ${config.DEFAULT_AFTER_DAYS} days. Outstanding: ${fmt(loan.amountMinor - loan.totalPaidMinor)}.`,
             `/loans/${loan.id}`,
         );
+    }
 
+    let adminIds = [];
+
+    if (defaultedLoans.length > 0) {
+        try {
+            adminIds = await getActiveAdminIds();
+        } catch (error) {
+            logger.warn(
+                { err: error },
+                "Could not get admins for default notifications",
+            );
+        }
+    }
+
+    if (defaultedLoans.length > 0 && adminIds.length === 0) {
+        logger.warn("No active admins found for default notifications");
+    }
+
+    for (const loan of defaultedLoans) {
         for (const adminId of adminIds) {
             await notify(
                 adminId,
@@ -96,7 +111,6 @@ export async function runLoanChecks(now = new Date()) {
                 "/admin/users",
             );
         }
-        
     }
 
     return { overdue, defaulted };
