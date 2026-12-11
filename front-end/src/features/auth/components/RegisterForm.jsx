@@ -11,7 +11,11 @@ import { ACCOUNT_TERMS } from "./accountTerms"
 
 const registerSchema = z
   .object({
-    username: z.string().min(3, "Username must be at least 3 characters"),
+    username: z
+      .string()
+      .min(3, "Username must be between 3 and 20 characters")
+      .max(20, "Username must be between 3 and 20 characters")
+      .regex(/^[A-Za-z0-9_-]+$/, "Use only letters, numbers, underscores, or hyphens"),
     email: z.string().email("Invalid email"),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string().min(8, "Password confirmation is required"),
