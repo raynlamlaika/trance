@@ -27,7 +27,6 @@ export function AuthProvider({ children }) {
 
   const initializeAuth = useCallback(async () => {
     try {
-      // 1. Restore the session using the HttpOnly cookie.
       const refreshResponse = await fetch(
         `${AUTH_API_BASE_URL}/auth/refresh`,
         {
@@ -64,14 +63,12 @@ export function AuthProvider({ children }) {
 
       const user = await userResponse.json();
 
-      // 3. Save the authenticated state.
       setAuth({
         user,
         accessToken,
       });
       setUserRole(user.role || "user");
     } catch (error) {
-      // No valid session, or initialization failed.
       setAuth({
         user: null,
         accessToken: null,
@@ -118,54 +115,6 @@ export function AuthProvider({ children }) {
 export function useAuth() {
   return useContext(AuthContext);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-// import { createContext, useContext, useState } from "react";
-
-// const AuthContext = createContext();
-
-// export function AuthProvider({ children }) {
-//     const [auth, setAuth] = useState({
-//         user: {
-//             username: "",
-//             email: "",
-//             role: "",
-//             createdAt: null,
-//             updatedAt: null,
-//             id: null,
-//         },
-//         accessToken: null,
-//         refreshToken: null,
-//     });
-//     const [userRole, setUserRole] = useState("visitor");
-
-//     const setAccessToken = (token) => {
-//         setAuth((prev) => ({
-//             ...prev,
-//             accessToken: token,
-//         }));
-//     };
-
-//     return (
-//         <AuthContext.Provider value={{ auth, setAuth, setAccessToken, userRole, setUserRole }}>
-//             {children}
-//         </AuthContext.Provider>
-//     );
-// }
-
-// export function useAuth() {
-//     return useContext(AuthContext);
-// }
 
 
 
