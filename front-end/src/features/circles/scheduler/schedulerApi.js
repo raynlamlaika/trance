@@ -1,6 +1,7 @@
 import { refreshAccessToken } from "@/lib/api";
+import { SCHEDULER_API_BASE_URL } from "@/lib/config";
 
-const BASE = `http://${window.location.hostname}:8080/m6`;
+const BASE = SCHEDULER_API_BASE_URL;
 
 async function schedulerRequest(path, { method = "GET", signal, retry = true } = {}) {
   const res = await fetch(`${BASE}${path}`, {

@@ -9,10 +9,10 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import Dropdown from "./Dropdown";
 import NumberInput from "./NumberInput";
 import TermsView from "./TermsView";
+import { TRUSTCIRCLE_API_BASE_URL } from "@/lib/config";
 // import { start } from "node:repl";
 
 
-const TRUSTCIRCLE_API_BASE_URL = `http://${window.location.hostname}:8080`;
 const PERIODS = [
   { value: "weekly", label: "Every week" },
   { value: "every10", label: "Every 10 days" },
@@ -164,7 +164,7 @@ export default function CreateCircle() {
           : { weekly: 7, every10: 10, every15: 15, monthly: 30 }[result.data.period],
         NumberOfRounds: Number(result.data.rounds) || Math.floor(Math.random() * 5) + 3,
       };
-      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/create`, {
+      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/create`, {
         method: "POST",
         credentials: "include",
         headers: {

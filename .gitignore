@@ -18,6 +18,10 @@ Thumbs.db
 # Logs
 *.log
 
+# Local mkcert CA and TLS certificates
+/certs/
+/front-end/fornt-tranc/certs/
+
 .env
 node_modules/
 __pycache__/

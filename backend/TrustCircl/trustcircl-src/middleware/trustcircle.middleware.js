@@ -30,8 +30,8 @@ function validateCircleFields(body, { creating = false } = {}) {
         const amount = typeof body.monthlyAmount === 'number' || typeof body.monthlyAmount === 'string'
             ? Number(body.monthlyAmount)
             : NaN;
-        if (!Number.isFinite(amount) || amount < 100 || amount > 10_000) {
-            return 'Contribution amount must be between 100 and 10,000 MLC';
+        if (!Number.isInteger(amount) || amount < 100 || amount > 10_000) {
+            return 'Contribution amount must be a whole number between 100 and 10,000 MLC';
         }
     } else if (creating) {
         return 'Contribution amount is required';

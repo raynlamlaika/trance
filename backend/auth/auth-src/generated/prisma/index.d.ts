@@ -2468,11 +2468,13 @@ export namespace Prisma {
   export type Email_verification_codesAvgAggregateOutputType = {
     id: number | null
     user_id: number | null
+    attempts: number | null
   }
 
   export type Email_verification_codesSumAggregateOutputType = {
     id: number | null
     user_id: number | null
+    attempts: number | null
   }
 
   export type Email_verification_codesMinAggregateOutputType = {
@@ -2482,6 +2484,7 @@ export namespace Prisma {
     expires_at: Date | null
     created_at: Date | null
     used: boolean | null
+    attempts: number | null
   }
 
   export type Email_verification_codesMaxAggregateOutputType = {
@@ -2491,6 +2494,7 @@ export namespace Prisma {
     expires_at: Date | null
     created_at: Date | null
     used: boolean | null
+    attempts: number | null
   }
 
   export type Email_verification_codesCountAggregateOutputType = {
@@ -2500,6 +2504,7 @@ export namespace Prisma {
     expires_at: number
     created_at: number
     used: number
+    attempts: number
     _all: number
   }
 
@@ -2507,11 +2512,13 @@ export namespace Prisma {
   export type Email_verification_codesAvgAggregateInputType = {
     id?: true
     user_id?: true
+    attempts?: true
   }
 
   export type Email_verification_codesSumAggregateInputType = {
     id?: true
     user_id?: true
+    attempts?: true
   }
 
   export type Email_verification_codesMinAggregateInputType = {
@@ -2521,6 +2528,7 @@ export namespace Prisma {
     expires_at?: true
     created_at?: true
     used?: true
+    attempts?: true
   }
 
   export type Email_verification_codesMaxAggregateInputType = {
@@ -2530,6 +2538,7 @@ export namespace Prisma {
     expires_at?: true
     created_at?: true
     used?: true
+    attempts?: true
   }
 
   export type Email_verification_codesCountAggregateInputType = {
@@ -2539,6 +2548,7 @@ export namespace Prisma {
     expires_at?: true
     created_at?: true
     used?: true
+    attempts?: true
     _all?: true
   }
 
@@ -2635,6 +2645,7 @@ export namespace Prisma {
     expires_at: Date
     created_at: Date
     used: boolean
+    attempts: number
     _count: Email_verification_codesCountAggregateOutputType | null
     _avg: Email_verification_codesAvgAggregateOutputType | null
     _sum: Email_verification_codesSumAggregateOutputType | null
@@ -2663,6 +2674,7 @@ export namespace Prisma {
     expires_at?: boolean
     created_at?: boolean
     used?: boolean
+    attempts?: boolean
     user?: boolean | usersDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["email_verification_codes"]>
 
@@ -2673,6 +2685,7 @@ export namespace Prisma {
     expires_at?: boolean
     created_at?: boolean
     used?: boolean
+    attempts?: boolean
     user?: boolean | usersDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["email_verification_codes"]>
 
@@ -2683,6 +2696,7 @@ export namespace Prisma {
     expires_at?: boolean
     created_at?: boolean
     used?: boolean
+    attempts?: boolean
     user?: boolean | usersDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["email_verification_codes"]>
 
@@ -2693,9 +2707,10 @@ export namespace Prisma {
     expires_at?: boolean
     created_at?: boolean
     used?: boolean
+    attempts?: boolean
   }
 
-  export type email_verification_codesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "user_id" | "code_hash" | "expires_at" | "created_at" | "used", ExtArgs["result"]["email_verification_codes"]>
+  export type email_verification_codesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "user_id" | "code_hash" | "expires_at" | "created_at" | "used" | "attempts", ExtArgs["result"]["email_verification_codes"]>
   export type email_verification_codesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | usersDefaultArgs<ExtArgs>
   }
@@ -2718,6 +2733,7 @@ export namespace Prisma {
       expires_at: Date
       created_at: Date
       used: boolean
+      attempts: number
     }, ExtArgs["result"]["email_verification_codes"]>
     composites: {}
   }
@@ -3148,6 +3164,7 @@ export namespace Prisma {
     readonly expires_at: FieldRef<"email_verification_codes", 'DateTime'>
     readonly created_at: FieldRef<"email_verification_codes", 'DateTime'>
     readonly used: FieldRef<"email_verification_codes", 'Boolean'>
+    readonly attempts: FieldRef<"email_verification_codes", 'Int'>
   }
     
 
@@ -7107,7 +7124,8 @@ export namespace Prisma {
     code_hash: 'code_hash',
     expires_at: 'expires_at',
     created_at: 'created_at',
-    used: 'used'
+    used: 'used',
+    attempts: 'attempts'
   };
 
   export type Email_verification_codesScalarFieldEnum = (typeof Email_verification_codesScalarFieldEnum)[keyof typeof Email_verification_codesScalarFieldEnum]
@@ -7335,6 +7353,7 @@ export namespace Prisma {
     expires_at?: DateTimeFilter<"email_verification_codes"> | Date | string
     created_at?: DateTimeFilter<"email_verification_codes"> | Date | string
     used?: BoolFilter<"email_verification_codes"> | boolean
+    attempts?: IntFilter<"email_verification_codes"> | number
     user?: XOR<UsersScalarRelationFilter, usersWhereInput>
   }
 
@@ -7345,6 +7364,7 @@ export namespace Prisma {
     expires_at?: SortOrder
     created_at?: SortOrder
     used?: SortOrder
+    attempts?: SortOrder
     user?: usersOrderByWithRelationInput
   }
 
@@ -7358,6 +7378,7 @@ export namespace Prisma {
     expires_at?: DateTimeFilter<"email_verification_codes"> | Date | string
     created_at?: DateTimeFilter<"email_verification_codes"> | Date | string
     used?: BoolFilter<"email_verification_codes"> | boolean
+    attempts?: IntFilter<"email_verification_codes"> | number
     user?: XOR<UsersScalarRelationFilter, usersWhereInput>
   }, "id">
 
@@ -7368,6 +7389,7 @@ export namespace Prisma {
     expires_at?: SortOrder
     created_at?: SortOrder
     used?: SortOrder
+    attempts?: SortOrder
     _count?: email_verification_codesCountOrderByAggregateInput
     _avg?: email_verification_codesAvgOrderByAggregateInput
     _max?: email_verification_codesMaxOrderByAggregateInput
@@ -7385,6 +7407,7 @@ export namespace Prisma {
     expires_at?: DateTimeWithAggregatesFilter<"email_verification_codes"> | Date | string
     created_at?: DateTimeWithAggregatesFilter<"email_verification_codes"> | Date | string
     used?: BoolWithAggregatesFilter<"email_verification_codes"> | boolean
+    attempts?: IntWithAggregatesFilter<"email_verification_codes"> | number
   }
 
   export type usersWhereInput = {
@@ -7690,6 +7713,7 @@ export namespace Prisma {
     expires_at: Date | string
     created_at?: Date | string
     used?: boolean
+    attempts?: number
     user: usersCreateNestedOneWithoutEmail_verification_codesInput
   }
 
@@ -7700,6 +7724,7 @@ export namespace Prisma {
     expires_at: Date | string
     created_at?: Date | string
     used?: boolean
+    attempts?: number
   }
 
   export type email_verification_codesUpdateInput = {
@@ -7707,6 +7732,7 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+    attempts?: IntFieldUpdateOperationsInput | number
     user?: usersUpdateOneRequiredWithoutEmail_verification_codesNestedInput
   }
 
@@ -7717,6 +7743,7 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+    attempts?: IntFieldUpdateOperationsInput | number
   }
 
   export type email_verification_codesCreateManyInput = {
@@ -7726,6 +7753,7 @@ export namespace Prisma {
     expires_at: Date | string
     created_at?: Date | string
     used?: boolean
+    attempts?: number
   }
 
   export type email_verification_codesUpdateManyMutationInput = {
@@ -7733,6 +7761,7 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+    attempts?: IntFieldUpdateOperationsInput | number
   }
 
   export type email_verification_codesUncheckedUpdateManyInput = {
@@ -7742,6 +7771,7 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+    attempts?: IntFieldUpdateOperationsInput | number
   }
 
   export type usersCreateInput = {
@@ -8209,11 +8239,13 @@ export namespace Prisma {
     expires_at?: SortOrder
     created_at?: SortOrder
     used?: SortOrder
+    attempts?: SortOrder
   }
 
   export type email_verification_codesAvgOrderByAggregateInput = {
     id?: SortOrder
     user_id?: SortOrder
+    attempts?: SortOrder
   }
 
   export type email_verification_codesMaxOrderByAggregateInput = {
@@ -8223,6 +8255,7 @@ export namespace Prisma {
     expires_at?: SortOrder
     created_at?: SortOrder
     used?: SortOrder
+    attempts?: SortOrder
   }
 
   export type email_verification_codesMinOrderByAggregateInput = {
@@ -8232,11 +8265,13 @@ export namespace Prisma {
     expires_at?: SortOrder
     created_at?: SortOrder
     used?: SortOrder
+    attempts?: SortOrder
   }
 
   export type email_verification_codesSumOrderByAggregateInput = {
     id?: SortOrder
     user_id?: SortOrder
+    attempts?: SortOrder
   }
 
   export type BoolWithAggregatesFilter<$PrismaModel = never> = {
@@ -9171,6 +9206,7 @@ export namespace Prisma {
     expires_at: Date | string
     created_at?: Date | string
     used?: boolean
+    attempts?: number
   }
 
   export type email_verification_codesUncheckedCreateWithoutUserInput = {
@@ -9179,6 +9215,7 @@ export namespace Prisma {
     expires_at: Date | string
     created_at?: Date | string
     used?: boolean
+    attempts?: number
   }
 
   export type email_verification_codesCreateOrConnectWithoutUserInput = {
@@ -9294,6 +9331,7 @@ export namespace Prisma {
     expires_at?: DateTimeFilter<"email_verification_codes"> | Date | string
     created_at?: DateTimeFilter<"email_verification_codes"> | Date | string
     used?: BoolFilter<"email_verification_codes"> | boolean
+    attempts?: IntFilter<"email_verification_codes"> | number
   }
 
   export type friendshipsUpsertWithWhereUniqueWithoutRequesterInput = {
@@ -9541,6 +9579,7 @@ export namespace Prisma {
     expires_at: Date | string
     created_at?: Date | string
     used?: boolean
+    attempts?: number
   }
 
   export type friendshipsCreateManyRequesterInput = {
@@ -9584,6 +9623,7 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+    attempts?: IntFieldUpdateOperationsInput | number
   }
 
   export type email_verification_codesUncheckedUpdateWithoutUserInput = {
@@ -9592,6 +9632,7 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+    attempts?: IntFieldUpdateOperationsInput | number
   }
 
   export type email_verification_codesUncheckedUpdateManyWithoutUserInput = {
@@ -9600,6 +9641,7 @@ export namespace Prisma {
     expires_at?: DateTimeFieldUpdateOperationsInput | Date | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
+    attempts?: IntFieldUpdateOperationsInput | number
   }
 
   export type friendshipsUpdateWithoutRequesterInput = {

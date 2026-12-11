@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { toast } from "sonner";
 import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/components/CircleApi.jsx";
 
@@ -17,11 +18,12 @@ import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/co
 export function getPublicProfile(username) {
   return fetch(
     `${AUTH_API_BASE_URL}/auth/users/${encodeURIComponent(username)}`
-  ).then((response) => {
+  ).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error("Failed to fetch public profile");
+      throw new Error(data.error || data.message || "Failed to fetch public profile");
     }
-    return response.json();
+    return data;
   });
 }
 
@@ -43,9 +45,58 @@ export default function PublicProfile() {
   const [friendError, setFriendError] = useState(null);
   const [moderationLoading, setModerationLoading] = useState(false);
   const [moderationInfo, setModerationInfo] = useState(null);
+  const isAdmin = user?.role === "admin";
   const [openLoanResult, setOpenLoanResult] = useState(null);
   const [loansLoading, setLoansLoading] = useState(false);
   const [loansError, setLoansError] = useState(null);
+
+  useEffect(() => {
+    if (!isAdmin || !profile?.id) {
+      setOpenLoanResult(null);
+      setLoansLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchOpenLoan() {
+      setLoansLoading(true);
+      setLoansError(null);
+
+      try {
+        const response = await fetch(
+          `/api/v1/loans/admin/users/${encodeURIComponent(profile.id)}/open-loan`,
+          {
+            method: "GET",
+            headers: accessToken
+              ? { Authorization: `Bearer ${accessToken}` }
+              : {},
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || data.detail || data.error || "Could not load the user's open loan"
+          );
+        }
+
+        setOpenLoanResult(data);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setLoansError(error.message || "Could not load the user's open loan");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoansLoading(false);
+      }
+    }
+
+    fetchOpenLoan();
+    return () => controller.abort();
+  }, [isAdmin, profile?.id, accessToken]);
   const isItYou = Boolean(
     user && profile && (
       (user.id != null && profile.id != null && String(user.id) === String(profile.id)) ||
@@ -324,7 +375,7 @@ export default function PublicProfile() {
         }
 
         if (!["none", "pending", "accepted"].includes(data.status)) {
-          throw new Error("The server returned an invalid friend status.");
+          throw new Error("Couldn't check this friendship right now. Please try again.");
         }
 
         if (!cancelled) setFriendStatus(data.status);
@@ -432,7 +483,7 @@ export default function PublicProfile() {
       <div className="flex flex-col items-center justify-center gap-4 rounded-lg p-6">
         <Avatar className="h-40 w-40 items-center justify-center">
           <AvatarImage
-            src={profile.avatar_url || undefined}
+            src={profile.avatar_url || DEFAULT_AVATAR_URL}
             alt={`${profile.username}'s profile picture`}
           />
           <AvatarFallback className="text-4xl">
@@ -574,7 +625,7 @@ export default function PublicProfile() {
                     <div>
                       <dt className="text-muted-foreground">Contribution amount</dt>
                       <dd className="text-white">
-                        {Number(circle.monthlyAmount).toFixed(2)} MAD
+                        {Number(circle.monthlyAmount).toFixed(2)} MLC
                       </dd>
                     </div>
                   </dl>
@@ -588,7 +639,37 @@ export default function PublicProfile() {
           </p>
         )}
       </section>
+        <section className="mt-6 space-y-3" aria-labelledby="user-loan-title">
+          <h2 id="user-loan-title" className="text-xl font-semibold text-white">
+            User open loan
+          </h2>
 
+          {loansLoading ? (
+            <p className="text-sm text-muted-foreground">Loading loan...</p>
+          ) : loansError ? (
+            <p role="alert" className="text-sm text-destructive">{loansError}</p>
+          ) : openLoanResult?.has_open_loan && openLoanResult.loan ? (
+            <Card className="h-full p-3">
+              <CardContent className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-semibold text-white">
+                    Loan #{openLoanResult.loan.id}
+                  </h3>
+                  <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
+                    {openLoanResult.loan.status}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  User ID: {openLoanResult.user_id}
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
+              No open loan found.
+            </p>
+          )}
+        </section>
     </div>
   );
 }

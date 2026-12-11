@@ -8,14 +8,22 @@ import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } 
 import passport, { githubOAuthEnabled } from '../lib/passport.js';
 import { uploadAvatar } from '../middleware/avatarUpload.js';
 import { removeAvatar, setAvatar } from '../controllers/avatar.controller.js';
-
+import { rateLimit } from 'express-rate-limit';
 const authRoutes = Router();
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 10,                 // 10 login requests per IP per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many login attempts. Try again later.' },
+});
 
 
 
 //auth routes
 authRoutes.post('/register', validate(registerValidation),register);
-authRoutes.post('/login', validate(loginValidation), login);
+authRoutes.post('/login', loginLimiter, validate(loginValidation), login);
 authRoutes.post('/logout', authenticate, logout);
 authRoutes.post('/refresh', refresh);
 authRoutes.post('/logout-all', authenticate, logoutAll);
