@@ -20,7 +20,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 JWT_SECRET="$(openssl rand -hex 32)"
 PRESENCE_KEY="$(openssl rand -hex 32)"
 INTERNAL_SERVICE_TOKEN="$(openssl rand -hex 32)"
-LAN_IP="$(ipconfig getifaddr en0)"
+LAN_IP="${LAN_IP:-$("$ROOT/scripts/detect-lan-ip.sh")}"
 PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-https://$LAN_IP}"
 
 TMPDIR="$(mktemp -d)"
