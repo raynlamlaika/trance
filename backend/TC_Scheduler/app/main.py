@@ -66,22 +66,14 @@ def _run_due_job():
         db.close()
 
 
-is_test = settings.IS_TEST.lower() == "true"
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    if is_test:
-        scheduler.add_job(_run_due_job, CronTrigger(second="*/20", timezone="UTC"))
-    else:
-        scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
+    scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
     _migrate_database()
 
 
-    logger.info(
-        "Trust Circle scheduler started (is_test=%s, cadence=%s)",
-        is_test, "every second" if is_test else "daily at 00:00 UTC",
-    )
+    logger.info("Trust Circle scheduler started (cadence=daily at 00:00 UTC)")
     scheduler.start()
 
     try:
@@ -90,14 +82,12 @@ async def lifespan(app: FastAPI):
         scheduler.shutdown()
         logger.info("Trust Circle scheduler stopped")
 
-is_dev = settings.IS_DEV == "dev"
-
 app = FastAPI(
     title         = "Trust Circle Scheduler Service",
     lifespan      = lifespan,
-    docs_url      = "/docs"         if is_dev else None,
-    redoc_url     = "/redoc"        if is_dev else None,
-    openapi_url   = "/openapi.json" if is_dev else None,
+    docs_url      = None,
+    redoc_url     = None,
+    openapi_url   = None,
 )
 
 

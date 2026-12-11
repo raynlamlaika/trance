@@ -29,7 +29,7 @@ def _payload() -> dict:
         "username": "user_7",
         "type": "CIRCLE_PAYMENT",
         "title": "Circle Payment",
-        "body": "user_7 paid $1 to circle 1.",
+        "body": "user_7 paid 1 MLC to circle 1.",
         "link": "/circles",
     }
 

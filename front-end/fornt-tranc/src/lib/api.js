@@ -1,12 +1,8 @@
-const API_URL = import.meta.env.DEV
-  ? `http://${window.location.hostname}:8080/m2`
-  : `${window.location.origin}/m2`;
+import { AUTH_API_BASE_URL, POOL_API_BASE_URL } from "./config";
 
-export const AUTH_API_BASE_URL =
-  import.meta.env.VITE_AUTH_API_BASE_URL ||
-  (import.meta.env.DEV
-    ? `http://${window.location.hostname}:8080`
-    : window.location.origin);
+export { AUTH_API_BASE_URL };
+
+const API_URL = POOL_API_BASE_URL;
 
 export async function refreshAccessToken() {
 

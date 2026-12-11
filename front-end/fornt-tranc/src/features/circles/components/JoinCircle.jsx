@@ -9,8 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-
-const TRUSTCIRCLE_API_BASE_URL = `http://${window.location.hostname}:8080`;
+import { TRUSTCIRCLE_API_BASE_URL } from "@/lib/config";
 
 const CODE_LENGTH = 8;
 
@@ -47,7 +46,7 @@ export default function JoinCircle({ token }) {
     setLoading(true);
     setStatus(null);
     try {
-      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/trustcircle/request`, {
+      const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

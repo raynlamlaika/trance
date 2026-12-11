@@ -1,10 +1,13 @@
 .DEFAULT_GOAL := help
 
-COMPOSE ?= docker compose
+COMPOSE ?= $(shell if docker compose version >/dev/null 2>&1; then echo "docker compose"; elif command -v docker-compose >/dev/null 2>&1; then echo "docker-compose"; else echo "docker compose"; fi)
 FRONTEND_DIR := front-end/fornt-tranc
 SERVICE ?=
+LAN_IP ?= $(shell ./scripts/detect-lan-ip.sh 2>/dev/null)
 
-.PHONY: help setup-env config build up up-detached down stop restart ps logs \
+export LAN_IP
+
+.PHONY: help setup-env config lan-ip build up up-detached down stop restart ps logs \
 	frontend-install frontend-dev frontend-build frontend-lint frontend-preview
 
 help:
@@ -12,9 +15,10 @@ help:
 		'Project commands:' \
 		'  make setup-env       Generate per-service environment files' \
 		'  make config          Validate Docker Compose configuration' \
-		'  make build           Build all Docker Compose services' \
-		'  make up              Build and start services in the foreground' \
-		'  make up-detached     Build and start services in the background' \
+		'  make lan-ip          Show the auto-detected LAN IP' \
+		'  make build           Build all services (auto-detects LAN_IP)' \
+		'  make up              Build/start in foreground (auto-detects LAN_IP)' \
+		'  make up-detached     Build/start in background (auto-detects LAN_IP)' \
 		'  make down            Stop and remove containers and networks' \
 		'  make stop            Stop running containers without removing them' \
 		'  make restart         Restart running containers' \
@@ -31,6 +35,9 @@ setup-env:
 
 config:
 	$(COMPOSE) config --quiet
+
+lan-ip:
+	@printf '%s\n' "$(LAN_IP)"
 
 build:
 	$(COMPOSE) build

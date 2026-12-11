@@ -59,8 +59,8 @@ const trustCircleService = {
       throw httpError(400, 'Maximum members must be an integer between 2 and 20');
     }
     const monthlyAmount = typeof contribution === 'string' ? Number(contribution) : contribution;
-    if (!Number.isFinite(monthlyAmount) || monthlyAmount < MIN_CONTRIBUTION || monthlyAmount > MAX_CONTRIBUTION) {
-      throw new Error('Contribution amount must be between 100 and 10,000 MLC');
+    if (!Number.isInteger(monthlyAmount) || monthlyAmount < MIN_CONTRIBUTION || monthlyAmount > MAX_CONTRIBUTION) {
+      throw new Error('Contribution amount must be a whole number between 100 and 10,000 MLC');
     }
     const startDate = new Date(payload.startDate);
     const cycleTimeDays = payload.cycleTimeDays ?? 30;
