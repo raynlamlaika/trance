@@ -80,7 +80,6 @@ export default function LoginPage() {
   useEffect(() => {
     const oauthResult = new URLSearchParams(window.location.search).get("oauth");
     if (oauthResult === "github_failed") {
-      toast.error("GitHub sign-in was not completed. Please try again.");
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
