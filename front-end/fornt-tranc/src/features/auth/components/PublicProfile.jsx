@@ -73,41 +73,18 @@ export default function PublicProfile() {
     setOpenLoanResult(null);
 
     try {
-      const request = (token) =>
-        fetch(
-          `/api/v1/loans/admin/users/${encodeURIComponent(profile.id)}/open-loan`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-            credentials: "include",
-            signal: controller.signal,
-          }
-        );
-
-      let token = accessToken;
-      let response = token ? await request(token) : null;
-
-      if (!response || response.status === 401) {
-        const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
-          method: "POST",
-          credentials: "include",
-        });
-
-        if (!refreshResponse.ok) {
-          throw new Error("Your session has expired. Please log in again.");
+      const response = await fetch(
+        `/api/v1/loans/admin/users/${encodeURIComponent(profile.id)}/open-loan`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: controller.signal,
         }
-
-        const refreshData = await refreshResponse.json();
-        token = refreshData.accessToken;
-        setAccessToken(token);
-        response = await request(token);
-      }
+      );
 
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(
-          data.detail || data.message || data.error || "Could not load loan status."
-        );
+        throw new Error(data.detail || "Could not load loan status.");
       }
 
       setOpenLoanResult(data);
@@ -125,7 +102,7 @@ export default function PublicProfile() {
   loadOpenLoan();
 
   return () => controller.abort();
-}, [accessToken, canModerateProfile, profile?.id, setAccessToken]);
+}, [accessToken, canModerateProfile, profile?.id]);
 
   async function sendAdminRequest(path, method, body) {
     if (!accessToken) {
@@ -520,7 +497,7 @@ export default function PublicProfile() {
         <Card className="mt-4">
           <CardContent className="p-4">
             <h2 className="font-semibold text-white">Loan</h2>
-            
+
             {loansLoading ? (
               <p className="mt-2 text-sm text-muted-foreground">Checking...</p>
             ) : loansError ? (
