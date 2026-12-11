@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.logging_config import setup_logging
 from app.models.base import base
 from app.db.session import session
-from app.db.database import engine, migrate_wallet_member_since
+from app.db.database import engine
 from app.services.pool.operations import check_pool_start
 from app.routers import pool, internal, wallet, health, admin
 
@@ -37,7 +37,6 @@ app.include_router(internal.router)
 app.include_router(admin.router)
 
 base.metadata.create_all(bind=engine)
-migrate_wallet_member_since()
 check_pool_start(session())
 
 @app.exception_handler(IntegrityError)

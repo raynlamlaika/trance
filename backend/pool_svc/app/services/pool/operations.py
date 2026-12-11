@@ -54,7 +54,7 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
             )[user_id]
             require_active_wallet(wallet)
 
-            if wallet.contribution_active == 0 or not wallet.member_since:
+            if wallet.contribution_active == 0 and not wallet.member_since:
                 new_contribution = True
                 wallet.member_since =  datetime.utcnow()
 

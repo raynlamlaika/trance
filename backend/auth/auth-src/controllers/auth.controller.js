@@ -36,6 +36,12 @@ export async function register(req, res, next) {
             accessToken: result.accessToken
         });
     } catch (err) {
+        if (err.code === 'P2002' && err.meta?.target?.includes('email')) {
+            return res.status(400).json({ message: 'Email already exists' });
+        }
+        if (err.code === 'P2002' && err.meta?.target?.includes('username')) {
+            return res.status(400).json({ message: 'Username already exists' });
+        }
         res.status(err.attemptsRemaining === 0 ? 429 : 400).json({
             message: err.message,
             ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),

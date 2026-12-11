@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.schemas import DisbursementOut, DisburseRequest, RepaymentOut, RepaymentRequest
+from datetime import timezone
                          
 from app.schemas import TransferRequest, TransferOut, PoolSummary
 from app.services.pool.operations import (
@@ -77,7 +78,14 @@ def get_pool_balance(db: Session =  Depends(get_db)):
 def get_member_balance(user_id: int, db: Session = Depends(get_db)):
     member = svc_get_member_balance(db, user_id)
 
-    return {"total_contributions": member.contribution_active / 100, "member_since": member.member_since}
+    member_since = member.member_since
+    if member_since is not None:
+        member_since = member_since.replace(tzinfo=timezone.utc)
+
+    return {
+        "total_contributions": member.contribution_active / 100,
+        "member_since": member_since,
+    }
 
 @router.post("/wallets/{user_id}/freeze", response_model=WalletBalance)
 def freeze_wallet(

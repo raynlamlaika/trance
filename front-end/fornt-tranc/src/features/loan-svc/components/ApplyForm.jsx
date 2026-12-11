@@ -18,7 +18,7 @@ export default function ApplyForm({ eligibility, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => createIdem());
   const [agreed, setAgreed] = useState(false);
-  const [view, setView] = useState("form"); // "form" | "terms"
+  const [view, setView] = useState("form");
 
   const options = eligibility?.installment_options ?? DEFAULT_INSTALLMENTS;
   const eligible = eligibility?.eligible === true;
