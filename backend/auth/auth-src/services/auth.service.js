@@ -495,6 +495,7 @@ export async function changePassword(userId, oldPassword, newPassword, confirmNe
     if (!user.password_hash) {
       throw new Error('This account does not have a password set');
     }
+   
 
     const isMatch = await bcrypt.compare(oldPassword, user.password_hash);
     if (!isMatch) {
@@ -502,6 +503,15 @@ export async function changePassword(userId, oldPassword, newPassword, confirmNe
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
+    await prisma.users.update({
+      where: { id: user.id },
+      data: { password_hash: passwordHash },
+      select: PROFILE_USER_SELECT,
+    });
+
+    await prisma.user_sessions.deleteMany({
+      where: { user_id: user.id },
+    });
     return await prisma.users.update({
       where: { id: user.id },
       data: { password_hash: passwordHash },

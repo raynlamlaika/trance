@@ -28,7 +28,6 @@ export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
         res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
         res.cookie('accessToken', result.accessToken, cookieOptions);
 
