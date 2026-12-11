@@ -22,6 +22,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { ProfileInformationForm } from "./ProfileHelper";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 
@@ -175,7 +176,7 @@ export default function Profile() {
           <div className="flex flex-col items-center justify-center gap-4">
             <Avatar className="h-40 w-40 items-center justify-center ">
             <AvatarImage
-              src={user?.avatar_url || undefined}
+              src={user?.avatar_url || DEFAULT_AVATAR_URL}
               alt={`${user?.username || "User"}'s profile picture`}
             />
             <AvatarFallback className="text-4xl">

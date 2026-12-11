@@ -1,9 +1,10 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Users, UserRound, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Users, ChevronDown, ChevronUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AUTH_API_BASE_URL } from "@/lib/api";
+import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { searchUsers } from "@/features/auth/userSearch";
 
@@ -301,17 +302,11 @@ export function Friends() {
                                                 className="w-full px-3 py-2 text-left text-sm text-white hover:bg-background"
                                             >
                                                 <span className="flex items-center gap-2">
-                                                    {user.avatar_url ? (
-                                                        <img
-                                                            src={user.avatar_url}
-                                                            alt=""
-                                                            className="h-7 w-7 rounded-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-xs text-primary">
-                                                            {(user.username || "U").slice(0, 2).toUpperCase()}
-                                                        </span>
-                                                    )}
+                                                    <img
+                                                        src={user.avatar_url || DEFAULT_AVATAR_URL}
+                                                        alt=""
+                                                        className="h-7 w-7 rounded-full object-cover"
+                                                    />
                                                     {user.username}
                                                 </span>
                                             </button>
@@ -452,17 +447,11 @@ export function Friends() {
                                             }
                                             className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition hover:border-primary hover:bg-background"
                                         >
-                                            {friend.avatar_url ? (
-                                                <img
-                                                    src={friend.avatar_url}
-                                                    alt=""
-                                                    className="h-11 w-11 shrink-0 rounded-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-                                                    <UserRound size={21} />
-                                                </div>
-                                            )}
+                                            <img
+                                                src={friend.avatar_url || DEFAULT_AVATAR_URL}
+                                                alt=""
+                                                className="h-11 w-11 shrink-0 rounded-full object-cover"
+                                            />
 
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate font-medium text-white">

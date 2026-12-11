@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 
 
@@ -230,7 +231,7 @@ export function PutInformation({ info, setInfo }) {
             >
               <Avatar className="m-1 h-20 w-20 p-0 sm:h-24 sm:w-24 lg:h-40 lg:w-40">
                 <AvatarImage
-                  src={auth?.user?.avatar_url || undefined}
+                  src={auth?.user?.avatar_url || DEFAULT_AVATAR_URL}
                   alt={`${username || "User"}'s profile picture`}
                 />
                 <AvatarFallback className="text-3xl">{initials}</AvatarFallback>
