@@ -17,7 +17,7 @@ const envSchema = z.object({
       MAX_POOL_SHARE_PERCENT: z.coerce.number().int().min(1).max(100).default(20),
       NOTIFY_BASE_URL: z.url().default("http://notif-api:3001"),
       DEFAULT_AFTER_DAYS: z.coerce.number().int().nonnegative().default(30),
-      AUTH_BASE_URL: z.url().default("http://auth-backend:3000"),
+      AUTH_BASE_URL: z.url().default("http://auth-svc:3000"),
       INTERNAL_SERVICE_TOKEN: z.string().min(1),
 });
 
