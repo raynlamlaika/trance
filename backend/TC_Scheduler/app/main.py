@@ -44,8 +44,9 @@ def _run_due_job():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    #scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
-    scheduler.add_job(_run_due_job, CronTrigger(second="*/5", timezone="UTC"))
+    scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
+
+    base.metadata.create_all(bind=engine)
 
 
     logger.info("Trust Circle scheduler started (cadence=daily at 00:00 UTC)")
