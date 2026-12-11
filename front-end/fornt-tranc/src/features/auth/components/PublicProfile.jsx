@@ -671,7 +671,6 @@ export default function PublicProfile() {
           </p>
         )}
       </section>
-      (canModerateProfile && moderationInfo?.status === "frozen") && (
         <section className="mt-6 space-y-3" aria-labelledby="user-loan-title">
           <h2 id="user-loan-title" className="text-xl font-semibold text-white">
             User open loan
@@ -703,7 +702,6 @@ export default function PublicProfile() {
             </p>
           )}
         </section>
-      )
     </div>
   );
 }
