@@ -95,7 +95,7 @@ export default function PublicProfile() {
     } finally {
       if (!controller.signal.aborted) {
         setLoansLoading(false);
-      }
+      }∫
     }
   }
 
