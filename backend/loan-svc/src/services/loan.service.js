@@ -85,7 +85,7 @@ const DUPLICATE_KEY = "Duplicate idempotency key: this request was already proce
 
 async function finishDisbursement(loan) {
     try {
-        await pool.disburse(loan.userId, loan.amountMinor, loan.id);
+        await pool.disburse(loan.userId, loan.amountMinor, loan.id, loan.username);
     } catch (error) {
         if (!(error instanceof PoolRefused)) {
             throw error;
@@ -253,7 +253,7 @@ export async function repay(loanId, userId, idempotencyKey) {
 
     const amountMinor = installmentAmount(loan, installmentNo);
 
-    await pool.repay(loan.userId, amountMinor, loan.id, installmentNo);
+    await pool.repay(loan.userId, amountMinor, loan.id, installmentNo, loan.username);
 
     const updatedLoan = await prisma.$transaction(async (tx) => {
         const currentLoan = await tx.loan.findUnique({
