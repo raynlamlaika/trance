@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { currentUser, requireUser } from "../middleware/auth.js";
+import { currentUser, requireUser, requireAdmin } from "../middleware/auth.js";
 import { parse } from "../middleware/validate.js";
 import { applySchema, eligibilityOut, loanIdParams, loanOut, myLoansQuery, repaySchema } from "../schemas/loan.schemas.js";
 import * as loans from "../services/loan.service.js";
@@ -45,4 +45,14 @@ loansRouter.post("/:loanId/repay", async (req, res) => {
         input.idempotency_key,
     );
     res.json(loanOut(loan));
+});
+
+loansRouter.get("/admin/users/:userId/open-loan", requireAdmin, async (req, res) => {
+    const userId = Number(req.params.userId);
+
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+        return res.status(400).json({ error: "Invalid user id" });
+    }
+
+    res.json(await loans.getUserOpenLoan(userId));
 });
