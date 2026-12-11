@@ -69,8 +69,18 @@ export async function register(data) {
     }
   });
 
+
   if (existingUser) {
     throw new Error('User already exists');
+  }
+  const existingUsername = await prisma.users.findUnique({
+    where: {
+      username: data.username
+    }
+  });
+
+  if (existingUsername) {
+    throw new Error('Username already exists');
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);

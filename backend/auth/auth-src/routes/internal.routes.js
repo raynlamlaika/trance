@@ -44,7 +44,6 @@ function extractAccessToken(req) {
 // Used by nginx auth_request before forwarding to downstream services.
 internalRoutes.get('/verify-user', async (req, res) => {
   const token = extractAccessToken(req);
-  console.log('Token extracted:', token); // Debugging line
   if (!token) {
     return res.status(401).json({ message: 'Missing access token' });
   }

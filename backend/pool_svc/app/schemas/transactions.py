@@ -14,6 +14,7 @@ def to_major(v):
 
 class DisburseRequest(BaseModel):
     user_id: int = Field(..., ge=0)
+    username: Optional[str] = None
     amount_minor: int = Field(..., ge=100)
     loan_id: Optional[UUID] = None
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
@@ -43,6 +44,7 @@ class DisbursementOut(BaseModel):
 
 class RepaymentRequest(BaseModel):
     user_id: int = Field(..., ge=0)
+    username: Optional[str] = None
     amount_minor: int = Field(..., ge=100)
     principal_minor: Optional[int] = Field(default=None, ge=100)
     loan_id: Optional[UUID] = None

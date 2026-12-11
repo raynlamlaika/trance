@@ -128,25 +128,44 @@ const trustCircleService = {
         where: { id: match.id },
         include: {
           members: { select: { userId: true } },
-          requests: { where: { userId: user.id }, select: { id: true } },
+          requests: {
+            where: { userId: user.id },
+            select: { id: true, status: true },
+          },
         },
       });
       if (trustCircle.status !== 'OPEN') throw new Error('Trust circle is not open');
       if (trustCircle.members.some((member) => member.userId === user.id)) {
         throw new Error('User is already a member');
       }
-      if (trustCircle.requests.length) throw new Error('You already requested to join');
+      const previousRequest = trustCircle.requests[0];
+      if (previousRequest?.status === 'PENDING') {
+        throw new Error('You already requested to join');
+      }
+      if (previousRequest?.status === 'ACCEPTED') {
+        throw new Error('Your request has already been accepted');
+      }
       if (trustCircle.maxMembers !== null && trustCircle.members.length >= trustCircle.maxMembers) {
         throw new Error('Trust circle is full');
       }
 
-      const result = await tx.requestJoinCircle.create({
-        data: {
-          circleId: trustCircle.id,
-          userId: user.id,
-          username: user.username,
-        },
-      });
+      const result = previousRequest
+        ? await tx.requestJoinCircle.update({
+            where: { id: previousRequest.id },
+            data: {
+              status: 'PENDING',
+              requestedAt: new Date(),
+              respondedAt: null,
+              username: user.username,
+            },
+          })
+        : await tx.requestJoinCircle.create({
+            data: {
+              circleId: trustCircle.id,
+              userId: user.id,
+              username: user.username,
+            },
+          });
       return { trustCircle, result };
     });
     void notifyUser(trustCircle.creatorId, {
@@ -494,12 +513,7 @@ const trustCircleService = {
 
     } catch (err) {
       console.error('Failed to reject request:', err);
-
-      return {
-        success: false,
-        message: 'Failed to reject request',
-        error: err.message,
-      };
+      throw err;
     }
   },  
   
@@ -611,12 +625,7 @@ const trustCircleService = {
 
   } catch (err) {
     console.error('Failed to accept request:', err);
-
-    return {
-      success: false,
-      message: 'Failed to accept request',
-      error: err.message,
-    };
+    throw err;
   }
 }
 };
