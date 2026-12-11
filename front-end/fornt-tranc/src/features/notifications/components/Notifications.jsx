@@ -1,14 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { Bell } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket";
+import NotificationReadButton from "./NotificationReadButton";
 
 export default function Notification() {
-  const { isConnected, notifications, markAllAsRead } = useWebSocketContext();
-  const unreadCount = notifications.filter((notification) => !notification.readAt).length;
+  const { isConnected, notifications, unreadCount } = useWebSocketContext();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -20,25 +19,13 @@ export default function Notification() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleNotificationClick = (notif) => {
-    setIsOpen(false);
-    // Deep linking: navigate to the specific link if provided by the backend
-    if (notif.link) {
-      navigate(notif.link);
-    } else {
-      navigate("/notifications");
-    }
-  };
-
   return (
     <div className="relative inline-block shrink-0" ref={dropdownRef}>
       <button 
+        type="button"
         aria-label="Notifications"
         aria-expanded={isOpen}
-        onClick={() => {
-          if (!isOpen) void markAllAsRead();
-          setIsOpen(!isOpen);
-        }}
+        onClick={() => setIsOpen((open) => !open)}
         className="relative p-2 text-gray-400 hover:text-white transition-colors focus:outline-none"
       >
         <Bell size={24} />
@@ -66,29 +53,27 @@ export default function Notification() {
               </li>
             ) : (
               notifications.slice(0, 4).map((notif) => (
-                <li 
-                  key={notif.id} 
-                  onClick={() => handleNotificationClick(notif)}
-                  className="p-4 border-b border-border/50 hover:bg-white/5 transition-colors cursor-pointer"
-                >
-                  <div className="font-medium text-sm text-white">{notif.title}</div>
-                  <div className="text-xs text-gray-400 mt-1 line-clamp-2">
-                    {notif.messageCount > 1 ? `${notif.messageCount} messages. ${notif.body}` : notif.body}
-                  </div>
+                <li key={notif.id} className="border-b border-border/50 hover:bg-white/5 transition-colors">
+                  <Link to={notif.link || "/notifications"} onClick={() => setIsOpen(false)} className="block px-4 pt-3 pb-1">
+                    <div className="flex items-start gap-2 text-sm font-medium text-white">
+                      {!notif.readAt && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />}
+                      {notif.title}
+                    </div>
+                    <div className="text-xs text-gray-400 mt-1 line-clamp-2">
+                      {notif.messageCount > 1 ? `${notif.messageCount} messages. ${notif.body}` : notif.body}
+                    </div>
+                  </Link>
+                  <NotificationReadButton notification={notif} className="mx-3 mb-2 px-2 py-1 text-xs text-gray-400 hover:bg-white/10 hover:text-white" />
                 </li>
               ))
             )}
           </ul>
           
-          <div className="p-2 border-t border-border bg-background/50 text-center">
-             {/* Uses Link instead of <a> to prevent full page reload */}
-             <Link 
-               to="/notifications" 
-               onClick={() => setIsOpen(false)}
-               className="text-xs text-primary hover:text-primary/80 transition-colors block w-full py-1"
-             >
-               View all history
-             </Link>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t border-border bg-background/50">
+            <NotificationReadButton className="px-2 py-1 text-xs text-gray-400 hover:bg-white/10 hover:text-white" />
+            <Link to="/notifications" onClick={() => setIsOpen(false)} className="px-2 py-1 text-xs text-primary hover:text-primary/80">
+              View all history
+            </Link>
           </div>
         </div>
       )}
