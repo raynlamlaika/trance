@@ -267,3 +267,24 @@ see [GitHub OAuth setup](./GITHUB_OAUTH.md). Keep provider secrets in the
 ignored environment file; do not put them in frontend code. For how the
 application access and refresh JWTs work after OAuth succeeds, see
 [JWT authentication flow](./JWT_FLOW.md).
+
+## Opening the app from another device or IP
+
+The OAuth callback is read from the backend's `GITHUB_CALLBACK_URL`; it is not
+derived from the address used by the browser. If that variable still points to
+`localhost`, GitHub receives a localhost callback even when the app was opened
+using the server's IP, which can produce “The `redirect_uri` is not associated
+with this application.”
+
+Use the same externally reachable origin throughout the flow. For example, if
+the app is opened at `https://app.example.com`, configure the GitHub OAuth App
+callback URL and `GITHUB_CALLBACK_URL` as
+`https://app.example.com/auth/github/callback`, and set `FRONTEND_URL` to
+`https://app.example.com`. For a LAN test, substitute the server's reachable
+address and port consistently, if supported by your GitHub OAuth App. The
+callback path must remain `/auth/github/callback`.
+
+After changing `backend/auth/.env`, recreate the auth service so it loads the
+new values. Use the same hostname (not alternating between `localhost`, an IP,
+and a domain) when opening the app; the browser needs that origin to reach the
+callback and retain the auth cookies.

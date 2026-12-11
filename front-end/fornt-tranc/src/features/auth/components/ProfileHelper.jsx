@@ -323,7 +323,7 @@ export function ConfirmInformation({ info, setInfo, accessToken, setAccessToken,
             onClick={() => putInformation({ info, accessToken, setAccessToken, setAuth, setOpen })}
             className="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 m-4 rounded-lg"
           >
-            delete account
+            discard Changes
           </Button>
         </div>  
       </CardContent>
