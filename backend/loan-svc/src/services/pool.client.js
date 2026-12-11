@@ -117,18 +117,18 @@ export async function getPoolBalance() {
     }
 }
 
-export async function disburse(userId, amountMinor, loanId) {
+export async function disburse(userId, amountMinor, loanId, username) {
     await postMoney("/internal/v1/disburse", {
-        user_id: userId,
+        user_id: userId, username,
         amount_minor: majorString(amountMinor),
         loan_id: loanId,
         idempotency_key: `loan:${loanId}:disburse`,
     });
 }
 
-export async function repay(userId, amountMinor, loanId, installmentNo) {
+export async function repay(userId, amountMinor, loanId, installmentNo, username) {
     await postMoney("/internal/v1/repayment", {
-        user_id: userId,
+        user_id: userId, username,
         amount_minor: majorString(amountMinor),
         principal_minor: majorString(amountMinor),
         loan_id: loanId,
