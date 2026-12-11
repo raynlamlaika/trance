@@ -517,34 +517,25 @@ export default function PublicProfile() {
       )}
 
       {canModerateProfile && (
-        <section className="mt-6 space-y-3" aria-labelledby="user-loan-title">
-          <h2 id="user-loan-title" className="text-xl font-semibold text-white">
-            Loan status
-          </h2>
-
-          {loansLoading ? (
-            <p className="text-sm text-muted-foreground">Loading loan status...</p>
-          ) : loansError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {loansError}
-            </p>
-          ) : openLoanResult?.has_open_loan && openLoanResult.loan ? (
-            <Card className="p-3">
-              <CardContent className="space-y-2">
-                <p className="font-medium text-white">
-                  Open loan: {openLoanResult.loan.status}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Loan ID: {openLoanResult.loan.id}
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
-              No open loan.
-            </p>
-          )}
-        </section>
+        <Card className="mt-4">
+          <CardContent className="p-4">
+            <h2 className="font-semibold text-white">Loan</h2>
+            
+            {loansLoading ? (
+              <p className="mt-2 text-sm text-muted-foreground">Checking...</p>
+            ) : loansError ? (
+              <p role="alert" className="mt-2 text-sm text-destructive">
+                {loansError}
+              </p>
+            ) : openLoanResult?.has_open_loan ? (
+              <p className="mt-2 text-sm text-white">
+                Open — {openLoanResult.loan.status}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">No open loan</p>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {!isItYou && (
