@@ -146,3 +146,26 @@ def test_delete_user_is_idempotent(client: TestClient):
 
 def test_delete_unknown_user_returns_204(client: TestClient):
     assert client.post("/internal/v1/users/999/delete").status_code == 204
+
+
+def test_internal_amounts_still_accept_major_unit_strings():
+    from app.schemas.transactions import DisburseRequest, RepaymentRequest
+    from app.schemas.wallet import TransferRequest
+
+    disburse = DisburseRequest(user_id=1, amount_minor="50.00")
+    assert disburse.amount_minor == 5000
+
+    repayment = RepaymentRequest(
+        user_id=1,
+        amount_minor="10.00",
+        principal_minor="8.00",
+    )
+    assert repayment.amount_minor == 1000
+    assert repayment.principal_minor == 800
+
+    transfer = TransferRequest(
+        from_user_id=[1],
+        to_user_id=2,
+        amount_minor="10.00",
+    )
+    assert transfer.amount_minor == 1000
