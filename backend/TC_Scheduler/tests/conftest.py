@@ -1,6 +1,5 @@
 import os
 
-os.environ.setdefault("IS_TEST", "true")
 os.environ.setdefault("DB_URL_TC", "sqlite:///./test_circle_app.db")
 os.environ.setdefault("JWT_SECRET", "test-secret-shared-with-auth-0123456789abcdef")
 os.environ.setdefault("JWT_ALGO", "HS256")

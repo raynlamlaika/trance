@@ -1,8 +1,7 @@
-const BASE = `http://${window.location.hostname}:8080`
-  // : "/m4";
+import { TRUSTCIRCLE_API_BASE_URL } from "@/lib/config";
 
 export function circleChatSocket() {
-  const url = new URL(`${BASE}/trustcircle/chat/ws`, window.location.href);
+  const url = new URL(`${TRUSTCIRCLE_API_BASE_URL}/chat/ws`, window.location.href);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return new WebSocket(url);
 }
@@ -10,7 +9,7 @@ export function circleChatSocket() {
 // NOTE: the backend often answers HTTP 200 with { success: false, error }
 // (see startTrustCircle / listMyTrustCircles), so we check both.
 export async function circleApi(path, token, { method = "GET", body, signal } = {}) {
-  const res = await fetch(`${BASE}/trustcircle${path}`, {
+  const res = await fetch(`${TRUSTCIRCLE_API_BASE_URL}${path}`, {
     method,
     signal,
     headers: {
@@ -28,7 +27,7 @@ export async function circleApi(path, token, { method = "GET", body, signal } = 
 
 export async function getPublicCreatedTrustCircles(userId, signal) {
   const response = await fetch(
-    `${BASE}/trustcircle/users/${encodeURIComponent(userId)}/created-circles`,
+    `${TRUSTCIRCLE_API_BASE_URL}/users/${encodeURIComponent(userId)}/created-circles`,
     { signal }
   );
   const data = await response.json().catch(() => ({}));

@@ -266,9 +266,14 @@ services:
     container_name: frontend
     ports:
       - "8080:80"
+      - "443:443"
+    environment:
+      LAN_IP: "${LAN_IP:?LAN_IP is not set. Run 'make up' or './scripts/bootstrap-env.sh' first, or set LAN_IP explicitly.}"
+      CAROOT: /mkcert-ca
     volumes:
       - ./front-end/fornt-tranc/dist:/usr/share/nginx/html
       - ./front-end/fornt-tranc/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./certs:/mkcert-ca
     depends_on:
       auth-svc:
         condition: service_started
