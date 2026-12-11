@@ -66,7 +66,7 @@ def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpRe
             "targetedUserId": str(user.user_id),
             "type": "TOPUP",
             "title": "Wallet Top-Up",
-            "body": f"Your wallet was topped up by ${amount / 100}.",
+            "body": f"Your wallet was topped up by {amount / 100} MLC.",
             "link": "/wallet",
         }])
     except Exception:

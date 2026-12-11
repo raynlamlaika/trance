@@ -30,6 +30,9 @@ def get_current_user(cookie : str = Cookie(default=None, alias="accessToken"),
                 algorithms=[settings.JWT_ALGO],
                 options={"require": ["exp", "id", "username"]},
         )
+        token_type = data.get("tokenType") or data.get("type") or "access"
+        if token_type != "access":
+            raise HTTPException(401, "Invalid token type", headers={"WWW-Authenticate": "Bearer"})
     except jwt.PyJWTError as exc:
         logger.warning("Authentication failed: invalid token (%s)", exc)
         raise HTTPException(401, "Invalid token", headers={"WWW-Authenticate": "Bearer"})
@@ -58,10 +61,6 @@ def get_current_normal_user(user: User = Depends(get_current_user)) -> User:
         raise HTTPException(403, "User role required", headers={"WWW-Authenticate": "Bearer"})
     return user
 
-def get_current_contributor_user(user: User = Depends(get_current_user)) -> User:
-    if user.role != "contributor":
-        raise HTTPException(403, "Contributor role required", headers={"WWW-Authenticate": "Bearer"})
-    return user
 def get_current_normal_or_contributor_user(user: User = Depends(get_current_user)) -> User:
     if user.role not in ["user", "contributor"]:
         raise HTTPException(403, "User or Contributor role required", headers={"WWW-Authenticate": "Bearer"})

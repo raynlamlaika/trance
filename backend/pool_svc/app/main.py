@@ -1,11 +1,10 @@
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import settings
 from app.logging_config import setup_logging
 from app.models.base import base
 from app.db.session import session
-from app.db.database import engine, migrate_wallet_member_since
+from app.db.database import engine
 from app.services.pool.operations import check_pool_start
 from app.routers import pool, internal, wallet, health, admin
 
@@ -16,19 +15,11 @@ import logging
 setup_logging()
 logger = logging.getLogger(__name__)
 
-CORS_ORIGINS = [
-    origin.strip()
-    for origin in settings.CORS_ORIGIN.split(",")
-    if origin.strip()
-]
-
-is_dev = settings.IS_DEV == "dev"
-
 app = FastAPI(
     title         = "Pool Service",
-    docs_url      = "/docs"         if is_dev else None,
-    redoc_url     = "/redoc"        if is_dev else None,
-    openapi_url   = "/openapi.json" if is_dev else None,
+    docs_url      = None,
+    redoc_url     = None,
+    openapi_url   = None,
 )
 
 app.add_middleware(
@@ -46,7 +37,6 @@ app.include_router(internal.router)
 app.include_router(admin.router)
 
 base.metadata.create_all(bind=engine)
-migrate_wallet_member_since()
 check_pool_start(session())
 
 @app.exception_handler(IntegrityError)
