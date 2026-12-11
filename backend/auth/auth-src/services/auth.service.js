@@ -6,6 +6,10 @@ import { generateAccessToken, generateRefreshToken } from '../controllers/auth.c
 import nodemailer from 'nodemailer';
 import * as crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import { httpError } from '../lib/httpError.js';
+
+const INVALID_LOGIN_MESSAGE = 'Invalid email or password';
+const DUMMY_PASSWORD_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
 const PROFILE_USER_SELECT = {
   id: true,
@@ -215,21 +219,13 @@ export async function login(data) {
         }
     });
 
-    if (!user) {
-        throw new Error('User not found');
-    }
-
-    if (user.status !== 'active') {
-      throw new Error('Account is not active');
-    }
-
     const isPasswordValid = await bcrypt.compare(
         data.password,
-        user.password_hash
+        user?.password_hash || DUMMY_PASSWORD_HASH
     );
 
-    if (!isPasswordValid) {
-        throw new Error('Invalid password');
+    if (!user || user.status !== 'active' || !isPasswordValid) {
+        throw httpError(401, INVALID_LOGIN_MESSAGE);
     }
 
     const tokenUser = {
@@ -447,7 +443,22 @@ export async function verifyEmail(email, code) {
   const enteredHash = hashCode(code);
 
   if (verification.code_hash !== enteredHash) {
-    throw new Error('Invalid verification code');
+    const attempts = verification.attempts + 1;
+    await prisma.email_verification_codes.update({
+      where: { id: verification.id },
+      data: {
+        attempts,
+        ...(attempts >= 5 ? { used: true } : {}),
+      },
+    });
+
+    const error = new Error(
+      attempts >= 5
+        ? 'Too many incorrect attempts. You are being redirected to the dashboard.'
+        : `Invalid verification code. ${5 - attempts} attempt${5 - attempts === 1 ? '' : 's'} remaining.`
+    );
+    error.attemptsRemaining = Math.max(0, 5 - attempts);
+    throw error;
   }
 
   await prisma.users.update({
@@ -469,6 +480,9 @@ export async function changePassword(userId, oldPassword, newPassword, confirmNe
         typeof newPassword !== 'string' || !newPassword ||
         typeof confirmNewPassword !== 'string' || !confirmNewPassword) {
       throw new Error('Current password, new password, and confirmation are required');
+    }
+    if (newPassword.length < 8) {
+      throw new Error('New password must be at least 8 characters long');
     }
     if (newPassword !== confirmNewPassword) {
       throw new Error('New passwords do not match');
