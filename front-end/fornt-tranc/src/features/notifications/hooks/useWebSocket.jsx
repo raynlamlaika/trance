@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { NOTIFICATION_API_BASE_URL } from "@/lib/config";
 import { groupNotifications } from "../groupNotifications";
 
 export const NOTIF_API_URL = `${window.location.origin}/m5`;

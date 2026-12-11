@@ -22,6 +22,17 @@ const loanProxy = {
   "/api/v1/loans": "http://localhost:8003",
 };
 
+const dockerHttpsProxy = {
+  "/m2": { target: "https://127.0.0.1", secure: false, changeOrigin: true },
+  "/trustcircle": {
+    target: "https://127.0.0.1",
+    secure: false,
+    changeOrigin: true,
+    ws: true,
+  },
+  "/m6": { target: "https://127.0.0.1", secure: false, changeOrigin: true },
+};
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -35,6 +46,7 @@ export default defineConfig({
       ...authProxy,
       ...notificationProxy,
       ...loanProxy,
+      ...dockerHttpsProxy,
     },
   },
   preview: {
@@ -42,6 +54,7 @@ export default defineConfig({
       ...authProxy,
       ...notificationProxy,
       ...loanProxy,
+      ...dockerHttpsProxy,
     },
   },
 });

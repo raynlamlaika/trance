@@ -27,7 +27,7 @@ export default function TopupForm({ onSuccess, frozen = false }) {
       onSuccess?.(data);
       setShowDialog(false);
     } catch (err) {
-      toast.error("Top-up failed", { description: err.message });
+      toast.error("Top-up failed", { "action cancel": "Please try with valid amount" });
     } finally {
       setLoading(false);
     }

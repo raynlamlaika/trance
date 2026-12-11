@@ -120,7 +120,7 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                 "targetedUserId": str(event["user_id"]),
                 "type": "WITHDRAWAL_SETTLED",
                 "title": "Withdrawal Settled",
-                "body": f"Your queued withdrawal of ${event['amount'] / 100} has been settled.",
+                "body": f"Your queued withdrawal of {event['amount'] / 100} MLC has been settled.",
                 "link": "/wallet",
             }])
         except Exception:

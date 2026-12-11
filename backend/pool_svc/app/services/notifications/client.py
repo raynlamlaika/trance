@@ -17,27 +17,20 @@ auth_client = httpx.Client(base_url=settings.AUTH_BASE_URL, timeout=5.0)
 
 
 def _send() -> List[int]:
-    """
-    Drain the pending notifications from the DB.
 
-    - Sends notifications in insertion order.
-    - On success: deletes the row and keeps going.
-    - On first error (HTTP >= 400, network error, or unexpected exception):
-      stops and leaves the remaining rows in the table.
-
-    Returns the list of notification IDs that were successfully sent
-    (and therefore deleted) in this call.
-    """
     db = session()
     sent_ids: List[int] = []
     try:
-        pending = (
-            db.query(Notification)
-            .order_by(Notification.id.asc())
-            .all()
-        )
+        while True:
+            notif = (
+                db.query(Notification)
+                .order_by(Notification.id.asc())
+                .with_for_update(skip_locked=True)
+                .first()
+            )
+            if notif is None:
+                break
 
-        for notif in pending:
             try:
                 resp = notify_client.post(NOTIFY_ENDPOINT, json=notif.payload)
             except httpx.RequestError as exc:
@@ -45,12 +38,14 @@ def _send() -> List[int]:
                     "Notification request failed for %s (id=%s): %s",
                     notif.user_id, notif.id, exc,
                 )
+                db.rollback()
                 break
             except Exception as exc:
                 logger.warning(
                     "Unexpected error sending notification for %s (id=%s): %s",
                     notif.user_id, notif.id, exc,
                 )
+                db.rollback()
                 break
 
             if resp.status_code >= 400:
@@ -59,6 +54,7 @@ def _send() -> List[int]:
                     NOTIFY_ENDPOINT, notif.user_id, notif.id,
                     resp.status_code, resp.text,
                 )
+                db.rollback()
                 break
 
             # Success -> remove from queue

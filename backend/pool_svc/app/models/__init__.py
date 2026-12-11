@@ -43,12 +43,6 @@ class WalletTransactionType(str, Enum):
     TRANSFER_OUT = "TRANSFER_OUT"
     TRANSFER_IN = "TRANSFER_IN"
 
-    Types = {TOPUP, CONTRIBUTION, WITHDRAWAL, DISBURSEMENT, REPAYMENT, TRANSFER_OUT, TRANSFER_IN}
-
-    @classmethod
-    def match(cls, value: str = "ALL"):
-        return value if value in cls.Types else None
-
 
 __all__ = [
     "base", "Pool", "PoolTransaction", "Wallet", "WalletTransaction",

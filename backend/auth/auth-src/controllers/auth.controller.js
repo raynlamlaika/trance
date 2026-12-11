@@ -28,7 +28,6 @@ export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
         res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
         res.cookie('accessToken', result.accessToken, cookieOptions);
 
@@ -37,7 +36,16 @@ export async function register(req, res, next) {
             accessToken: result.accessToken
         });
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        if (err.code === 'P2002' && err.meta?.target?.includes('email')) {
+            return res.status(400).json({ message: 'Email already exists' });
+        }
+        if (err.code === 'P2002' && err.meta?.target?.includes('username')) {
+            return res.status(400).json({ message: 'Username already exists' });
+        }
+        res.status(err.attemptsRemaining === 0 ? 429 : 400).json({
+            message: err.message,
+            ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),
+        });
     }
 }
 
@@ -54,7 +62,10 @@ export async function login(req, res, next) {
             accessToken: result.accessToken
         });
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        if (err.statusCode === 401) {
+            return res.status(401).json({ message: err.message });
+        }
+        return next(err);
     }
 }
 
@@ -176,7 +187,10 @@ export async function verifyEmail(req, res, next) {
 
         res.status(200).json(result);
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        res.status(err.attemptsRemaining === 0 ? 429 : 400).json({
+            message: err.message,
+            ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),
+        });
     }
 }
 
