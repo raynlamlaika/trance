@@ -1,8 +1,7 @@
 
 function b64(num) {
-  // pad to keep fixed length so IDs sort lexicographically
   const str = String(num).padStart(4, '0');
-  return btoa(str).replace(/=+$/, ''); // strip '=' padding
+  return btoa(str).replace(/=+$/, '');
 }
 
 
