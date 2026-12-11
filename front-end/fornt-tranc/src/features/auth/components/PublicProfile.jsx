@@ -44,6 +44,58 @@ export default function PublicProfile() {
   const [friendError, setFriendError] = useState(null);
   const [moderationLoading, setModerationLoading] = useState(false);
   const [moderationInfo, setModerationInfo] = useState(null);
+  const isAdmin = user?.role === "admin";
+  const [openLoanResult, setOpenLoanResult] = useState(null);
+  const [loansLoading, setLoansLoading] = useState(false);
+  const [loansError, setLoansError] = useState(null);
+
+  useEffect(() => {
+    if (!isAdmin || !profile?.id) {
+      setOpenLoanResult(null);
+      setLoansLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchOpenLoan() {
+      setLoansLoading(true);
+      setLoansError(null);
+
+      try {
+        const response = await fetch(
+          `/api/v1/loans/admin/users/${encodeURIComponent(profile.id)}/open-loan`,
+          {
+            method: "GET",
+            headers: accessToken
+              ? { Authorization: `Bearer ${accessToken}` }
+              : {},
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || data.detail || data.error || "Could not load the user's open loan"
+          );
+        }
+
+        setOpenLoanResult(data);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setLoansError(error.message || "Could not load the user's open loan");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoansLoading(false);
+      }
+    }
+
+    fetchOpenLoan();
+    return () => controller.abort();
+  }, [isAdmin, profile?.id, accessToken]);
   const isItYou = Boolean(
     user && profile && (
       (user.id != null && profile.id != null && String(user.id) === String(profile.id)) ||
@@ -517,7 +569,39 @@ export default function PublicProfile() {
           </p>
         )}
       </section>
+      (canModerateProfile && moderationInfo?.status === "frozen") && (
+        <section className="mt-6 space-y-3" aria-labelledby="user-loan-title">
+          <h2 id="user-loan-title" className="text-xl font-semibold text-white">
+            User open loan
+          </h2>
 
+          {loansLoading ? (
+            <p className="text-sm text-muted-foreground">Loading loan...</p>
+          ) : loansError ? (
+            <p role="alert" className="text-sm text-destructive">{loansError}</p>
+          ) : openLoanResult?.has_open_loan && openLoanResult.loan ? (
+            <Card className="h-full p-3">
+              <CardContent className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-semibold text-white">
+                    Loan #{openLoanResult.loan.id}
+                  </h3>
+                  <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
+                    {openLoanResult.loan.status}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  User ID: {openLoanResult.user_id}
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
+              No open loan found.
+            </p>
+          )}
+        </section>
+      )
     </div>
   );
 }
