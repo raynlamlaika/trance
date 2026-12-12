@@ -25,6 +25,8 @@ import AdminPool from "./pages/AdminPool";
 import Loans from "./features/loan-svc/Loans";
 import Friends from "./pages/Friends";
 import ManageUsers from "./pages/ManageUsers";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
 
 export default function App() {
   return (
@@ -38,6 +40,8 @@ export default function App() {
               <Route path="/login" element={<LoginForm />} />
               <Route path="/register" element={<RegisterForm />} />
               <Route path="/users/:username" element={<PublicProfilePage />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsOfService />} />
               <Route element={<ProtectedRoute />}>
                 {/* Shared routes */}
                 <Route path="/profile" element={<ProfilePage />} />

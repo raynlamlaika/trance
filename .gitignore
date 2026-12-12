@@ -31,5 +31,5 @@ dist/*
 dist
 docs/
 docs/*
-test-report.pdf
-tests/
+en.subject.pdf
+TODO.md

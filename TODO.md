@@ -34,6 +34,37 @@ Checked against `en.subject.pdf` and the code on branch `loan-svc`
 register, loan, and circle forms (`accountTerms.jsx`, `loanTerms.jsx`,
 `circleTerms.jsx`). **Owner:** TBD (frontend).
 
+#### Close the gaps the policy relies on
+
+Every claim in `front-end/src/features/legal/privacyContent.js` and
+`termsContent.js` must be true in the app, or an evaluator can call the pages
+inadequate.
+
+- [ ] **"Delete my account" button.** The privacy policy (section 8) says users
+      can delete their account from the Profile page, but only admins can do it
+      today (from PublicProfile). `DELETE /users/me` already exists
+      (`backend/auth/auth-src/routes/auth.routes.js:41`): add a button with a
+      confirm dialog on the Profile page that calls it and then logs out.
+      **Owner:** `rlamlaik`.
+- [ ] **Erase `avatar_url` and `github_id` on deletion.** The privacy policy
+      (section 7) says personal data is erased, but `deleteUserById` in
+      `backend/auth/auth-src/services/user-deletion.service.js` keeps both.
+      Add `avatar_url: null, github_id: null` to the `users.update` data (and
+      delete the uploaded avatar file), or say in the policy that they are
+      kept. **Owner:** `rlamlaik`.
+- [ ] **"Log out everywhere" button.** The privacy policy (section 8) mentions
+      it, but nothing in the frontend calls `POST /auth/logout-all`. Add the
+      button to the Profile page, or remove that line from the policy.
+      **Owner:** `rlamlaik`.
+- [ ] **Team contact email.** Replace `<your-team-email>` in
+      `privacyContent.js` (section 10) and `termsContent.js` (section 9).
+      **Owner:** team.
+- [ ] **Deletion with open obligations.** The Terms (section 7) say
+      "Outstanding loan and circle obligations are recorded before deletion".
+      Make this true with the deletion check in "Smaller gaps" (refuse deletion
+      while a loan is open or money is in the pool), or reword the sentence.
+      **Owners:** `rlamlaik`, `rel-kass`.
+
 ### 2. `.env` files must be ignored by Git, with `.env.example` files
 
 - [ ] Stop tracking the two committed `.env` files (keeps the local copies):

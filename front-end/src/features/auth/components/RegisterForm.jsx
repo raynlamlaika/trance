@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { z } from "zod"
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useAuth } from "../hooks/useAuth"
 import { toast } from "sonner"
 import { AUTH_API_BASE_URL } from "@/lib/api"
@@ -331,7 +331,10 @@ export default function RegisterPage() {
               className="mt-0.5 size-4 accent-primary"
             />
             <Label htmlFor="agreed" className="font-normal leading-snug">
-              I have read and agree to the account terms and policies
+              I agree to the{" "}
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Terms of Service</Link>
+              {" "}and have read the{" "}
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Privacy Policy</Link>
             </Label>
           </div>
           {termsError && (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Check, CircleAlert, CircleCheck, Copy } from "lucide-react";
@@ -311,7 +312,10 @@ export default function CreateCircle() {
             className="mt-0.5 size-4 accent-primary"
           />
           <Label htmlFor="agreed" className="font-normal leading-snug">
-            I agree to the policy and terms
+            I agree to the{" "}
+            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Terms of Service</Link>
+            {" "}and have read the{" "}
+            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Privacy Policy</Link>
           </Label>
         </div>
         {errors.agreed && (
