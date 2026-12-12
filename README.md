@@ -73,17 +73,21 @@ From the repository root, build and start the containers:
 docker compose up --build -d
 ```
 
-Open `https://<LAN_IP>` in a browser. Port 8080 redirects to HTTPS. On first
-use, copy the local certificate authority from the frontend container and add
-it to the trusted certificates on each device that will use the application:
+Open `https://<LAN_IP>` in a browser. Port 8080 redirects to HTTPS.
+
+The frontend container creates its own certificate authority (CA) and HTTPS
+certificate when it starts. No volume or host folder is mounted into it, so
+the CA exists only inside the container. On first use, copy the CA out of the
+container and add it to the trusted certificates on each device that will use
+the application:
 
 ```bash
-mkdir -p certs
-docker cp frontend:/mkcert-ca/rootCA.pem certs/rootCA.pem
+docker cp frontend:/mkcert-ca/rootCA.pem ./rootCA.pem
 ```
 
-The CA is stored inside the frontend container. If that container is removed
-and recreated, copy and trust its new CA again.
+When the frontend container is removed and recreated (for example after
+`docker compose down` or a rebuild), it generates a new CA. Copy and trust the
+new `rootCA.pem` again.
 
 Useful commands:
 
