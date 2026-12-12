@@ -24,7 +24,7 @@ const loginLimiter = rateLimit({
 //auth routes
 authRoutes.post('/register', validate(registerValidation),register);
 authRoutes.post('/login', loginLimiter, validate(loginValidation), login);
-authRoutes.post('/logout', authenticate, logout);
+authRoutes.post('/logout', logout);
 authRoutes.post('/refresh', refresh);
 authRoutes.post('/logout-all', authenticate, logoutAll);
 authRoutes.post('/verify-email', verifyEmail);

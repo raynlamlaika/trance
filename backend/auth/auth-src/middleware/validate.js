@@ -31,7 +31,9 @@ export const registerValidation = [
         .isString()
         .withMessage('Username must be a string')
         .isLength({ min: 3, max: 20 })
-        .withMessage('Username must be between 3 and 20 characters long'),
+        .withMessage('Username must be between 3 and 20 characters long')
+        .matches(/^[A-Za-z0-9_-]{3,20}$/)
+        .withMessage('Username must be 3–20 characters and use only letters, numbers, underscores, or hyphens'),
     body('role')
         .optional()
         .isIn(['user'])
