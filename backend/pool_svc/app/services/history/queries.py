@@ -1,9 +1,8 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
 from app.schemas.transactions import PoolTransactionOut
-
 
 
 def get_withdrawal(
@@ -144,12 +143,28 @@ def _normalize_pool_type(value: str) -> str | None:
     return value
 
 
-def get_pool_transactions(db: Session, skip: int = 0, limit: int = 50, type: str = "ALL", order: str = "DESC") -> list[PoolTransactionOut]:
+def get_pool_transactions(
+    db: Session,
+    skip: int = 0,
+    limit: int = 50,
+    type: str = "ALL",
+    order: str = "DESC",
+    search: str = "",
+) -> list[PoolTransactionOut]:
     tx_type = _normalize_pool_type(type)
     tx_order = _normalize_order(order)
     stmt = select(PoolTransaction).offset(skip).limit(limit)
     if tx_type is not None:
         stmt = stmt.where(PoolTransaction.type == tx_type)
+    search = search.strip()
+    if search:
+        search_pattern = f"%{search}%"
+        stmt = stmt.where(
+            or_(
+                PoolTransaction.username.ilike(search_pattern),
+                PoolTransaction.type.ilike(search_pattern),
+            )
+        )
     if tx_order == "ASC":
         stmt = stmt.order_by(PoolTransaction.created_at.asc(), PoolTransaction.id.asc())
     else:
