@@ -8,7 +8,9 @@
 # - Generates a fresh notification presence key shared by auth + notification-svc.
 # - Auto-detects the host LAN IP and writes LAN_IP/PUBLIC_ORIGIN to the ignored
 #   root .env for Docker Compose interpolation.
-# - Preserves existing Google OAuth + Gmail credentials from backend/auth/.env.
+# - Preserves existing GitHub OAuth + Gmail credentials from backend/auth/.env.
+#   No credential is stored in this script: put them in backend/auth/.env
+#   (see backend/auth/.env.example) before the first run.
 #
 # All services (and their databases) load their values from these per-service
 # .env files. The root .env generated here only supplies Compose-level values.
@@ -42,7 +44,7 @@ PRESERVE_FILE="$TMPDIR/auth-preserve"
 : > "$PRESERVE_FILE"
 
 if [[ -f "$AUTH_ENV" ]]; then
-  grep -E '^(GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|GMAIL_USER|GMAIL_APP_PASSWORD)=' \
+  grep -E '^(GMAIL_USER|GMAIL_APP_PASSWORD|GITHUB_CLIENT_ID|GITHUB_CLIENT_SECRET|OAUTH_SESSION_SECRET)=' \
     "$AUTH_ENV" > "$PRESERVE_FILE" || true
 fi
 
@@ -50,10 +52,18 @@ get_preserved() {
   sed -n "s/^$1=//p" "$PRESERVE_FILE" | tail -n1
 }
 
-GOOGLE_CLIENT_ID="$(get_preserved GOOGLE_CLIENT_ID)"
-GOOGLE_CLIENT_SECRET="$(get_preserved GOOGLE_CLIENT_SECRET)"
 GMAIL_USER="$(get_preserved GMAIL_USER)"
 GMAIL_APP_PASSWORD="$(get_preserved GMAIL_APP_PASSWORD)"
+GITHUB_CLIENT_ID="$(get_preserved GITHUB_CLIENT_ID)"
+GITHUB_CLIENT_SECRET="$(get_preserved GITHUB_CLIENT_SECRET)"
+OAUTH_SESSION_SECRET="$(get_preserved OAUTH_SESSION_SECRET)"
+OAUTH_SESSION_SECRET="${OAUTH_SESSION_SECRET:-$(openssl rand -hex 32)}"
+
+for name in GMAIL_USER GMAIL_APP_PASSWORD GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET; do
+  if [[ -z "${!name}" ]]; then
+    printf 'warning: %s is not set in backend/auth/.env (see backend/auth/.env.example)\n' "$name" >&2
+  fi
+done
 
 # ---------------------------------------------------------------------------
 # auth (auth-svc + auth-db)
@@ -85,30 +95,22 @@ AUTH_PORT=3000
 JWT_SECRET=$JWT_SECRET
 ACCESS_TOKEN_EXPIRATION=15m
 REFRESH_TOKEN_EXPIRATION=7d
-NOTIFICATION_PRESENCE_KEY=***REMOVED***
+NOTIFICATION_PRESENCE_KEY=$PRESENCE_KEY
+INTERNAL_SERVICE_TOKEN=$INTERNAL_SERVICE_TOKEN
 
 # ============================================
-# Google OAuth
+# Gmail (email verification)
 # ============================================
-GOOGLE_CLIENT_ID="***REMOVED***"
-GOOGLE_CLIENT_SECRET="***REMOVED***"
-GOOGLE_CALLBACK_URL=$PUBLIC_ORIGIN/auth/google/callback
+GMAIL_USER=$GMAIL_USER
+GMAIL_APP_PASSWORD=$GMAIL_APP_PASSWORD
 
 # ============================================
-# Gmail
+# GitHub OAuth
 # ============================================
-GMAIL_USER=***REMOVED***
-GMAIL_APP_PASSWORD="***REMOVED***"
-
-
-INTERNAL_SERVICE_TOKEN=replace-with-a-long-random-secret
-
-
-
-GITHUB_CLIENT_ID=***REMOVED***
-GITHUB_CLIENT_SECRET=***REMOVED***
+GITHUB_CLIENT_ID=$GITHUB_CLIENT_ID
+GITHUB_CLIENT_SECRET=$GITHUB_CLIENT_SECRET
 GITHUB_CALLBACK_URL=$PUBLIC_ORIGIN/auth/github/callback
-OAUTH_SESSION_SECRET=***REMOVED***
+OAUTH_SESSION_SECRET=$OAUTH_SESSION_SECRET
 EOF
 
 # ---------------------------------------------------------------------------
