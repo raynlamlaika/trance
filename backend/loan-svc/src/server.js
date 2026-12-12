@@ -24,7 +24,7 @@ async function announceToAuth() {
     for (let attempt = 0; attempt < 10; attempt += 1) {
         try {
             const response = await fetch(
-                `${config.AUTH_BASE_URL.replace(/\/+$/, "")}/auth/internal/services/up`,
+                `${config.AUTH_BASE_URL.replace(/\/+$/, "")}/internal/services/up`,
                 {
                     method: "POST",
                     headers: {
