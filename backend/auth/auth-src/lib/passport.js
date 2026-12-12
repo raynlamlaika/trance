@@ -117,9 +117,12 @@ if (githubOAuthEnabled) {
                 const email = emailOwner ? null : primaryEmail;
 
                 const rawUsername = profile.username || `github_${githubId}`;
-                const usernameBase = rawUsername
-                    .replace(/[^a-zA-Z0-9_]/g, '_')
+                const cleanedUsername = rawUsername
+                    .replace(/[^a-zA-Z0-9_-]/g, '_')
                     .slice(0, 20);
+                const usernameBase = cleanedUsername.length >= 3
+                    ? cleanedUsername
+                    : `gh_${githubId}`.slice(0, 20);
                 const existingUsername = await prisma.users.findUnique({
                     where: { username: usernameBase },
                 });

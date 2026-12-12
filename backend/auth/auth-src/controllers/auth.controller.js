@@ -166,6 +166,9 @@ export async function updateMe(req, res, next) {
         const result = await authService.updateMe(req.user, req.body);
         res.status(200).json(result);
     } catch (err) {
+        if (err.code === 'P2002' && err.meta?.target?.includes('email')) {
+            return res.status(409).json({ message: 'E-mail already in use' });
+        }
         res.status(400).json({ message: err.message });
     }
 }
