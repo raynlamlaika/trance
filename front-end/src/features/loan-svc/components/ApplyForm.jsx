@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { applyForLoan } from "../loan";
 import { createIdem } from "@/lib/idem";
-import LoanTermsView from "./LoanTermsView";
 
 const DEFAULT_INSTALLMENTS = [3, 6, 12];
 
@@ -18,7 +19,6 @@ export default function ApplyForm({ eligibility, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => createIdem());
   const [agreed, setAgreed] = useState(false);
-  const [view, setView] = useState("form");
 
   const options = eligibility?.installment_options ?? DEFAULT_INSTALLMENTS;
   const eligible = eligibility?.eligible === true;
@@ -70,18 +70,6 @@ export default function ApplyForm({ eligibility, onSuccess }) {
     } finally {
       setLoading(false);
     }
-  }
-
-  if (view === "terms") {
-    return (
-      <LoanTermsView
-        onBack={() => setView("form")}
-        onAccept={() => {
-          setAgreed(true);
-          setView("form");
-        }}
-      />
-    );
   }
 
   return (
@@ -154,16 +142,12 @@ export default function ApplyForm({ eligibility, onSuccess }) {
           disabled={disabled}
           className="mt-0.5 size-4 accent-primary"
         />
-        <label htmlFor="loan-agreed" className="text-sm text-gray-300 leading-snug">
+        <Label htmlFor="loan-agreed" className="font-normal leading-snug">
           I agree to the{" "}
-          <button
-            type="button"
-            onClick={() => setView("terms")}
-            className="text-primary underline underline-offset-2"
-          >
-            policy and terms
-          </button>
-        </label>
+          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Terms of Service</Link>
+          {" "}and have read the{" "}
+          <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Privacy Policy</Link>
+        </Label>
       </div>
 
       <Button type="submit" disabled={disabled || amount === "" || !agreed}>

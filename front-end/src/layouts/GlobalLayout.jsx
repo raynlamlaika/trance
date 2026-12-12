@@ -6,6 +6,7 @@ import AppSidebar from "@/components/AppSidebar";
 import MicroLendBrand from "@/components/MicroLendBrand";
 import Notification from "@/features/notifications/components/Notifications";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import SiteFooter from "@/components/SiteFooter";
 
 export default function GlobalLayout() {
   const { isAuthenticated, userRole } = useAuth();
@@ -41,7 +42,10 @@ export default function GlobalLayout() {
         </header>
         {/* Scrollable Page Content */}
         <div className={`flex-1 overflow-y-auto ${hideScrollbar ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
-          <Outlet />
+          <div className="flex min-h-full flex-col">
+            <div className="flex-1"><Outlet /></div>
+            <SiteFooter />
+          </div>
         </div>
 
       </main>
