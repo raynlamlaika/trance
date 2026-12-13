@@ -34,7 +34,9 @@ export function getWithdrawals(skip = 0, limit = 10, type = "ALL", order = "DESC
 
 export function getAdminPoolHistory(skip = 0, limit = 50, order = "DESC", type = "ALL", search = "") {
   const searchParam = encodeURIComponent(search);
-  return request(`/api/v1/admin/pool/history?skip=${skip}&limit=${limit}&order=${order}&type=${type}&search=${searchParam}`);
+  const orderParam = encodeURIComponent(order);
+  const typeParam = encodeURIComponent(type);
+  return request(`/api/v1/admin/pool/history?skip=${skip}&limit=${limit}&order=${orderParam}&type=${typeParam}&search=${searchParam}`);
 }
 
 export function getQueuedWithdrawals(skip = 0, limit = 50, order = "DESC") {

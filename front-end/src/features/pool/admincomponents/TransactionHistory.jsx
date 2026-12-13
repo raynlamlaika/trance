@@ -112,6 +112,7 @@ export default function TransactionHistory() {
             <Input
               placeholder="Search by username or type..."
               value={searchInput}
+              maxLength={100}
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
