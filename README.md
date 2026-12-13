@@ -71,7 +71,6 @@ database, behind an HTTPS gateway.
 | --- | --- | --- |
 | Docker Engine or Docker Desktop | with Docker Compose v2 (`docker compose`) | Runs every part of the project. |
 | Git | any recent version | To clone the repository. |
-| Bash and OpenSSL | any recent version | Used by `scripts/bootstrap-env.sh` to create the `.env` files. |
 | GNU Make | optional | Shortcuts for the Compose commands. |
 | Google Chrome | latest stable | The supported browser. |
 
@@ -88,32 +87,20 @@ cd microlend
 
 ### 2. Create the `.env` files
 
-Configuration lives in one `.env` file per service, plus a small root `.env`
-for Docker Compose. These files are ignored by Git and must never contain
-values you commit. Generate all of them with:
+Configuration lives in one `.env` file per service, plus a root `.env` read by
+the frontend container. These files are ignored by Git. Each one has a
+committed `.env.example` next to it. Create every `.env` from its example
+(existing files are not overwritten):
 
 ```bash
-./scripts/bootstrap-env.sh
+for f in $(find . -name .env.example -not -path "*/node_modules/*"); do
+  cp -n "$f" "${f%.example}"
+done
 ```
-
-The script detects the computer's LAN IP address on Linux. **On macOS**, or if
-detection fails, give the address yourself:
-
-```bash
-LAN_IP=$(ipconfig getifaddr en0) ./scripts/bootstrap-env.sh   # macOS (Wi-Fi)
-LAN_IP=192.168.1.50 ./scripts/bootstrap-env.sh                # any system
-```
-
-> [!WARNING]
-> The script **overwrites** every service `.env` file each time it runs, and
-> generates new secrets. It only keeps the Google and Gmail credentials that
-> are already in `backend/auth/.env`.
-
-The script writes these files:
 
 | File | Used by |
 | --- | --- |
-| `.env` | Docker Compose itself (`LAN_IP`, `PUBLIC_ORIGIN`) |
+| `.env` | `frontend` (`LAN_IP` for the HTTPS certificate) |
 | `backend/auth/.env` | `auth-svc`, `auth-db` |
 | `backend/pool_svc/.env` | `pool-svc`, `pool-db` |
 | `backend/loan-svc/.env` | `loan-svc`, `loan-db` |
@@ -121,58 +108,49 @@ The script writes these files:
 | `backend/TC_Scheduler/.env` | `tc-scheduler-svc`, `tc-scheduler-db` |
 | `backend/notification-svc/.env` | `notif-svc`, `notif-db` |
 
-Example of the root `.env` (see also [`.env.example`](.env.example),
-[`backend/auth/.env.example`](backend/auth/.env.example), and
-[`backend/loan-svc/.env.example`](backend/loan-svc/.env.example)):
+The copied files work as they are on `https://localhost`. Before using the
+app for real, edit them:
 
-```dotenv
-LAN_IP=192.168.1.50
-PUBLIC_ORIGIN=https://192.168.1.50
-```
-
-### 3. Complete `backend/auth/.env`
-
-The script does not yet write everything the auth service needs. Without the
-lines below, freezing users, account deletion, and friends' online status do
-not work. Add or edit them in `backend/auth/.env`:
-
-```dotenv
-# Addresses of the services that auth calls
-POOL_SVC_URL=http://pool-svc:8000
-LOAN_SVC_URL=http://loan-svc:8003
-TC_SCHEDULER_URL=http://tc-scheduler-svc:8001
-
-# Must be the same value as in backend/notification-svc/.env
-NOTIFICATION_PRESENCE_KEY=<copy from backend/notification-svc/.env>
-
-# Must be the same value as in backend/loan-svc/.env
-INTERNAL_SERVICE_TOKEN=<copy from backend/loan-svc/.env>
-```
-
-Optional features need your own provider credentials in the same file:
+- **Shared secrets.** Replace each placeholder with a long random value (for
+  example `openssl rand -hex 32`). A shared value must be identical in every
+  file that uses it:
+  - `JWT_SECRET`: auth, notification-svc, TrustCircl, loan-svc, TC_Scheduler,
+    and `JWT_KEY` in pool_svc
+  - `NOTIFICATION_PRESENCE_KEY`: auth, notification-svc
+  - `INTERNAL_SERVICE_TOKEN`: auth, loan-svc
+- **Database passwords.** If you change `POSTGRES_PASSWORD`, change it in the
+  database URL of the same file too.
+- **Other devices.** To open the app from another device, set `LAN_IP` in the
+  root `.env` to this computer's LAN address, and replace `localhost` with it
+  in `FRONTEND_URL`, `GITHUB_CALLBACK_URL`, and the CORS lists.
+- **Provider credentials (optional)**, in `backend/auth/.env`:
 
 | Feature | Variables |
 | --- | --- |
 | Email verification codes | `GMAIL_USER`, `GMAIL_APP_PASSWORD` (a Gmail app password) |
-| Sign in with GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` (`https://<LAN_IP>/auth/github/callback`) |
+| Sign in with GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` |
 
-### 4. Build and start
+Without Gmail credentials, sign-up still works but no verification code is
+sent (the user can skip verification).
 
-From the repository root:
+### 3. Build and start
+
+From the repository root, run one command:
 
 ```bash
-make up-detached
+make up-detached      # or `make up` to stay attached to the logs
 # or, without Make:
 docker compose up --build -d
 ```
 
-Check that every container is running with `make ps` (or `docker compose ps`).
+`make` stops with a clear message if a `.env` file is missing. Check that
+every container is running with `make ps` (or `docker compose ps`).
 
-### 5. Open the application
+### 4. Open the application
 
-Open **`https://<LAN_IP>`**. Type the address with `https://`: without it the
-browser tries port 80, which the project does not use. `http://<LAN_IP>:8080`
-redirects to the HTTPS address.
+Open **`https://localhost`** (or `https://<LAN_IP>` from another device). Type
+the address with `https://`: without it the browser tries port 80, which the
+project does not use. `http://localhost:8080` redirects to the HTTPS address.
 
 The frontend container creates its own certificate authority (CA) and HTTPS
 certificate when it starts. No volume or host folder is mounted into it, so
@@ -188,7 +166,7 @@ When the frontend container is removed and recreated (for example after
 `docker compose down` or a rebuild), it generates a new CA. Copy and trust the
 new `rootCA.pem` again.
 
-### 6. Create an administrator (optional)
+### 5. Create an administrator (optional)
 
 New accounts have the `user` role, and a user becomes a `contributor` after
 their first contribution to the pool. To make an existing account an
@@ -834,18 +812,12 @@ can explain the code they submitted.
 
 ## Known Limitations
 
-- **Privacy Policy and Terms of Service pages.** Account, loan, and Trust
-  Circle terms are shown inside the related forms, but there are no
-  standalone Privacy Policy and Terms of Service pages linked from the app yet.
-- **Setup script.** `scripts/bootstrap-env.sh` does not write the auth
-  settings listed in [step 3](#3-complete-backendauthenv), and LAN IP
-  detection only works on Linux.
 - **Supported browser.** The application is developed and tested on the latest
   Google Chrome.
 - **Demo money.** Wallet top-ups are free: MLC is an in-app currency for
   demonstration, not real money.
 - **Certificates.** The HTTPS certificate comes from a local development CA
-  that each device must trust (see [step 5](#5-open-the-application)).
+  that each device must trust (see [step 4](#4-open-the-application)).
 
 ---
 

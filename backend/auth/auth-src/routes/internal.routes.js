@@ -70,7 +70,10 @@ internalRoutes.get('/verify-user', async (req, res) => {
       select: { id: true, role: true, status: true },
     });
 
-    if (!user || user.status === 'deleted') {
+    // if (!user || user.status === 'deleted') {
+    //   return res.status(403).json({ message: 'User is not active' });
+    // }
+    if (!user || user.status !== 'active') {
       return res.status(403).json({ message: 'User is not active' });
     }
 
