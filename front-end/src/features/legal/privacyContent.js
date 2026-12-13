@@ -1,4 +1,4 @@
-export const PRIVACY_UPDATED = "2026-12-12";
+export const PRIVACY_UPDATED = "2026-12-13";
 
 export const PRIVACY_SECTIONS = [
   { id: "who-we-are", title: "1. Who we are",
@@ -17,13 +17,13 @@ export const PRIVACY_SECTIONS = [
       "To create and secure your account and keep you signed in.",
       "To run the pool, wallet, loans and Trust Circles, including eligibility checks (e.g. pool membership age and contribution total for loans).",
       "To send verification emails and real-time notifications.",
-      "To let administrators moderate accounts (freeze or delete) and settle queued withdrawals.",
+      "To let administrators moderate accounts (edit, change roles, freeze or delete) and settle queued withdrawals.",
     ],
     paragraphs: ["We do not sell your data, show advertising, or use your data to build profiles for third parties."] },
   { id: "visibility", title: "4. What other users can see",
     paragraphs: ["Your public profile (username, avatar, bio) is visible to other users. Circle members see your membership, payout order and the messages you post in that circle. Your wallet balance and loan details are visible only to you and to administrators."] },
   { id: "cookies", title: "5. Cookies",
-    paragraphs: ["We use two strictly necessary cookies: accessToken (expires after 24 hours) and refreshToken (expires after 7 days). Both are httpOnly and SameSite=Strict, so page scripts cannot read them and they are not sent to other sites. We use no analytics, advertising or tracking cookies."] },
+    paragraphs: ["We use only strictly necessary cookies: accessToken (your sign-in token, valid for 15 minutes), refreshToken (keeps you signed in, expires after 7 days), and, only while you sign in with GitHub, oauth.state (expires after 10 minutes). All are httpOnly, so page scripts cannot read them. accessToken and refreshToken are SameSite=Strict; oauth.state is SameSite=Lax so that GitHub can return you to MicroLend. We use no analytics, advertising or tracking cookies."] },
   { id: "third-parties", title: "6. Third-party services",
     items: [
       "GitHub, only if you choose to sign in with GitHub.",
@@ -34,8 +34,7 @@ export const PRIVACY_SECTIONS = [
   { id: "your-rights", title: "8. Your rights",
     items: [
       "View and update your profile from the Profile page.",
-      "Delete your account from the Profile page.",
-      "Sign out of every device with “Log out everywhere”.",
+      "Ask an administrator to delete your account; only administrators can delete accounts.",
       "Contact us to ask what data we hold about you.",
     ] },
   { id: "security", title: "9. Security",
