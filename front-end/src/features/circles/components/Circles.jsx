@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useMatch } from "react-router-dom";
 import { Plus, LogIn, Inbox, Users, BookOpen, MessagesSquare, CalendarClock } from "lucide-react";
 
 const tabs = [
@@ -13,13 +13,12 @@ const tabs = [
 ];
 
 export default function Circles() {
-  const { pathname } = useLocation();
-  const activeIndex = tabs.findIndex((t) => pathname.endsWith(`/${t.path}`));
-
-  const isChatTab = tabs[activeIndex]?.path === "chats";
+  const activeTab = useMatch("/circles/:tab")?.params.tab;
+  const activeIndex = tabs.findIndex((tab) => tab.path === activeTab);
+  const isChatTab = activeTab === "chats";
 
   return (
-    <div className={`flex flex-col p-4 md:p-8 md:pb-4 [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden ${isChatTab ? "h-full" : "min-h-full"}`}>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col px-4 pb-2 pt-4 md:px-8 md:pt-8 [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden">
       {/* Tab strip */}
       <div
         role="tablist"
@@ -67,7 +66,7 @@ export default function Circles() {
       </div>
 
       {/* Panel: same bg as the active tab */}
-      <div className={`flex-1 rounded-b-xl bg-surface ${isChatTab ? "flex min-h-0 flex-col p-2" : "p-6"}`}>
+      <div key={activeTab} className={`min-h-0 min-w-0 flex-1 rounded-b-xl bg-surface ${isChatTab ? "flex flex-col overflow-hidden p-2" : "overflow-auto p-6"}`}>
         <Outlet />
       </div>
     </div>
