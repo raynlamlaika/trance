@@ -11,6 +11,8 @@ import { httpError } from '../lib/httpError.js';
 const INVALID_LOGIN_MESSAGE = 'Invalid email or password';
 const DUMMY_PASSWORD_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
+const ADMIN_EDITABLE_FIELDS = ['email', 'phone', 'bio', 'next_surf'];
+
 const PROFILE_USER_SELECT = {
   id: true,
   username: true,
@@ -140,19 +142,24 @@ export async function register(data) {
 
 
 export async function changeUserRole(userId, newRole) {
-    const user = await prisma.users.findUnique({
-        where: { id: userId }
-    });
+  if (newRole !== 'contributor')
+    throw httpError(400, 'Only the contributor role can be granted here');  
+  
+  const user = await prisma.users.findUnique({
+        where: { id: userId }});
+  if (!user) {
+      throw new Error('User not found');}
 
-    if (!user) {
-        throw new Error('User not found');
-    }
+  if (user.role === 'contributor')
+    return user;
+  if (user.role !== 'user')
+    throw httpError(409, 'Only a user can become a contributor');
 
     const updatedUser = await prisma.users.update({
         where: { id: userId },
         data: { role: newRole }
     });
-
+    
     return updatedUser;
 }
 
@@ -572,5 +579,34 @@ export async function functionimplemetation(req, res) {
             error: 'Internal server error'
         });
     }
+}
+
+
+// user advanced permessions;
+export async function adminUpdateUser(actorId, userId, data) {
+    if (actorId === userId) throw httpError(400, 'Edit your own account from the Profile page');
+    const user = await prisma.users.findUnique({ where: { id: userId } });
+    if (!user) throw httpError(404, 'User not found');
+    if (user.status === 'deleted') throw httpError(409, 'Deleted accounts cannot be edited');
+
+    const changes = {};
+    for (const field of ADMIN_EDITABLE_FIELDS) {
+        if (data[field] !== undefined) changes[field] = data[field];
+    }
+    if (Object.keys(changes).length === 0) throw httpError(400, 'Nothing to update');
+
+    return prisma.users.update({ where: { id: userId }, data: changes, select: PROFILE_USER_SELECT });
+}
+
+export async function adminChangeUserRole(actorId, userId, role) {
+    if (actorId === userId) throw httpError(409, 'You cannot change your own role');
+    const user = await prisma.users.findUnique({ where: { id: userId } });
+    if (!user) throw httpError(404, 'User not found');
+    if (user.status === 'deleted') throw httpError(409, 'Deleted accounts cannot be changed');
+    if (role === 'admin' && user.role === 'admin') throw httpError(409, 'User is already an admin');
+    if (role === 'admin' && user.status === 'frozen') throw httpError(409, 'Unfreeze the account before making it an admin');
+    if (role === 'user' && user.role !== 'admin') throw httpError(409, 'Only an admin can be demoted');
+
+    return prisma.users.update({ where: { id: userId }, data: { role }, select: PROFILE_USER_SELECT });
 }
 
