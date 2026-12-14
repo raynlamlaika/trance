@@ -163,6 +163,7 @@ export async function changeUserRole(userId, newRole) {
     return updatedUser;
 }
 
+
 export async function setUserFrozen(userId, frozen) {
   const user = await prisma.users.findUnique({
     where: { id: userId },
@@ -238,6 +239,8 @@ export async function setUserFrozen(userId, frozen) {
     });
   });
 }
+
+
 
 export async function login(data) {
   const user = await prisma.users.findUnique({

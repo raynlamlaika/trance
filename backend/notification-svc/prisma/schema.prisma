@@ -17,9 +17,11 @@ model Notification {
   body      String
   link      String?
   senderId  Int?      @map("sender_id")
+  eventKey  String?   @map("event_key")
   readAt    DateTime? @map("read_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
+  @@unique([userId, eventKey], map: "notifications_user_id_event_key_key")
   @@map("notifications")
 }
 

@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Search, Users, ChevronDown, ChevronUp } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Search, Users, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
@@ -439,14 +439,8 @@ export function Friends() {
                         <>
                             <ul className="space-y-3">
                                 {visibleFriends.map((friend) => (
-                                    <li key={friend.id}>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                navigate(`/users/${encodeURIComponent(friend.username)}`)
-                                            }
-                                            className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition hover:border-primary hover:bg-background"
-                                        >
+                                    <li key={friend.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-4">
+                                        <div className="flex min-w-0 flex-1 basis-36 items-center gap-3">
                                             <img
                                                 src={friend.avatar_url || DEFAULT_AVATAR_URL}
                                                 alt=""
@@ -465,11 +459,25 @@ export function Friends() {
                                                     {friend.online === true ? "Online" : friend.online === false ? "Offline" : "Checking..."}
                                                 </p>
                                             </div>
+                                        </div>
 
-                                            <span className="text-xs text-gray-400">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <Link
+                                                to={`/users/${encodeURIComponent(friend.username)}`}
+                                                aria-label={`View profile for ${friend.username}`}
+                                                className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs text-gray-400 transition hover:bg-surface hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                            >
                                                 View profile
-                                            </span>
-                                        </button>
+                                            </Link>
+                                            <Link
+                                                to={`/social/chat?friendId=${encodeURIComponent(friend.id)}`}
+                                                aria-label={`Message ${friend.username}`}
+                                                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary/15 px-3 text-xs font-medium text-primary transition hover:bg-primary/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                            >
+                                                <MessageCircle size={14} aria-hidden="true" />
+                                                Message
+                                            </Link>
+                                        </div>
                                     </li>
                                 ))}
                             </ul>

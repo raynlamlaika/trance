@@ -7,6 +7,8 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'node:path';
+import { startFriendMessageNotifications } from './services/friend-chat-notifications.service.js';
+import { attachFriendChat } from './services/friend-chat-socket.service.js';
 
 dotenv.config();
 
@@ -54,6 +56,8 @@ app.get('/health', (req, res) => {
 });
 
 
-app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
+    startFriendMessageNotifications();
 });
+attachFriendChat(server, CORS_ORIGINS);

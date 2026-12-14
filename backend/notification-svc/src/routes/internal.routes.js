@@ -43,7 +43,7 @@ export default async function internalRoutes(fastify, option) {
   });
   
   fastify.post('/notify', async (request, reply) => {
-    const { targetedUserId, type, title, body, link, senderId } = request.body;
+    const { targetedUserId, type, title, body, link, senderId, eventKey } = request.body;
     if (!targetedUserId || !type || !title || !body || !link) {
       if (!targetedUserId)
         return reply.status(400).send({ error: 'Missing required id' });
@@ -60,7 +60,12 @@ export default async function internalRoutes(fastify, option) {
     if (senderId != null && (!Number.isInteger(senderId) || senderId < 1 || senderId > 2147483647)) {
       return reply.status(400).send({ error: 'Invalid sender ID' });
     }
-    const notification = await processNotification(targetedUserId, type, title, body, link, senderId);
+    if (eventKey !== undefined && (
+      typeof eventKey !== 'string' || !eventKey.trim() || eventKey.length > 128 || eventKey.includes('\0')
+    )) {
+      return reply.status(400).send({ error: 'Invalid event key' });
+    }
+    const notification = await processNotification(targetedUserId, type, title, body, link, senderId, eventKey);
     return reply.status(200).send({ success: true, data: notification });
   });
 }

@@ -1,4 +1,3 @@
-
 #!/bin/sh
 
 set -eu
@@ -6,4 +5,7 @@ set -eu
 npx prisma generate
 npx prisma db push
 
-exec npm run dev
+if [ "$#" -eq 0 ]; then
+    set -- npm run dev
+fi
+exec "$@"
