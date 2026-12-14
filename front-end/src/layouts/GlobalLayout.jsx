@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useMatch } from "react-router-dom";
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { Menu } from "lucide-react";
@@ -10,8 +10,7 @@ import SiteFooter from "@/components/SiteFooter";
 
 export default function GlobalLayout() {
   const { isAuthenticated, userRole } = useAuth();
-  const { pathname } = useLocation();
-  const hideScrollbar = pathname === "/" || /^\/(circles|login|register)(\/|$)/.test(pathname);
+  const isCirclesPage = useMatch("/circles/*") !== null;
   const showNotifications = isAuthenticated && userRole !== "visitor";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -41,9 +40,11 @@ export default function GlobalLayout() {
           {showNotifications && <Notification />}
         </header>
         {/* Scrollable Page Content */}
-        <div className={`flex-1 overflow-y-auto ${hideScrollbar ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}>
-          <div className="flex min-h-full flex-col">
-            <div className="flex-1"><Outlet /></div>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className={`flex flex-col ${isCirclesPage ? "h-full" : "min-h-full"}`}>
+            <div className={`min-w-0 flex-1 ${isCirclesPage ? "flex min-h-0 flex-col overflow-hidden" : "overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}>
+              <Outlet />
+            </div>
             <SiteFooter />
           </div>
         </div>
