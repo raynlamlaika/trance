@@ -123,7 +123,6 @@ export async function logout(req, res, next) {
         res.clearCookie('accessToken', cookieOptions);
         res.status(204).send();
     } catch (err) {
-        console.error('Logout error:', err);
         res.status(400).json({ message: err.message });
     }
 }
@@ -202,7 +201,6 @@ export async function verifyEmail(req, res, next) {
 
 export async function addcontributorrequest(req, res, next) {
     try {
-        console.log("addcontributorrequest called with user:", req.user, "and target user ID:", req.params.id);
         const result = await authService.addcontributorrequest(req.user, req.params.id);
         res.status(200).json(result);
     } catch (err) {

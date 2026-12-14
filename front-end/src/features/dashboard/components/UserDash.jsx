@@ -15,7 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import BalanceDonut from "@/features/wallet/components/BalanceDonut";
 import {
   getPoolSummary,
@@ -24,6 +23,7 @@ import {
   getPoolTxCount,
 } from "@/features/pool/pool";
 import { getWalletBalance, getWalletTxCount } from "@/features/wallet/wallet";
+import { usePoolSummaryStream } from "@/features/pool/usePoolSummaryStream";
 
 const Frozen = ({ status }) => {
   return (
@@ -56,6 +56,8 @@ export default function UserDash() {
   const [poolTxCounts, setPoolTxCounts] = useState([]);
   const [walletTxCounts, setWalletTxCounts] = useState([]);
   const [error, setError] = useState(null);
+
+  usePoolSummaryStream(setPoolSummary);
 
   const loadData = async () => {
     try {
