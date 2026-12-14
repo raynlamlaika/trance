@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.models.circle import Circle, CircleStatus
 from app.models.user import CircleMember, User, UserStatus
 from app.services.circle.payloads import _NOTIFY_USERNAME, _suspend_payload
-from app.services.notifications.client import notify_users
+from app.services.notifications.client import enqueue_notifications, flush_notifications
 
 logger = logging.getLogger(__name__)
 
@@ -105,10 +105,12 @@ def mark_user_deleted(db: Session, user_id: int) -> User | None:
                 if member_id != user_id
             )
 
+    if payloads:
+        enqueue_notifications(db, payloads)
     db.commit()
     db.refresh(user)
     if payloads:
-        notify_users(payloads)
+        flush_notifications()
     logger.info("User marked deleted: user_id=%s circles=%d", user_id, len(circle_ids))
     return user
 

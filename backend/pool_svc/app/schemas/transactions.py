@@ -79,6 +79,7 @@ class RepaymentOut(BaseModel):
 class SettlementStatus:
     DRAINED = "drained"
     NO_WALLETS = "no_wallets"
+    NO_ELIGIBLE_WALLETS = "no_eligible_wallets"
     INSUFFICIENT_CASH = "insufficient_cash"
     MAX_PAGES_REACHED = "max_pages_reached"
 

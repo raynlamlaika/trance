@@ -1,15 +1,19 @@
-import { prisma } from '../lib/prisma.js';
-import { deleteUserById } from './user-deletion.service.js';
-import bcrypt from 'bcrypt';
-import { createHash, randomInt } from 'node:crypto';
-import { generateAccessToken, generateRefreshToken } from '../controllers/auth.controller.js';
-import nodemailer from 'nodemailer';
-import * as crypto from 'node:crypto';
-import jwt from 'jsonwebtoken';
-import { httpError } from '../lib/httpError.js';
+import { prisma } from "../lib/prisma.js";
+import { deleteUserById } from "./user-deletion.service.js";
+import bcrypt from "bcrypt";
+import { createHash, randomInt } from "node:crypto";
+import {
+  generateAccessToken,
+  generateRefreshToken,
+} from "../controllers/auth.controller.js";
+import nodemailer from "nodemailer";
+import * as crypto from "node:crypto";
+import jwt from "jsonwebtoken";
+import { httpError } from "../lib/httpError.js";
 
-const INVALID_LOGIN_MESSAGE = 'Invalid email or password';
-const DUMMY_PASSWORD_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+const INVALID_LOGIN_MESSAGE = "Invalid email or password";
+const DUMMY_PASSWORD_HASH =
+  "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
 const PROFILE_USER_SELECT = {
   id: true,
@@ -23,7 +27,6 @@ const PROFILE_USER_SELECT = {
   email_verified: true,
   created_at: true,
 };
-
 
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
@@ -54,33 +57,31 @@ async function sendVerificationEmail(email, code) {
 }
 
 function hashCode(code) {
-  return createHash('sha256').update(code).digest('hex');
+  return createHash("sha256").update(code).digest("hex");
 }
 
-
 function generateVerificationCode() {
-  return randomInt(100000, 1000000).toString().padStart(6, '0');
+  return randomInt(100000, 1000000).toString().padStart(6, "0");
 }
 
 export async function register(data) {
   const existingUser = await prisma.users.findUnique({
     where: {
-      email: data.email
-    }
+      email: data.email,
+    },
   });
 
-
   if (existingUser) {
-    throw new Error('User already exists');
+    throw new Error("User already exists");
   }
   const existingUsername = await prisma.users.findUnique({
     where: {
-      username: data.username
-    }
+      username: data.username,
+    },
   });
 
   if (existingUsername) {
-    throw new Error('Username already exists');
+    throw new Error("Username already exists");
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);
@@ -89,8 +90,8 @@ export async function register(data) {
     data: {
       username: data.username,
       email: data.email,
-      role: 'user',
-      password_hash: passwordHash
+      role: "user",
+      password_hash: passwordHash,
     },
     select: PROFILE_USER_SELECT,
   });
@@ -99,14 +100,14 @@ export async function register(data) {
     email: user.email,
     id: user.id,
     username: user.username,
-    role: user.role
+    role: user.role,
   });
 
   const accessToken = generateAccessToken({
     email: user.email,
     id: user.id,
     username: user.username,
-    role: user.role
+    role: user.role,
   });
 
   try {
@@ -118,150 +119,159 @@ export async function register(data) {
         user_id: user.id,
         code_hash: codeHash,
         expires_at: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
-      }
+      },
     });
 
     await sendVerificationEmail(user.email, verificationCode);
-    console.log('Verification email sent successfully');
+    console.log("Verification email sent successfully");
   } catch (error) {
-    console.error('Error sending verification email:', error);
+    console.error("Error sending verification email:", error);
   }
 
   await prisma.user_sessions.create({
     data: {
       user_id: user.id,
       session_token: refreshToken,
-      expires_at: new Date(Date.now() + 604800000)
-    }
+      expires_at: new Date(Date.now() + 604800000),
+    },
   });
 
   return { user, accessToken, refreshToken };
 }
 
-
 export async function changeUserRole(userId, newRole) {
-    const user = await prisma.users.findUnique({
-        where: { id: userId }
-    });
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+  });
 
-    if (!user) {
-        throw new Error('User not found');
-    }
+  if (!user) {
+    throw new Error("User not found");
+  }
 
-    const updatedUser = await prisma.users.update({
-        where: { id: userId },
-        data: { role: newRole }
-    });
+  const updatedUser = await prisma.users.update({
+    where: { id: userId },
+    data: { role: newRole },
+  });
 
-    return updatedUser;
+  return updatedUser;
 }
 
-  export async function setUserFrozen(userId, frozen) {
-    const user = await prisma.users.findUnique({
-      where: { id: userId },
-    });
+export async function setUserFrozen(userId, frozen) {
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+  });
 
-    if (!user) {
-      throw Object.assign(new Error('User not found'), { status: 404 });
-    }
+  if (!user) {
+    throw Object.assign(new Error("User not found"), { status: 404 });
+  }
 
-    if (user.role === 'admin') {
-      throw Object.assign(new Error('Admin accounts cannot be frozen'), { status: 409 });
-    }
-
-    if (user.status === 'deleted') {
-      throw Object.assign(new Error('Deleted accounts cannot be frozen'), { status: 409 });
-    }
-
-    if (typeof frozen !== 'boolean') {
-      throw Object.assign(new Error('frozen must be a boolean'), { status: 400 });
-    }
-
-    const poolServiceUrl = process.env.POOL_SVC_URL?.replace(/\/+$/, "");
-    if (!poolServiceUrl) {
-      throw Object.assign(new Error("POOL_SVC_URL is not configured"), { status: 503 });
-    }
-
-    const action = frozen ? "freeze" : "unfreeze";
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    let response;
-
-    try {
-      response = await fetch(
-        `${poolServiceUrl}/internal/v1/wallets/${userId}/${action}`,
-        {
-          method: "POST",
-          signal: controller.signal,
-        }
-      );
-    } catch {
-      throw Object.assign(new Error("Pool service is unavailable"), { status: 503 });
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    if (!response.ok) {
-      throw Object.assign(
-        new Error(`Pool service failed to ${action} wallet (HTTP ${response.status})`),
-        { status: response.status >= 500 ? 502 : response.status }
-      );
-    }
-
-    return prisma.$transaction(async (tx) => {
-      if (frozen) {
-        await tx.user_sessions.deleteMany({
-          where: { user_id: userId },
-        });
-      }
-
-      return tx.users.update({
-        where: { id: userId },
-        data: { status: frozen ? 'frozen' : 'active' },
-      });
+  if (user.role === "admin") {
+    throw Object.assign(new Error("Admin accounts cannot be frozen"), {
+      status: 409,
     });
   }
 
-export async function login(data) {
-    const user = await prisma.users.findUnique({
-        where: {
-            email: data.email
-        }
+  if (user.status === "deleted") {
+    throw Object.assign(new Error("Deleted accounts cannot be frozen"), {
+      status: 409,
     });
+  }
 
-    const isPasswordValid = await bcrypt.compare(
-        data.password,
-        user?.password_hash || DUMMY_PASSWORD_HASH
+  if (typeof frozen !== "boolean") {
+    throw Object.assign(new Error("frozen must be a boolean"), { status: 400 });
+  }
+
+  const poolServiceUrl = process.env.POOL_SVC_URL?.replace(/\/+$/, "");
+  if (!poolServiceUrl) {
+    throw Object.assign(new Error("POOL_SVC_URL is not configured"), {
+      status: 503,
+    });
+  }
+
+  const action = frozen ? "freeze" : "unfreeze";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  let response;
+
+  try {
+    response = await fetch(
+      `${poolServiceUrl}/internal/v1/wallets/${userId}/${action}`,
+      {
+        method: "POST",
+        signal: controller.signal,
+      },
     );
+  } catch {
+    throw Object.assign(new Error("Pool service is unavailable"), {
+      status: 503,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
 
-    if (!user || user.status !== 'active' || !isPasswordValid) {
-        throw httpError(401, INVALID_LOGIN_MESSAGE);
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(
+        `Pool service failed to ${action} wallet (HTTP ${response.status})`,
+      ),
+      { status: response.status >= 500 ? 502 : response.status },
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    if (frozen) {
+      await tx.user_sessions.deleteMany({
+        where: { user_id: userId },
+      });
     }
 
-    const tokenUser = {
-        email: user.email,
-        id: user.id,
-        username: user.username,
-        role: user.role
-    };
-    const accessToken = generateAccessToken(tokenUser);
-    const refreshToken = generateRefreshToken(tokenUser);
-
-    const updatedUser = await prisma.users.update({
-        where: {
-            id: user.id
-        },
-        data: {
-            user_sessions: {
-                create: {
-                    session_token: refreshToken,
-                    expires_at: new Date(Date.now() + 604800000)
-                }
-            }
-            },
-            select: PROFILE_USER_SELECT,
+    return tx.users.update({
+      where: { id: userId },
+      data: { status: frozen ? "frozen" : "active" },
     });
-    return { user: updatedUser, accessToken, refreshToken };
+  });
+}
+
+export async function login(data) {
+  const user = await prisma.users.findUnique({
+    where: {
+      email: data.email,
+    },
+  });
+
+  const isPasswordValid = await bcrypt.compare(
+    data.password,
+    user?.password_hash || DUMMY_PASSWORD_HASH,
+  );
+
+  if (!user || user.status !== "active" || !isPasswordValid) {
+    throw httpError(401, INVALID_LOGIN_MESSAGE);
+  }
+
+  const tokenUser = {
+    email: user.email,
+    id: user.id,
+    username: user.username,
+    role: user.role,
+  };
+  const accessToken = generateAccessToken(tokenUser);
+  const refreshToken = generateRefreshToken(tokenUser);
+
+  const updatedUser = await prisma.users.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      user_sessions: {
+        create: {
+          session_token: refreshToken,
+          expires_at: new Date(Date.now() + 604800000),
+        },
+      },
+    },
+    select: PROFILE_USER_SELECT,
+  });
+  return { user: updatedUser, accessToken, refreshToken };
 }
 
 // export async function logout(refreshToken) {
@@ -276,125 +286,137 @@ export async function login(data) {
 // }
 
 export async function logout(refreshToken) {
-    if (refreshToken) {
-        await prisma.user_sessions.deleteMany({ where: { session_token: refreshToken } });
-    }
+  if (refreshToken) {
+    await prisma.user_sessions.deleteMany({
+      where: { session_token: refreshToken },
+    });
+  }
 }
 
 export async function createSession(userId, refreshToken) {
-    return prisma.user_sessions.create({
-        data: {
-            user_id: userId,
-            session_token: refreshToken,
-            expires_at: new Date(Date.now() + 604800000)
-        }
-    });
+  return prisma.user_sessions.create({
+    data: {
+      user_id: userId,
+      session_token: refreshToken,
+      expires_at: new Date(Date.now() + 604800000),
+    },
+  });
 }
-
 
 export async function refresh(req) {
-    const refreshToken = req.cookies.refreshToken;
+  const refreshToken = req.cookies.refreshToken;
 
-    if (!refreshToken) {
-        throw new Error('Refresh token not found');
-    }
+  if (!refreshToken) {
+    throw new Error("Refresh token not found");
+  }
 
-    let decoded;
-    try {
-        decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
-    } catch {
-        throw new Error('Invalid refresh token');
-    }
+  let decoded;
+  try {
+    decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
+  } catch {
+    throw new Error("Invalid refresh token");
+  }
 
-    if (decoded.tokenType !== 'refresh') {
-        throw new Error('Invalid refresh token type');
-    }
+  if (decoded.tokenType !== "refresh") {
+    throw new Error("Invalid refresh token type");
+  }
 
-    const session = await prisma.user_sessions.findUnique({
-        where: {
-            session_token: refreshToken
-        },
-        include: {
-            users: true
-        }
-    });
+  const session = await prisma.user_sessions.findUnique({
+    where: {
+      session_token: refreshToken,
+    },
+    include: {
+      users: true,
+    },
+  });
 
-    if (!session) {
-        throw new Error('Invalid refresh token');
-    }
+  if (!session) {
+    throw new Error("Invalid refresh token");
+  }
 
-    if (session.expires_at < new Date()) {
-        throw new Error('Refresh token expired');
-    }
+  if (session.expires_at < new Date()) {
+    throw new Error("Refresh token expired");
+  }
 
-    if (session.user_id !== decoded.id) {
-        throw new Error('Invalid refresh token');
-    }
+  if (session.user_id !== decoded.id) {
+    throw new Error("Invalid refresh token");
+  }
 
-    return session.users;
+  return session.users;
 }
 
-
 export async function logoutAll(user, refreshToken) {
-    if (!refreshToken) {
-        throw new Error('Refresh token not found');
-    }
-    await prisma.user_sessions.deleteMany({
-        where: {
-            user_id: user.id
-        }
-    });
+  if (!refreshToken) {
+    throw new Error("Refresh token not found");
+  }
+  await prisma.user_sessions.deleteMany({
+    where: {
+      user_id: user.id,
+    },
+  });
 }
 
 export async function getMe(user) {
-    const me = await prisma.users.findUnique({
-        where: {
-            id: user.id
+  const me = await prisma.users.findUnique({
+    where: {
+      id: user.id,
     },
     select: PROFILE_USER_SELECT,
-    });
+  });
 
-    if (!me) {
-        throw new Error('User not found');
-    }
+  if (!me) {
+    throw new Error("User not found");
+  }
 
-    return me;
+  return me;
 }
 
 // const result = await authService.addcontributorrequest(req.user, req.params.id);
 export async function addcontributorrequest(user, targetUserId) {
   const userId = Number(targetUserId);
   if (!Number.isSafeInteger(userId) || userId < 1) {
-    throw Object.assign(new Error('Invalid user ID'), { statusCode: 400 });
+    throw Object.assign(new Error("Invalid user ID"), { statusCode: 400 });
   }
   if (Number(user.id) !== userId) {
-    throw Object.assign(new Error('You can only request contributor access for your own account'), {
-      statusCode: 403,
-    });
+    throw Object.assign(
+      new Error("You can only request contributor access for your own account"),
+      {
+        statusCode: 403,
+      },
+    );
   }
 
-  const poolServiceUrl = process.env.POOL_SVC_URL?.replace(/\/+$/, '');
+  const poolServiceUrl = process.env.POOL_SVC_URL?.replace(/\/+$/, "");
   if (!poolServiceUrl) {
-    throw Object.assign(new Error('Pool service is not configured'), { statusCode: 503 });
+    throw Object.assign(new Error("Pool service is not configured"), {
+      statusCode: 503,
+    });
   }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   let poolResponse;
   try {
-    poolResponse = await fetch(`${poolServiceUrl}/internal/v1/contributor/${userId}/request`, {
-      method: 'GET',
-      signal: controller.signal,
-    });
+    poolResponse = await fetch(
+      `${poolServiceUrl}/internal/v1/contributor/${userId}`,
+      {
+        method: "GET",
+        signal: controller.signal,
+      },
+    );
   } catch {
-    throw Object.assign(new Error('Pool service is unavailable'), { statusCode: 503 });
+    throw Object.assign(new Error("Pool service is unavailable"), {
+      statusCode: 503,
+    });
   } finally {
     clearTimeout(timeout);
   }
 
   if (!poolResponse.ok) {
     throw Object.assign(
-      new Error(`Pool service could not verify contributions (HTTP ${poolResponse.status})`),
+      new Error(
+        `Pool service could not verify contributions (HTTP ${poolResponse.status})`,
+      ),
       { statusCode: 502 },
     );
   }
@@ -402,7 +424,7 @@ export async function addcontributorrequest(user, targetUserId) {
   const poolResult = await poolResponse.json().catch(() => ({}));
   if (poolResult.is_contributor !== true) {
     throw Object.assign(
-      new Error('Pool service did not confirm contributor eligibility'),
+      new Error("Pool service did not confirm contributor eligibility"),
       { statusCode: 403 },
     );
   }
@@ -412,113 +434,116 @@ export async function addcontributorrequest(user, targetUserId) {
     select: { role: true },
   });
   if (!currentUser) {
-    throw Object.assign(new Error('User not found'), { statusCode: 404 });
+    throw Object.assign(new Error("User not found"), { statusCode: 404 });
   }
-  if (currentUser.role === 'contributor') {
+  if (currentUser.role === "contributor") {
     return prisma.users.findUnique({
       where: { id: userId },
       select: PROFILE_USER_SELECT,
     });
   }
-  if (currentUser.role !== 'user') {
-    throw Object.assign(new Error('Only regular users can request contributor access'), {
-      statusCode: 403,
-    });
+  if (currentUser.role !== "user") {
+    throw Object.assign(
+      new Error("Only regular users can request contributor access"),
+      {
+        statusCode: 403,
+      },
+    );
   }
 
   return prisma.users.update({
     where: { id: userId },
-    data: { role: 'contributor' },
+    data: { role: "contributor" },
     select: PROFILE_USER_SELECT,
   });
 }
 
-export async function updateMe(user, data)
-{
-    const currentUser = await prisma.users.findUnique({
-        where: { id: user.id },
-        select: { email: true },
-    });
-    if (!currentUser) {
-        throw new Error('User not found');
-    }
+export async function updateMe(user, data) {
+  const currentUser = await prisma.users.findUnique({
+    where: { id: user.id },
+    select: { email: true },
+  });
+  if (!currentUser) {
+    throw new Error("User not found");
+  }
 
-    const emailChanged = typeof data.email === 'string' &&
-        data.email.toLowerCase() !== (currentUser.email ?? '').toLowerCase();
-    const updatedUser = await prisma.users.update({
-        where: {
-            id: user.id
-        },
-        data: {
-            ...(emailChanged && { email: data.email }),
-            ...(emailChanged && { email_verified: false }),
-            phone: data.phone,
-            bio: data.bio,
-            next_surf: data.next_surf
-        },
-        select: PROFILE_USER_SELECT,
-    });
+  const emailChanged =
+    typeof data.email === "string" &&
+    data.email.toLowerCase() !== (currentUser.email ?? "").toLowerCase();
+  const updatedUser = await prisma.users.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      ...(emailChanged && { email: data.email }),
+      ...(emailChanged && { email_verified: false }),
+      phone: data.phone,
+      bio: data.bio,
+      next_surf: data.next_surf,
+    },
+    select: PROFILE_USER_SELECT,
+  });
 
-    if (!updatedUser) {
-        throw new Error('User not found Prisma update the user informations');
-    }
+  if (!updatedUser) {
+    throw new Error("User not found Prisma update the user informations");
+  }
 
-    return updatedUser;
+  return updatedUser;
 }
 
 export async function deleteMe(user) {
   const result = await deleteUserById(user.id, {
     actorId: user.id,
     selfDelete: true,
-    });
+  });
 
   if (!result.user) {
-        throw new Error('User not found');
-    }
+    throw new Error("User not found");
+  }
 
   return result.user;
 }
 
 export async function sendVerificationCode(email) {
-  if (!email) throw new Error('Email is required');
+  if (!email) throw new Error("Email is required");
 
   const user = await prisma.users.findUnique({
-    where: { email }
+    where: { email },
   });
 
-  if (!user) throw new Error('User not found');
+  if (!user) throw new Error("User not found");
 
   const code = generateVerificationCode();
   const codeHash = hashCode(code);
 
   await prisma.email_verification_codes.deleteMany({
-    where: { user_id: user.id }
+    where: { user_id: user.id },
   });
 
   await prisma.email_verification_codes.create({
     data: {
       user_id: user.id,
       code_hash: codeHash,
-      expires_at: new Date(Date.now() + 10 * 60 * 1000)
-    }
+      expires_at: new Date(Date.now() + 10 * 60 * 1000),
+    },
   });
 
   await sendVerificationEmail(email, code);
 
-  return { message: 'Verification code sent' };
+  return { message: "Verification code sent" };
 }
 
 export async function verifyEmail(email, code) {
   if (!email || !code) {
-    throw new Error('Email and code are required');
+    throw new Error("Email and code are required");
   }
 
   const user = await prisma.users.findUnique({
-    where: { email }
+    where: { email },
   });
 
   if (!user) {
-    throw new Error('User not found');
+    throw new Error("User not found");
   }
 
   const verification = await prisma.email_verification_codes.findFirst({
@@ -527,16 +552,16 @@ export async function verifyEmail(email, code) {
       used: false,
     },
     orderBy: {
-      created_at: 'desc',
+      created_at: "desc",
     },
   });
 
   if (!verification) {
-    throw new Error('No verification code found');
+    throw new Error("No verification code found");
   }
 
   if (verification.expires_at < new Date()) {
-    throw new Error('Verification code expired');
+    throw new Error("Verification code expired");
   }
 
   const enteredHash = hashCode(code);
@@ -553,8 +578,8 @@ export async function verifyEmail(email, code) {
 
     const error = new Error(
       attempts >= 5
-        ? 'Too many incorrect attempts. You are being redirected to the dashboard.'
-        : `Invalid verification code. ${5 - attempts} attempt${5 - attempts === 1 ? '' : 's'} remaining.`
+        ? "Too many incorrect attempts. You are being redirected to the dashboard."
+        : `Invalid verification code. ${5 - attempts} attempt${5 - attempts === 1 ? "" : "s"} remaining.`,
     );
     error.attemptsRemaining = Math.max(0, 5 - attempts);
     throw error;
@@ -570,35 +595,46 @@ export async function verifyEmail(email, code) {
     data: { used: true },
   });
 
-  return { message: 'Email verified successfully' };
+  return { message: "Email verified successfully" };
 }
 
-export async function changePassword(userId, oldPassword, newPassword, confirmNewPassword) {
+export async function changePassword(
+  userId,
+  oldPassword,
+  newPassword,
+  confirmNewPassword,
+) {
   try {
-    if (typeof oldPassword !== 'string' || !oldPassword ||
-        typeof newPassword !== 'string' || !newPassword ||
-        typeof confirmNewPassword !== 'string' || !confirmNewPassword) {
-      throw new Error('Current password, new password, and confirmation are required');
+    if (
+      typeof oldPassword !== "string" ||
+      !oldPassword ||
+      typeof newPassword !== "string" ||
+      !newPassword ||
+      typeof confirmNewPassword !== "string" ||
+      !confirmNewPassword
+    ) {
+      throw new Error(
+        "Current password, new password, and confirmation are required",
+      );
     }
     if (newPassword.length < 8) {
-      throw new Error('New password must be at least 8 characters long');
+      throw new Error("New password must be at least 8 characters long");
     }
     if (newPassword !== confirmNewPassword) {
-      throw new Error('New passwords do not match');
+      throw new Error("New passwords do not match");
     }
 
     const user = await prisma.users.findUnique({ where: { id: userId } });
     if (!user) {
-      throw new Error('User not found');
+      throw new Error("User not found");
     }
     if (!user.password_hash) {
-      throw new Error('This account does not have a password set');
+      throw new Error("This account does not have a password set");
     }
-   
 
     const isMatch = await bcrypt.compare(oldPassword, user.password_hash);
     if (!isMatch) {
-      throw new Error('Current password is incorrect');
+      throw new Error("Current password is incorrect");
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
@@ -617,43 +653,41 @@ export async function changePassword(userId, oldPassword, newPassword, confirmNe
       select: PROFILE_USER_SELECT,
     });
   } catch (error) {
-    throw new Error('Error changing password: ' + error.message);
+    throw new Error("Error changing password: " + error.message);
   }
 }
 
 export async function functionimplemetation(req, res) {
-    try {
-        const { id } = req.body;
+  try {
+    const { id } = req.body;
 
-        const user = await prisma.users.findUnique({
-            where: { id },
-            select: {
-                username: true,
-                email: true,
-                email_verified: true
-            }
-        });
+    const user = await prisma.users.findUnique({
+      where: { id },
+      select: {
+        username: true,
+        email: true,
+        email_verified: true,
+      },
+    });
 
-        if (!user) {
-            return res.status(404).json({
-                error: 'User not found'
-            });
-        }
-
-        const result = {
-            id,
-            name: user.username,
-            email: user.email
-        };
-
-        return res.status(200).json(result);
-
-    } catch (error) {
-        console.error('Error in functionImplementation:', error);
-
-        return res.status(500).json({
-            error: 'Internal server error'
-        });
+    if (!user) {
+      return res.status(404).json({
+        error: "User not found",
+      });
     }
-}
 
+    const result = {
+      id,
+      name: user.username,
+      email: user.email,
+    };
+
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error("Error in functionImplementation:", error);
+
+    return res.status(500).json({
+      error: "Internal server error",
+    });
+  }
+}

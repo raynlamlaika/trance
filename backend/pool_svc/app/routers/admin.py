@@ -1,4 +1,6 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query
+from typing import Literal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.deps import get_current_admin_user, User
@@ -7,6 +9,7 @@ from app.schemas.pool import WithdrawalOut
 from app.services.pool.operations import admin_reject_withdrawal
 from app.services.queue.settlement import _mark_settlement_ran, _process_queued_withdrawals
 from app.services.history.queries import get_all_queued_withdrawals_count, get_pool_transactions, get_all_queued_withdrawals
+from app.services.history.export import pool_transactions_csv
 
 router = APIRouter(prefix="/m2/api/v1/admin", tags=["admin"])
 
@@ -24,6 +27,24 @@ def pool_history(
     return get_pool_transactions(
         db, skip=skip, limit=limit, order=order, type=type, search=search
     )
+
+@router.get("/pool/history/export")
+def export_pool_history(
+    range_days: Literal["7", "30", "90"] = Query("7", alias="range"),
+    db: Session = Depends(get_db),
+    _admin: User = Depends(get_current_admin_user),
+):
+    csv_text = pool_transactions_csv(db, int(range_days))
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="PoolTransaction.csv"'
+            )
+        },
+    )
+
 
 @router.get("/withdrawals/queued", response_model=list[WithdrawalOut])
 def queued_withdrawals(

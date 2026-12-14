@@ -30,6 +30,7 @@ def _collector_payload(user_id: int, circle_id: int, amount_major: int,
                        turn: int, payer_count: int, rounds: int, round_number: int,
                        id_to_username: dict[int, str] | None = None) -> dict:
     username = _get_username(user_id, id_to_username)
+    total_collected = amount_major * payer_count
     return {
         "targetedUserId": str(user_id),
         "username": username,
@@ -37,8 +38,21 @@ def _collector_payload(user_id: int, circle_id: int, amount_major: int,
         "title": "Circle Collection",
         "round": round_number,
         "rounds": rounds,
-        "body": f"{username} collected {amount_major} MLC from circle {circle_id} "
+        "body": f"{username} collected {total_collected} MLC from circle {circle_id} "
                 f"(round {round_number}/{rounds}, turn {turn}) from {payer_count} payers.",
+        "link": "/circles",
+    }
+
+
+def _resume_payload(user_id: int, circle_id: int,
+                    id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
+    return {
+        "targetedUserId": str(user_id),
+        "username": username,
+        "type": "CIRCLE_RESUMED",
+        "title": "Circle Resumed",
+        "body": f"{username}: Circle {circle_id} has been resumed.",
         "link": "/circles",
     }
 

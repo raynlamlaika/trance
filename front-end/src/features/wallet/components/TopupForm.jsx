@@ -87,6 +87,8 @@ export default function TopupForm({ onSuccess, frozen = false }) {
               <Input
                 type="number"
                 min="1"
+                max="1000000"
+                step="1"
                 placeholder="Amount in MLC"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
