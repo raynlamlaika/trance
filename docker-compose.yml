@@ -24,6 +24,7 @@ services:
       context: ./backend/auth/auth-src
       target: buildstage
     working_dir: /usr/src/app
+    container_name: auth-svc
     command: sh -c "npm install && sh ./start.sh"
     env_file:
       - ./backend/auth/.env
@@ -79,7 +80,7 @@ services:
       target: buildstage
     container_name: trustcircle-svc
     working_dir: /usr/src/app
-    command: sh -c "npm install && npm run prisma:generate && npm run db:deploy && npm run dev"
+    command: sh -c "npm install && npm run prisma:generate && npm run db:push && npm run dev"
     env_file:
       - ./backend/TrustCircl/.env
     networks:

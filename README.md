@@ -194,8 +194,8 @@ docker exec auth-db psql -U postgres -d auth \
 | 42 login | Role(s) | Responsibilities |
 | --- | --- | --- |
 | `rel-kass` | Product Owner, Developer | Defines the product vision with the other PO, prioritizes features, keeps the backlog, and validates finished work. Builds the loan service and loan pages, the admin edit-user form and role management, and the Privacy Policy and Terms of Service pages. |
-| `rlamlaik` | Product Owner, Developer | Defines the product vision with the other PO, prioritizes features, keeps the backlog, and validates finished work. Builds authentication, profiles, friends, and admin tools. |
-| `mbenchah` | Project Manager / Scrum Master, Technical Lead, Developer | Organizes meetings and planning, tracks progress and blockers, defines the service architecture and technology choices, and reviews critical changes. Builds the pool, wallet, and Trust Circle scheduling. |
+| `rlamlaik` | Project Manager, Developer | Organizes meetings and planning, tracks progress and blockers, prioritizes features, keeps the backlog, and validates finished work. Builds authentication, profiles, friends, and admin tools. |
+| `mbenchah` | Technical Lead, Developer | Defines the service architecture and technology choices, and reviews critical changes. Builds the pool, wallet, and Trust Circle scheduling. |
 | `oben-jha` | Developer | Builds the notification service and notification pages, and takes part in code reviews and testing. |
 
 All four members are developers: each one writes, tests, documents, and
@@ -603,14 +603,14 @@ current code does not use.
 | Sign in with GitHub | OAuth 2.0 login and sign-up with a GitHub account. | `rlamlaik` |
 | Profiles | Edit profile information, upload or remove an avatar (default avatar otherwise), public profile pages, user search. | `rlamlaik` |
 | Friends | Send, accept, reject, and remove friend requests, see the friends list and each friend's online status. | `rlamlaik` |
-| Account deletion | Only an administrator can delete a user account; the user's data is anonymized and every service is told to clean up. | `rlamlaik` |
+| Account deletion | Only an administrator can delete a user account; the user's data is anonymized and every service is told to clean up. | `rlamlaik`, `rel-kass`, `mbenchah` |
 | Admin: users | Admins search users, edit a user's information, change a user's role, freeze or unfreeze accounts, delete accounts, and see a user's open loan. | `rlamlaik`, `rel-kass` |
 | Wallet | Top up the wallet and browse its history with type filter, sorting, and pagination. | `mbenchah` |
 | Pool | Contribute to the pool (the first contribution grants the contributor role) and withdraw; a withdrawal larger than the pool's cash waits in a queue. | `mbenchah` |
 | Admin: pool | Admins browse the pool ledger with search and filters, and settle or reject queued withdrawals. | `mbenchah` |
 | Loans | Check eligibility and the maximum amount, apply for an interest-free loan (paid out at once from the pool), choose 3, 6, or 12 installments, repay installment by installment, follow the loan status. Hourly checks mark late loans as overdue and then defaulted, and alert admins. | `rel-kass` |
 | Trust Circles | Contributors create circles (2 to 20 members) with a join code, other members request to join, the creator accepts, rejects, or removes members, then starts or closes the circle. | `mbenchah` |
-| Circle chat | Real-time group chat for the members of a circle, with message history. | `mbenchah` |
+| Circle chat | Real-time group chat for the members of a circle, with message history. | `oben-jha` |
 | Circle payout schedule | Each cycle, every member pays the circle amount and one member receives the pot, over several rounds; a failed payment pauses the circle until it is resumed. | `mbenchah` |
 | Notifications | Stored notifications with real-time delivery, unread counter, mark as read or unread, mark all as read, older notifications on demand. | `oben-jha` |
 | Dashboards | A personal dashboard (wallet, contributions, weekly activity) and an admin dashboard (pool cash and activity) with charts. | `oben-jha`, `mbenchah` |

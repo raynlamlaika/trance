@@ -85,7 +85,6 @@ export function sendVerificationCode(email) {
     if (!data.success) {
       throw new Error(data.message || "Failed to send verification code");
     }
-    console.log("Verification code sent successfully:", data);
     return data.verificationToken;
   });
 }

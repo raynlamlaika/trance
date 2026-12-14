@@ -2,6 +2,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.db.session import transaction
+from app.services.money import lock_pool
 from app.models import (
     Contribution,
     PoolTransaction,
@@ -18,11 +19,7 @@ def anonymize_user(db: Session, user_id: int) -> None:
     username = f"MicroLendUser_{user_id}"
 
     with transaction(db):
-        wallet = db.execute(
-            select(Wallet)
-            .where(Wallet.user_id == user_id)
-            .with_for_update()
-        ).scalar_one_or_none()
+        lock_pool(db)
 
         queued = db.execute(
             select(Withdrawal)
@@ -30,8 +27,15 @@ def anonymize_user(db: Session, user_id: int) -> None:
                 Withdrawal.user_id == user_id,
                 Withdrawal.status == WithdrawalStatus.QUEUED,
             )
+            .order_by(Withdrawal.created_at.asc(), Withdrawal.user_id)
             .with_for_update()
         ).scalars().all()
+
+        wallet = db.execute(
+            select(Wallet)
+            .where(Wallet.user_id == user_id)
+            .with_for_update()
+        ).scalar_one_or_none()
 
         for withdrawal in queued:
             withdrawal.status = WithdrawalStatus.REJECTED

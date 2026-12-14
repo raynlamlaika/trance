@@ -41,16 +41,29 @@ def _run_due_job():
         db.close()
 
 
+def _schedule_due_job() -> None:
+    scheduler.add_job(
+        _run_due_job,
+        CronTrigger(hour=0, minute=0, timezone="UTC"),
+        id="run-due",
+        replace_existing=True,
+        coalesce=True,
+        misfire_grace_time=3600,
+        max_instances=1,
+    )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    scheduler.add_job(_run_due_job, CronTrigger(hour=0, minute=0, timezone="UTC"))
+    _schedule_due_job()
 
     base.metadata.create_all(bind=engine)
 
 
     logger.info("Trust Circle scheduler started (cadence=daily at 00:00 UTC)")
     scheduler.start()
+    _run_due_job()
 
     try:
         yield

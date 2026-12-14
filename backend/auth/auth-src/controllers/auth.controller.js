@@ -123,7 +123,6 @@ export async function logout(req, res, next) {
         res.clearCookie('accessToken', cookieOptions);
         res.status(204).send();
     } catch (err) {
-        console.error('Logout error:', err);
         res.status(400).json({ message: err.message });
     }
 }
@@ -196,6 +195,16 @@ export async function verifyEmail(req, res, next) {
             message: err.message,
             ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),
         });
+    }
+}
+
+
+export async function addcontributorrequest(req, res, next) {
+    try {
+        const result = await authService.addcontributorrequest(req.user, req.params.id);
+        res.status(200).json(result);
+    } catch (err) {
+        res.status(err.statusCode || 400).json({ message: err.message });
     }
 }
 
@@ -378,5 +387,41 @@ export async function getFriendStatus(req, res) {
         });
     } catch (err) {
         return res.status(400).json({ message: err.message });
+    }
+}
+
+
+// user advanced permessios;
+export async function adminUpdateUser(req, res) {
+    const userId = Number(req.params.id);
+    if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ message: 'Invalid user ID' });
+    try {
+        const user = await authService.adminUpdateUser(req.user.id, userId, req.body);
+        notifyUser(userId, {
+            type: 'ACCOUNT_UPDATED_BY_ADMIN', title: 'Your account was updated',
+            body: 'An administrator updated your profile information.', link: '/profile', senderId: req.user.id,
+        }).catch((e) => console.warn('Could not send account update notification:', e.message));
+        return res.status(200).json(user);
+    } catch (err) {
+        if (err.code === 'P2002') {
+            return res.status(409).json({ message: 'E-mail already in use' });
+        }
+        return res.status(err.statusCode || 400).json({ message: err.message });
+    }
+}
+
+export async function adminSetUserRole(req, res) {
+    const userId = Number(req.params.id);
+    if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ message: 'Invalid user ID' });
+    try {
+        const user = await authService.adminChangeUserRole(req.user.id, userId, req.body.role);
+        notifyUser(userId, {
+            type: 'ROLE_CHANGED', title: 'Your role changed',
+            body: user.role === 'admin' ? 'You are now an administrator.' : 'You are no longer an administrator.',
+            link: '/profile', senderId: req.user.id,
+        }).catch((e) => console.warn('Could not send role change notification:', e.message));
+        return res.status(200).json({ id: user.id, role: user.role });
+    } catch (err) {
+        return res.status(err.statusCode || 400).json({ message: err.message });
     }
 }

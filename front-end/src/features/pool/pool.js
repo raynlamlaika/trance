@@ -1,4 +1,4 @@
-import { apiRequest as request } from "@/lib/api";
+import { apiDownload, apiRequest as request } from "@/lib/api";
 
 export function getPoolSummary() {
   return request("/api/v1/pool");
@@ -34,7 +34,9 @@ export function getWithdrawals(skip = 0, limit = 10, type = "ALL", order = "DESC
 
 export function getAdminPoolHistory(skip = 0, limit = 50, order = "DESC", type = "ALL", search = "") {
   const searchParam = encodeURIComponent(search);
-  return request(`/api/v1/admin/pool/history?skip=${skip}&limit=${limit}&order=${order}&type=${type}&search=${searchParam}`);
+  const orderParam = encodeURIComponent(order);
+  const typeParam = encodeURIComponent(type);
+  return request(`/api/v1/admin/pool/history?skip=${skip}&limit=${limit}&order=${orderParam}&type=${typeParam}&search=${searchParam}`);
 }
 
 export function getQueuedWithdrawals(skip = 0, limit = 50, order = "DESC") {
@@ -57,4 +59,11 @@ export function settleQueuedWithdrawals() {
 
 export function getPoolTxCount() {
   return request(`/api/v1/pool/count_pool_tx`);
+}
+
+export function exportAdminPoolHistory(days = 7) {
+  return apiDownload(
+    `/api/v1/admin/pool/history/export?range=${days}`,
+    "PoolTransaction.csv"
+  );
 }

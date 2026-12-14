@@ -63,10 +63,11 @@ export const updateUserSchema = [
         .optional(true)
         .isString()
         .withMessage('Phone must be a string')
-        .isLength({ max: 15 })
-        .withMessage('Phone must be at most 15 characters long')
-        .matches(/^\+?[1-9]\d{0,14}$/)
-        .withMessage('Invalid phone number'),
+        .trim()
+        .custom(value => value === '' || (
+            /^\+212[5-7]\d{8}$/.test(value) && !/^\+212(\d)\1{8}$/.test(value)
+        ))
+        .withMessage('Enter a valid Moroccan number with 9 digits after +212'),
     body('bio')
         .optional(true)
         .isString()
@@ -79,6 +80,12 @@ export const updateUserSchema = [
         .withMessage('Next Surf must be a string')
         .isLength({ max: 200 })
         .withMessage('Next Surf must be at most 200 characters long')
+];
+
+export const roleChangeSchema = [
+    body('role')
+        .isIn(['user', 'admin'])
+        .withMessage('Role must be "user" or "admin"'),
 ];
 
 export function validate(validations) {
