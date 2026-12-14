@@ -23,7 +23,7 @@ import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 
 
-const profileInfoSchema = z.object({
+export const profileInfoSchema = z.object({
   email: z.union([
     z.string().trim().email("Invalid email address"),
     z.literal(""),
