@@ -250,12 +250,81 @@ function ChangePasswordForm() {
 }
 
 export default function Profile() {
-  const { auth } = useAuth();
+  const { auth, setAccessToken, setAuth } = useAuth();
   const user = auth?.user;
   const [open, setOpen] = useState(false);
+  const [isRequestingContributor, setIsRequestingContributor] = useState(false);
   const handleChangingInfo = () => {
     setOpen(true);
   };
+
+  const requestContributor = async () => {
+    if (!user?.id || user.role !== "user" || isRequestingContributor) return;
+
+    setIsRequestingContributor(true);
+    try {
+      const request = (token) => fetch(
+        `${AUTH_API_BASE_URL}/auth/users/${encodeURIComponent(user.id)}/requesttobecontributor`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          credentials: "include",
+        }
+      );
+
+      let token = auth?.accessToken;
+      let response = token ? await request(token) : null;
+
+      if (!response || response.status === 401) {
+        const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (!refreshResponse.ok) {
+          throw new Error("Your session has expired. Please log in again.");
+        }
+
+        const refreshData = await refreshResponse.json();
+        token = refreshData.accessToken;
+        if (!token) throw new Error("Could not refresh your session. Please log in again.");
+        setAccessToken(token);
+        response = await request(token);
+      }
+
+      const updatedUser = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(updatedUser.message || "Could not request contributor access.");
+      }
+
+      setAuth((previous) => ({
+        ...previous,
+        user: {
+          ...(previous?.user ?? {}),
+          ...updatedUser,
+          role: updatedUser.role ?? "contributor",
+        },
+      }));
+
+      const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (refreshResponse.ok) {
+        const refreshData = await refreshResponse.json();
+        if (refreshData.accessToken) setAccessToken(refreshData.accessToken);
+      }
+
+      toast.success("Contributor access granted.");
+    } catch (error) {
+      toast.error(error.message || "Could not request contributor access.");
+    } finally {
+      setIsRequestingContributor(false);
+    }
+  };
+
   const memberSince = user?.created_at
     ? new Date(user.created_at).toLocaleDateString()
     : "Not available";
@@ -300,6 +369,21 @@ export default function Profile() {
                     : ""}
                 </p>
               </button>
+              {user && ["user", "contributor"].includes(user.role) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="self-center"
+                  onClick={requestContributor}
+                  disabled={user.role === "contributor" || isRequestingContributor}
+                >
+                  {user.role === "contributor"
+                    ? "Already a contributor"
+                    : isRequestingContributor
+                      ? "Checking pool contribution..."
+                      : "Request to become a contributor"}
+                </Button>
+              )}
             </div>
           </div>
         </div>
