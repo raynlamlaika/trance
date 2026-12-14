@@ -71,7 +71,6 @@ database, behind an HTTPS gateway.
 | --- | --- | --- |
 | Docker Engine or Docker Desktop | with Docker Compose v2 (`docker compose`) | Runs every part of the project. |
 | Git | any recent version | To clone the repository. |
-| Bash and OpenSSL | any recent version | Used by `scripts/bootstrap-env.sh` to create the `.env` files. |
 | GNU Make | optional | Shortcuts for the Compose commands. |
 | Google Chrome | latest stable | The supported browser. |
 
@@ -82,38 +81,26 @@ Docker.
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url> microlend
+git clone https://github.com/raynlamlaika/trance.git microlend
 cd microlend
 ```
 
 ### 2. Create the `.env` files
 
-Configuration lives in one `.env` file per service, plus a small root `.env`
-for Docker Compose. These files are ignored by Git and must never contain
-values you commit. Generate all of them with:
+Configuration lives in one `.env` file per service, plus a root `.env` read by
+the frontend container. These files are ignored by Git. Each one has a
+committed `.env.example` next to it. Create every `.env` from its example
+(existing files are not overwritten):
 
 ```bash
-./scripts/bootstrap-env.sh
+for f in $(find . -name .env.example -not -path "*/node_modules/*"); do
+  cp -n "$f" "${f%.example}"
+done
 ```
-
-The script detects the computer's LAN IP address on Linux. **On macOS**, or if
-detection fails, give the address yourself:
-
-```bash
-LAN_IP=$(ipconfig getifaddr en0) ./scripts/bootstrap-env.sh   # macOS (Wi-Fi)
-LAN_IP=192.168.1.50 ./scripts/bootstrap-env.sh                # any system
-```
-
-> [!WARNING]
-> The script **overwrites** every service `.env` file each time it runs, and
-> generates new secrets. It only keeps the Google and Gmail credentials that
-> are already in `backend/auth/.env`.
-
-The script writes these files:
 
 | File | Used by |
 | --- | --- |
-| `.env` | Docker Compose itself (`LAN_IP`, `PUBLIC_ORIGIN`) |
+| `.env` | `frontend` (`LAN_IP` for the HTTPS certificate) |
 | `backend/auth/.env` | `auth-svc`, `auth-db` |
 | `backend/pool_svc/.env` | `pool-svc`, `pool-db` |
 | `backend/loan-svc/.env` | `loan-svc`, `loan-db` |
@@ -121,58 +108,49 @@ The script writes these files:
 | `backend/TC_Scheduler/.env` | `tc-scheduler-svc`, `tc-scheduler-db` |
 | `backend/notification-svc/.env` | `notif-svc`, `notif-db` |
 
-Example of the root `.env` (see also [`.env.example`](.env.example),
-[`backend/auth/.env.example`](backend/auth/.env.example), and
-[`backend/loan-svc/.env.example`](backend/loan-svc/.env.example)):
+The copied files work as they are on `https://localhost`. Before using the
+app for real, edit them:
 
-```dotenv
-LAN_IP=192.168.1.50
-PUBLIC_ORIGIN=https://192.168.1.50
-```
-
-### 3. Complete `backend/auth/.env`
-
-The script does not yet write everything the auth service needs. Without the
-lines below, freezing users, account deletion, and friends' online status do
-not work. Add or edit them in `backend/auth/.env`:
-
-```dotenv
-# Addresses of the services that auth calls
-POOL_SVC_URL=http://pool-svc:8000
-LOAN_SVC_URL=http://loan-svc:8003
-TC_SCHEDULER_URL=http://tc-scheduler-svc:8001
-
-# Must be the same value as in backend/notification-svc/.env
-NOTIFICATION_PRESENCE_KEY=<copy from backend/notification-svc/.env>
-
-# Must be the same value as in backend/loan-svc/.env
-INTERNAL_SERVICE_TOKEN=<copy from backend/loan-svc/.env>
-```
-
-Optional features need your own provider credentials in the same file:
+- **Shared secrets.** Replace each placeholder with a long random value (for
+  example `openssl rand -hex 32`). A shared value must be identical in every
+  file that uses it:
+  - `JWT_SECRET`: auth, notification-svc, TrustCircl, loan-svc, TC_Scheduler,
+    and `JWT_KEY` in pool_svc
+  - `NOTIFICATION_PRESENCE_KEY`: auth, notification-svc
+  - `INTERNAL_SERVICE_TOKEN`: auth, loan-svc
+- **Database passwords.** If you change `POSTGRES_PASSWORD`, change it in the
+  database URL of the same file too.
+- **Other devices.** To open the app from another device, set `LAN_IP` in the
+  root `.env` to this computer's LAN address, and replace `localhost` with it
+  in `FRONTEND_URL`, `GITHUB_CALLBACK_URL`, and the CORS lists.
+- **Provider credentials (optional)**, in `backend/auth/.env`:
 
 | Feature | Variables |
 | --- | --- |
 | Email verification codes | `GMAIL_USER`, `GMAIL_APP_PASSWORD` (a Gmail app password) |
-| Sign in with GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` (`https://<LAN_IP>/auth/github/callback`) |
+| Sign in with GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` |
 
-### 4. Build and start
+Without Gmail credentials, sign-up still works but no verification code is
+sent (the user can skip verification).
 
-From the repository root:
+### 3. Build and start
+
+From the repository root, run one command:
 
 ```bash
-make up-detached
+make up-detached      # or `make up` to stay attached to the logs
 # or, without Make:
 docker compose up --build -d
 ```
 
-Check that every container is running with `make ps` (or `docker compose ps`).
+`make` stops with a clear message if a `.env` file is missing. Check that
+every container is running with `make ps` (or `docker compose ps`).
 
-### 5. Open the application
+### 4. Open the application
 
-Open **`https://<LAN_IP>`**. Type the address with `https://`: without it the
-browser tries port 80, which the project does not use. `http://<LAN_IP>:8080`
-redirects to the HTTPS address.
+Open **`https://localhost`** (or `https://<LAN_IP>` from another device). Type
+the address with `https://`: without it the browser tries port 80, which the
+project does not use. `http://localhost:8080` redirects to the HTTPS address.
 
 The frontend container creates its own certificate authority (CA) and HTTPS
 certificate when it starts. No volume or host folder is mounted into it, so
@@ -188,7 +166,7 @@ When the frontend container is removed and recreated (for example after
 `docker compose down` or a rebuild), it generates a new CA. Copy and trust the
 new `rootCA.pem` again.
 
-### 6. Create an administrator (optional)
+### 5. Create an administrator (optional)
 
 New accounts have the `user` role. After making a pool contribution, a user can
 request contributor access from their profile; auth-svc verifies the pool
@@ -216,7 +194,7 @@ docker exec auth-db psql -U postgres -d auth \
 
 | 42 login | Role(s) | Responsibilities |
 | --- | --- | --- |
-| `rel-kass` | Product Owner, Developer | Defines the product vision with the other PO, prioritizes features, keeps the backlog, and validates finished work. Builds the loan service and loan pages. |
+| `rel-kass` | Product Owner, Developer | Defines the product vision with the other PO, prioritizes features, keeps the backlog, and validates finished work. Builds the loan service and loan pages, the admin edit-user form and role management, and the Privacy Policy and Terms of Service pages. |
 | `rlamlaik` | Product Owner, Developer | Defines the product vision with the other PO, prioritizes features, keeps the backlog, and validates finished work. Builds authentication, profiles, friends, and admin tools. |
 | `mbenchah` | Project Manager / Scrum Master, Technical Lead, Developer | Organizes meetings and planning, tracks progress and blockers, defines the service architecture and technology choices, and reviews critical changes. Builds the pool, wallet, and Trust Circle scheduling. |
 | `oben-jha` | Developer | Builds the notification service and notification pages, and takes part in code reviews and testing. |
@@ -242,7 +220,10 @@ reviews code for their own areas.
 
 ### Team communication
 
-- We held regular meetings, both in person and on Discord.
+- At first we met **once a week**, on Discord or in person at school,
+  depending on our schedules.
+- In the **last month** we met almost **every day** and worked together as a
+  group on the final product.
 - In those meetings we discussed changes, new ideas, and how to split and
   integrate the work between services.
 - We held code review and recoding sessions on each other's parts, so every
@@ -254,9 +235,7 @@ reviews code for their own areas.
 | --- | --- |
 | Source control and code review | Git, GitHub (branches, pull requests) |
 | Communication | Discord, in-person meetings |
-| Task tracking | **TODO (team):** name the tool used to track tasks (GitHub Issues, Trello, Notion, a shared document…). |
-
-> **TODO (team):** add how often the meetings took place (for example weekly).
+| Task tracking | Tasks were split and followed up in our meetings and on Discord; each owner tracked the work of their own service. |
 
 ---
 
@@ -621,12 +600,12 @@ current code does not use.
 
 | Feature | What it does | Team member(s) |
 | --- | --- | --- |
-| Accounts and authentication | Sign up and log in with email and password (bcrypt hashes), email verification codes (5 attempts), password change, logout from one or all devices, short-lived access tokens with rotating refresh sessions, login rate limiting. | `rlamlaik` |
+| Accounts and authentication | Sign up and log in with email and password (bcrypt hashes), email verification codes (5 attempts), password change, logout, short-lived access tokens with rotating refresh sessions, login rate limiting. | `rlamlaik` |
 | Sign in with GitHub | OAuth 2.0 login and sign-up with a GitHub account. | `rlamlaik` |
 | Profiles | Edit profile information, upload or remove an avatar (default avatar otherwise), public profile pages, user search. | `rlamlaik` |
 | Friends | Send, accept, reject, and remove friend requests, see the friends list and each friend's online status. | `rlamlaik` |
-| Account deletion | A user can delete their account; their data is anonymized and every service is told to clean up. | `rlamlaik` |
-| Admin: users | Admins search users, freeze or unfreeze accounts, delete accounts, and see a user's open loan. | `rlamlaik` |
+| Account deletion | Only an administrator can delete a user account; the user's data is anonymized and every service is told to clean up. | `rlamlaik` |
+| Admin: users | Admins search users, edit a user's information, change a user's role, freeze or unfreeze accounts, delete accounts, and see a user's open loan. | `rlamlaik`, `rel-kass` |
 | Wallet | Top up the wallet and browse its history with type filter, sorting, and pagination. | `mbenchah` |
 | Pool | Contribute to the pool (after the first contribution, the contributor role can be requested from the profile) and withdraw; a withdrawal larger than the pool's cash waits in a queue. | `mbenchah` |
 | Admin: pool | Admins browse the pool ledger with search and filters, and settle or reject queued withdrawals. | `mbenchah` |
@@ -636,6 +615,7 @@ current code does not use.
 | Circle payout schedule | Each cycle, every member pays the circle amount and one member receives the pot, over several rounds; a failed payment pauses the circle until it is resumed. | `mbenchah` |
 | Notifications | Stored notifications with real-time delivery, unread counter, mark as read or unread, mark all as read, older notifications on demand. | `oben-jha` |
 | Dashboards | A personal dashboard (wallet, contributions, weekly activity) and an admin dashboard (pool cash and activity) with charts. | `oben-jha`, `mbenchah` |
+| Privacy Policy and Terms of Service | Two pages (`/privacy`, `/terms`) that explain what data is collected, how it is used and deleted, and the rules for using the wallet, pool, loans, and circles; linked from the footer of every page. | `rel-kass` |
 | HTTPS gateway | Nginx serves the app over HTTPS, routes requests to the services, and checks every API call's session against the auth service. | `mbenchah` |
 
 ---
@@ -643,8 +623,8 @@ current code does not use.
 ## Modules
 
 The subject requires at least 14 points (Major = 2 points, Minor = 1 point).
-We claim **17 points**: seven Major modules and three Minor modules, one of
-them a custom module.
+We claim **19 points**: seven Major modules (14 points) and five Minor modules
+(5 points), one of them a custom module.
 
 | # | Module | Type | Points | Why we chose it | How it is implemented | Team member(s) |
 | --- | --- | --- | ---: | --- | --- | --- |
@@ -652,13 +632,15 @@ them a custom module.
 | 2 | Real-time features using WebSockets | Major | 2 | Members need to see circle messages and money events as they happen. | Notification socket at `/m5/ws` with one set of connections per user (several tabs) and a heartbeat that closes dead connections (`backend/notification-svc/src/sockets/socket.manager.js`); circle chat socket at `/trustcircle/chat/ws` that checks membership and disconnects removed members. | `mbenchah`, `oben-jha` |
 | 3 | Allow users to interact with other users | Major | 2 | A savings group is social: members must find, know, and talk to each other. | Circle chat (send and receive messages, history), public profile pages (`/users/:username`), friends system (add, accept, remove, list) in `auth-svc`. | `rlamlaik`, `mbenchah` |
 | 4 | Standard user management and authentication | Major | 2 | Every feature depends on trusted user accounts. | Profile editing (`PATCH /auth/users/me`), avatar upload with a default avatar (Multer and Sharp), friends with online status (presence check through the notification service), profile page. | `rlamlaik` |
-| 5 | Advanced permissions system | Major | 2 | Money operations need clear rights: only contributors borrow or join circles, only admins moderate. | Roles `user`, `contributor`, `admin` in the access token; admin checks in every service (`requireAdmin`, `get_current_admin_user`); admin pages to view, freeze, and delete users; role-based menus and dashboards in the frontend. | `rlamlaik` |
+| 5 | Advanced permissions system | Major | 2 | Money operations need clear rights: only contributors borrow or join circles, only admins moderate. | Roles `user`, `contributor`, `admin` in the access token; admin checks in every service (`requireAdmin`, `get_current_admin_user`); admin pages to view, edit, freeze, and delete users and to change a user's role; role-based menus and dashboards in the frontend. | `rlamlaik`, `rel-kass` |
 | 6 | Backend as microservices | Major | 2 | Six business areas with different needs and owners. | Six services with one database each, talking only through REST APIs, behind an Nginx gateway (see [Technical Stack](#technical-stack)). | All members |
 | 7 | An organization system | Major | 2 | Trust Circles are the organizations of MicroLend: groups with members and a shared goal. | Create and close circles, add users (join code and requests accepted by the creator), remove users, list circles, and act inside a circle (chat, start the payout schedule) in `trustcircle-svc`. | `mbenchah` |
 | 8 | Use an ORM for the database | Minor | 1 | Safer, typed database access and schema management. | Prisma 7 (auth, loan, Trust Circle, notification), SQLAlchemy 2 (pool, scheduler). | All members |
 | 9 | A complete notification system | Minor | 1 | Members must know when money moves or when something happens to them. | Notifications for wallet top-ups, contributions, settled or rejected withdrawals, loan approval, repayment, completion, overdue, and default, friend requests, circle join requests, acceptance, rejection, removal, deletion, messages, payments, payouts, and pauses. Stored first, then pushed live. | `oben-jha` |
 | 10 | Custom module: Trust Circle payout scheduler | Minor | 1 | See the justification below. | A separate service (`tc-scheduler-svc`) with its own database that runs the circle turns on a timer. | `mbenchah` |
-| | **Total** | | **17** | | | |
+| 11 | Remote authentication with OAuth 2.0 | Minor | 1 | Members can join with an account they already have, without a new password. | GitHub sign-in and sign-up with Passport (`passport-github2`) in `auth-svc`; a GitHub account is linked to the user through `github_id`. | `rlamlaik` |
+| 12 | Advanced search with filters, sorting, and pagination | Minor | 1 | Money history grows fast: members and admins must find one movement quickly. | Wallet history with type filter, sorting, and pagination; admin pool ledger with search and filters (`pool-svc` endpoints and the matching frontend pages). | `mbenchah` |
+| | **Total** | | **19** | | | |
 
 ### Custom module: Trust Circle payout scheduler (Minor)
 
@@ -682,8 +664,9 @@ them a custom module.
 
 ## Individual Contributions
 
-> **TODO (team):** these summaries were written from the Git history and the
-> code. Each member must confirm or correct their own section.
+Each member owned the services below. In the last month, everyone also
+worked on the whole project together, testing and improving each other's parts
+for the final product.
 
 Commit counts (`git log --all --no-merges`, all author names of each member
 combined): `rlamlaik` 118, `rel-kass` 74, `mbenchah` 73, `oben-jha` 35.
@@ -740,13 +723,17 @@ failed transfer pauses the circle with the reason and notifies its members,
 and resuming runs the due turn again
 (`backend/TC_Scheduler/app/services/circle/operations.py`).
 
-### `rel-kass`: Loans
+### `rel-kass`: Loans, admin user management, legal pages
 
 **What was built:** loan eligibility (membership age and a maximum based on the
 member's own contributions and a share of pool cash), loan applications with
 automatic disbursement through the pool, repayment schedules of 3, 6, or 12
 monthly installments with correct month-end due dates, hourly overdue and
-default checks with admin alerts, and cleanup when a user is deleted.
+default checks with admin alerts, and cleanup when a user is deleted. On the
+admin side: the form to edit a user's information and the role management
+(an admin changes a user's role from the admin page). Also the Privacy
+Policy (`/privacy`) and Terms of Service (`/terms`) pages, linked from the
+footer of every page, including for visitors who are not logged in.
 
 **Challenge 1: the same installment paid twice.** A double click, two open
 tabs, or a network retry could repay one installment twice.
@@ -822,31 +809,21 @@ can explain the code they submitted.
 
 | Task | Parts of the project |
 | --- | --- |
-| Explaining unfamiliar libraries and concepts (Prisma, FastAPI, WebSockets, OAuth) | All services |
-| Investigating errors and suggesting fixes | All services |
-| Writing and running automated API, unit, and browser tests, and a test report (used locally, not part of the repository) | Whole application |
-| Drafting and reviewing this README from the code and Git history | `README.md` |
-
-> **TODO (team):** each member should add the specific tasks and files where
-> they used AI (for example, which parts of their service), so this section is
-> accurate.
+| Searching for information and documentation | All services |
+| Confirming information we found elsewhere (library behaviour, security rules) | All services |
+| Learning each new concept (Prisma, FastAPI, WebSockets, OAuth, microservices) and the standard, best-practice way to build it | All services |
+| Helping write documentation | `README.md`, service READMEs |
 
 ---
 
 ## Known Limitations
 
-- **Privacy Policy and Terms of Service pages.** Account, loan, and Trust
-  Circle terms are shown inside the related forms, but there are no
-  standalone Privacy Policy and Terms of Service pages linked from the app yet.
-- **Setup script.** `scripts/bootstrap-env.sh` does not write the auth
-  settings listed in [step 3](#3-complete-backendauthenv), and LAN IP
-  detection only works on Linux.
 - **Supported browser.** The application is developed and tested on the latest
   Google Chrome.
 - **Demo money.** Wallet top-ups are free: MLC is an in-app currency for
   demonstration, not real money.
 - **Certificates.** The HTTPS certificate comes from a local development CA
-  that each device must trust (see [step 5](#5-open-the-application)).
+  that each device must trust (see [step 4](#4-open-the-application)).
 
 ---
 

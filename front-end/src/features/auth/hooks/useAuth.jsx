@@ -35,7 +35,10 @@ export function AuthProvider({ children }) {
         }
       );
 
-      if (!refreshResponse.ok) {
+      // if (!refreshResponse.ok) {
+      //   throw new Error("No valid session");
+      // }
+      if (refreshResponse.status !== 200) {
         throw new Error("No valid session");
       }
 

@@ -2,7 +2,7 @@ import { ACCOUNT_TERMS } from "@/features/auth/components/accountTerms";
 import { LOAN_TERMS } from "@/features/loan-svc/components/loanTerms";
 import { TERMS as CIRCLE_TERMS } from "@/features/circles/components/circleTerms";
 
-export const TERMS_UPDATED = "2026-12-12";
+export const TERMS_UPDATED = "2026-12-13";
 const toParagraphs = (list) => list.map(({ title, text }) => `${title.replace(/^\d+\.\s*/, "")}: ${text}`);
 
 export const TERMS_SECTIONS = [
@@ -20,7 +20,7 @@ export const TERMS_SECTIONS = [
   { id: "loans", title: "5. Loans", items: toParagraphs(LOAN_TERMS) },
   { id: "circles", title: "6. Trust Circles", items: toParagraphs(CIRCLE_TERMS) },
   { id: "moderation", title: "7. Moderation and termination",
-    paragraphs: ["Administrators may freeze or delete accounts that break these Terms or put other members at risk. You may delete your account at any time. Outstanding loan and circle obligations are recorded before deletion."] },
+    paragraphs: ["Administrators may freeze or delete accounts that break these Terms or put other members at risk. Only administrators can delete an account; to close yours, contact the MicroLend team. When an account is deleted, its financial records (contributions, loans, repayments, circle payouts) are kept in anonymized form so that pool and circle balances remain correct for other members."] },
   { id: "availability", title: "8. Availability and liability", items: toParagraphs(ACCOUNT_TERMS.slice(5)),
     paragraphs: ["The service is provided “as is”, without warranties. MicroLend is not liable for losses caused by other members’ failure to contribute or repay."] },
   { id: "changes", title: "9. Changes and contact",

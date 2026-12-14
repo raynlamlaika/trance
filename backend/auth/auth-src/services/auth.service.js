@@ -247,15 +247,21 @@ export async function login(data) {
     return { user: updatedUser, accessToken, refreshToken };
 }
 
+// export async function logout(refreshToken) {
+//     if (!refreshToken) {
+//         throw new Error('Refresh token not found');
+//     }
+//     await prisma.user_sessions.delete({
+//         where: {
+//             session_token: refreshToken
+//         }
+//     });
+// }
+
 export async function logout(refreshToken) {
-    if (!refreshToken) {
-        throw new Error('Refresh token not found');
+    if (refreshToken) {
+        await prisma.user_sessions.deleteMany({ where: { session_token: refreshToken } });
     }
-    await prisma.user_sessions.delete({
-        where: {
-            session_token: refreshToken
-        }
-    });
 }
 
 export async function createSession(userId, refreshToken) {

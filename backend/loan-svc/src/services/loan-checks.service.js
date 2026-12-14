@@ -41,7 +41,7 @@ export async function runLoanChecks(now = new Date()) {
             "LOAN_OVERDUE",
             "Installment overdue",
             "An installment is overdue. Repay it before requesting another loan.",
-            `/loans/${loan.id}`,
+            `/loans`,
         );
     }
 
@@ -80,7 +80,7 @@ export async function runLoanChecks(now = new Date()) {
             "LOAN_DEFAULTED",
             "Loan defaulted",
             `Your loan is defaulted because an installment has been overdue for ${config.DEFAULT_AFTER_DAYS} days. Outstanding: ${fmt(loan.amountMinor - loan.totalPaidMinor)}.`,
-            `/loans/${loan.id}`,
+            `/loans`,
         );
     }
 

@@ -11,7 +11,8 @@ export async function refreshAccessToken() {
       method: "POST",
       credentials: "include",
     });
-    if (!res.ok) return false;
+    // if (!res.ok) return false;
+    if (res.status !== 200) return false;
     return true;
   } catch {
     return false;
