@@ -32,7 +32,7 @@ const member = [authenticateToken, isCircleMember];
 const creator = [authenticateToken, getCircleById, isCircleCreator];
 
 // --- Static routes first (must come before '/:id') ---
-trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle); // changed: removed isContributor
+trustCircleRoutes.post('/create',                       ...auth, validateTrustCircle, createTrustCircle);
 trustCircleRoutes.get('/circles',                       authenticateToken, listMyTrustCircles);
 trustCircleRoutes.get('/users/:userId/created-circles', listPublicCreatedTrustCircles);
 trustCircleRoutes.post('/request',                      ...auth, validateJoin, joinLimiter, joinRequest);

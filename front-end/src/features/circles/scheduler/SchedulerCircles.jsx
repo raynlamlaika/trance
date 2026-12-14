@@ -124,16 +124,22 @@ function CircleDetails({ circle, currentUserId, onBack, onResume, resuming }) {
           <p className="min-w-0 flex-1">
             Paused: {circle.pause_reason || "Paused by the scheduler."}
           </p>
-          <button
-            type="button"
-            onClick={onResume}
-            disabled={resuming}
-            aria-busy={resuming}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-60"
-          >
-            <Play size={13} aria-hidden="true" />
-            {resuming ? "Resuming…" : "Resume"}
-          </button>
+          {circle.creator_id === currentUserId ? (
+            <button
+              type="button"
+              onClick={onResume}
+              disabled={resuming}
+              aria-busy={resuming}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-60"
+            >
+              <Play size={13} aria-hidden="true" />
+              {resuming ? "Resuming…" : "Resume"}
+            </button>
+          ) : (
+            <span className="shrink-0 text-xs text-amber-300/80">
+              Only the creator can resume
+            </span>
+          )}
         </div>
       )}
 

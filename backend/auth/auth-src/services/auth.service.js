@@ -2,7 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { deleteUserById } from './user-deletion.service.js';
 import bcrypt from 'bcrypt';
 import { createHash, randomInt } from 'node:crypto';
-import { generateAccessToken, generateRefreshToken } from '../controllers/auth.controller.js';
+import { generateAccessToken, generateRefreshToken } from '../lib/tokens.js';
 import nodemailer from 'nodemailer';
 import * as crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -139,24 +139,7 @@ export async function register(data) {
 }
 
 
-export async function changeUserRole(userId, newRole) {
-    const user = await prisma.users.findUnique({
-        where: { id: userId }
-    });
-
-    if (!user) {
-        throw new Error('User not found');
-    }
-
-    const updatedUser = await prisma.users.update({
-        where: { id: userId },
-        data: { role: newRole }
-    });
-
-    return updatedUser;
-}
-
-  export async function setUserFrozen(userId, frozen) {
+export async function setUserFrozen(userId, frozen) {
     const user = await prisma.users.findUnique({
       where: { id: userId },
     });

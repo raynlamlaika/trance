@@ -190,9 +190,10 @@ new `rootCA.pem` again.
 
 ### 6. Create an administrator (optional)
 
-New accounts have the `user` role, and a user becomes a `contributor` after
-their first contribution to the pool. To make an existing account an
-administrator, change its role in the auth database, then log in again:
+New accounts have the `user` role. After making a pool contribution, a user can
+request contributor access from their profile; auth-svc verifies the pool
+activity and updates the role. To make an existing account an administrator,
+change its role in the auth database, then log in again:
 
 ```bash
 docker exec auth-db psql -U postgres -d auth \
@@ -627,7 +628,7 @@ current code does not use.
 | Account deletion | A user can delete their account; their data is anonymized and every service is told to clean up. | `rlamlaik` |
 | Admin: users | Admins search users, freeze or unfreeze accounts, delete accounts, and see a user's open loan. | `rlamlaik` |
 | Wallet | Top up the wallet and browse its history with type filter, sorting, and pagination. | `mbenchah` |
-| Pool | Contribute to the pool (the first contribution grants the contributor role) and withdraw; a withdrawal larger than the pool's cash waits in a queue. | `mbenchah` |
+| Pool | Contribute to the pool (after the first contribution, the contributor role can be requested from the profile) and withdraw; a withdrawal larger than the pool's cash waits in a queue. | `mbenchah` |
 | Admin: pool | Admins browse the pool ledger with search and filters, and settle or reject queued withdrawals. | `mbenchah` |
 | Loans | Check eligibility and the maximum amount, apply for an interest-free loan (paid out at once from the pool), choose 3, 6, or 12 installments, repay installment by installment, follow the loan status. Hourly checks mark late loans as overdue and then defaulted, and alert admins. | `rel-kass` |
 | Trust Circles | Contributors create circles (2 to 20 members) with a join code, other members request to join, the creator accepts, rejects, or removes members, then starts or closes the circle. | `mbenchah` |
@@ -714,12 +715,12 @@ marking each flag when that service confirms
 
 ### `mbenchah`: Pool and wallet, Trust Circles
 
-**What was built:** wallets, top-ups, pool contributions (the first one grants
-the contributor role), withdrawals that are queued when pool cash is short and
-settled by an admin, transaction history with filters, sorting, and
-pagination, internal endpoints for loan disbursement and repayment, the Trust
-Circle scheduler with rounds, turns, and pause and resume, and the HTTPS
-gateway.
+**What was built:** wallets, top-ups, pool contributions (after the first one
+the contributor role can be requested from the profile), withdrawals that are
+queued when pool cash is short and settled by an admin, transaction history
+with filters, sorting, and pagination, internal endpoints for loan disbursement
+and repayment, the Trust Circle scheduler with rounds, turns, and pause and
+resume, and the HTTPS gateway.
 
 **Challenge 1: concurrent money operations on shared balances.** Two requests
 at the same time could spend the same pool cash or wallet balance twice.

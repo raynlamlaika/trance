@@ -146,11 +146,9 @@ inadequate.
       plus frontend form). Today admins can only view, freeze, and delete.
 - [ ] Add **role management** for admins (change a user's role from the admin
       page), behind `requireAdmin`.
-- [ ] Protect or remove `POST /auth/internal/auth/role`
-      (`backend/auth/auth-src/routes/auth.routes.js:92`). It has no
-      authentication, so anyone who can reach it can make themselves admin.
-      Pool-svc uses it to grant the contributor role: protect it with
-      `requireInternalToken` and accept only `contributor`.
+- [x] Removed the unauthenticated `POST /auth/internal/auth/role` endpoint.
+      Users now request contributor access from the profile, and auth-svc
+      verifies eligibility with pool-svc before updating the role.
 - [ ] Redirect non-admins away from `/admin/users` and `/adminpool/*` in the
       frontend (`front-end/src/App.jsx`).
 - [ ] Make freezing work: it answers 503 until `POOL_SVC_URL` is set (item 4).
@@ -183,12 +181,11 @@ inadequate.
 
 ### 9. Custom Minor module (Trust Circle payout scheduler)
 
-- [ ] Prepare a demo. Turns run once a day at midnight UTC
-      (`backend/TC_Scheduler/app/main.py:47`) and the shortest cycle is 1 day,
-      so a turn cannot be shown live without a trigger. Decide how to
-      demo it, for example an admin "run turn now" button calling the existing
-      `/internal/v1/circles/{id}/run` route through a protected path, or a demo
-      cycle setting.
+- [ ] Prepare a demo. Automatic turns run once a day at midnight UTC
+      (`backend/TC_Scheduler/app/main.py`) and the shortest cycle is 1 day, so a
+      turn cannot be shown live without a trigger. The old internal manual-run
+      route has been removed; decide whether to add a protected admin/demo
+      trigger or use a demo cycle setting.
 
 **Owner:** `mbenchah`.
 

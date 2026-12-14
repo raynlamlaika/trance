@@ -3,6 +3,8 @@ import jwt from 'jsonwebtoken';
 import { requireInternalToken } from '../middleware/internalAuth.js';
 import { PRODCAST_SERVICES, prodcast } from '../services/prodcast.service.js';
 import { prisma } from '../lib/prisma.js';
+import { generateAccessToken } from '../lib/tokens.js';
+import { accessCookieOptions } from '../lib/cookies.js';
 
 import { getActiveAdminIds } from "../services/auth.service.public.js";
 
@@ -67,16 +69,36 @@ internalRoutes.get('/verify-user', async (req, res) => {
   try {
     const user = await prisma.users.findUnique({
       where: { id: userId },
-      select: { id: true, role: true, status: true },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        role: true,
+        status: true,
+      },
     });
 
-    if (!user || user.status === 'deleted') {
+    if (!user || user.status === 'deleted' || user.status === 'frozen') {
       return res.status(403).json({ message: 'User is not active' });
     }
 
+    const role = user.role;
+
+    let effectiveToken = token;
+    if (role !== payload.role) {
+      effectiveToken = generateAccessToken({
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        role,
+      });
+      res.cookie('accessToken', effectiveToken, accessCookieOptions);
+    }
+
+    res.set('X-Effective-Access-Token', effectiveToken);
     res.set('X-User-Id', String(user.id));
-    res.set('X-User-Role', user.role);
-    return res.status(200).json({ id: user.id, role: user.role });
+    res.set('X-User-Role', role);
+    return res.status(200).json({ id: user.id, role });
   } catch {
     return res.status(503).json({ message: 'User verification unavailable' });
   }

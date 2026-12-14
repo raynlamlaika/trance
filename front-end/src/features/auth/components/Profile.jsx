@@ -32,6 +32,97 @@ const EMPTY_PASSWORDS = {
   confirmNewPassword: "",
 };
 
+function ContributorRequestCard() {
+  const { auth, setAccessToken, setAuth, setUserRole } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const role = auth?.user?.role;
+
+  if (role !== "user" && role !== "contributor") {
+    return null;
+  }
+
+  const handleRequest = async () => {
+    setIsSubmitting(true);
+    try {
+      const request = (token) => fetch(
+        `${AUTH_API_BASE_URL}/auth/users/me/contributor-request`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          credentials: "include",
+        }
+      );
+
+      let token = auth?.accessToken;
+      let response = token ? await request(token) : null;
+
+      if (!response || response.status === 401) {
+        const refreshResponse = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (!refreshResponse.ok) {
+          throw new Error("Your session has expired. Please log in again.");
+        }
+
+        const refreshData = await refreshResponse.json();
+        token = refreshData.accessToken;
+        if (!token) {
+          throw new Error("Could not refresh your session. Please log in again.");
+        }
+        setAccessToken(token);
+        response = await request(token);
+      }
+
+      const responseBody = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(responseBody?.message || "Failed to request contributor access.");
+      }
+
+      const nextToken = responseBody?.accessToken || token;
+      setAccessToken(nextToken);
+      setAuth((current) => ({
+        ...current,
+        user: current.user
+          ? { ...current.user, role: responseBody?.role || "contributor" }
+          : current.user,
+      }));
+      setUserRole(responseBody?.role || "contributor");
+      toast.success(
+        responseBody?.alreadyContributor
+          ? "You already have contributor access."
+          : "Contributor access granted."
+      );
+    } catch (error) {
+      toast.error(error.message || "Failed to request contributor access.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Card className="mt-4 w-full p-6">
+      <CardContent className="space-y-4">
+        <div>
+          <h3 className="text-lg font-medium">Contributor access</h3>
+          <p className="text-sm text-muted-foreground">
+            Contributors can create and manage TrustCircles. Access is granted after your pool activity is verified.
+          </p>
+        </div>
+        {role === "contributor" ? (
+          <p className="text-sm font-medium text-emerald-400">Contributor access is active.</p>
+        ) : (
+          <Button type="button" onClick={handleRequest} disabled={isSubmitting}>
+            {isSubmitting ? "Checking eligibility..." : "Request contributor role"}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function ChangePasswordForm() {
   const { auth, setAccessToken } = useAuth();
   const [passwords, setPasswords] = useState(EMPTY_PASSWORDS);
@@ -254,6 +345,7 @@ export default function Profile() {
           </dl>
         </CardContent>
       </Card>
+      <ContributorRequestCard />
       <ChangePasswordForm />
     </>
   );

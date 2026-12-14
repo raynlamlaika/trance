@@ -34,3 +34,5 @@ docs/*
 en.subject.pdf
 TODO.md
 scripts/
+tests/
+test_*

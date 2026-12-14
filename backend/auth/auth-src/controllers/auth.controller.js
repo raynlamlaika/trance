@@ -1,28 +1,18 @@
 import * as authService from '../services/auth.service.js';
+import * as contributorService from '../services/contributor.service.js';
 import { deleteUserById } from '../services/user-deletion.service.js';
 import * as FriendService from '../services/friend.service.js';
 import { getUsersPresence, notifyUser } from '../services/notification.service.js';
+import { generateAccessToken, generateJWT, generateRefreshToken } from '../lib/tokens.js';
+import { accessCookieOptions, refreshCookieOptions } from '../lib/cookies.js';
 import dotenv from 'dotenv';
-import jwt from 'jsonwebtoken';
-import { randomUUID } from 'node:crypto';
 
 dotenv.config();
 
-const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 24 * 60 * 60 * 1000,
-    path : '/'
-};
+const cookieOptions = accessCookieOptions;
+const cookieOptionsRef = refreshCookieOptions;
 
-const cookieOptionsRef = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-    path : '/auth'
-};
+export { generateAccessToken, generateJWT, generateRefreshToken };
 
 export async function register(req, res, next) {
     try {
@@ -68,16 +58,6 @@ export async function login(req, res, next) {
     }
 }
 
-
-export async function changeUserRole(req, res, next) {
-    try {
-        const { userId, newRole } = req.body;
-        const result = await authService.changeUserRole(userId, newRole);
-        res.status(200).json(result);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-}
 
 export async function adminDeleteUser(req, res) {
     const userId = Number(req.params.id);
@@ -161,6 +141,26 @@ export async function getMe(req, res, next) {
     }
 }
 
+export async function requestContributorRole(req, res) {
+    try {
+        const result = await contributorService.requestContributorRole(req.user);
+        const accessToken = generateAccessToken(result.user);
+
+        res.cookie('accessToken', accessToken, cookieOptions);
+
+        return res.status(200).json({
+            role: result.user.role,
+            alreadyContributor: result.alreadyContributor,
+            accessToken,
+        });
+    } catch (error) {
+        const status = error.statusCode || error.status || 500;
+        return res.status(status).json({
+            message: status === 500 ? 'Contributor request failed' : error.message,
+        });
+    }
+}
+
 export async function updateMe(req, res, next) {
     try {
         const result = await authService.updateMe(req.user, req.body);
@@ -205,39 +205,6 @@ export async function sendVerificationCode(req, res, next) {
     } catch (err) {
         next(err);
     }
-}
-
-export function generateJWT(user, expiresIn, jwtId) {
-    const payload = {
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        tokenType: user.tokenType,
-        role: user.role
-    };
-
-    const signOptions = { expiresIn };
-    if (jwtId) {
-        signOptions.jwtid = jwtId;
-    }
-
-    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, signOptions);
-    return accessToken;
-}
-
-export function generateAccessToken(user) {
-    return generateJWT(
-        { ...user, tokenType: 'access' },
-        `15m`
-    );
-}
-
-export function generateRefreshToken(user) {
-    return generateJWT(
-        { ...user, tokenType: 'refresh' },
-        `7d`,
-        randomUUID()
-    );
 }
 
 export async function githubCallback(req, res, next) {

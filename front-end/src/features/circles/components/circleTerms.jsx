@@ -17,7 +17,7 @@ export const TERMS = [
   },
   {
     title: "5. Payment schedule and failed transfers",
-    text: "The first transfer turn is initiated when the circle starts. Later turns follow the payment interval shown in the circle settings. Transfers depend on members having available funds and eligible accounts. If Pool rejects a transfer, the circle is paused and its members are notified. If Pool is temporarily unavailable, the turn can be retried. The Trust Circle scheduler does not add a late-payment fee.",
+    text: "The first transfer turn becomes due when the circle starts and is executed by the next daily scheduler run. Later turns follow the payment interval shown in the circle settings. Transfers depend on members having available funds and eligible accounts. If Pool rejects a transfer, the circle is paused and its members are notified. If Pool is temporarily unavailable, the turn can be retried on a later scheduler run. The Trust Circle scheduler does not add a late-payment fee.",
   },
   {
     title: "6. Leaving and changing a circle",
