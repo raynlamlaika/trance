@@ -39,8 +39,9 @@ export async function getUserModerationInfo(req, res) {
   try {
     const user = await prisma.users.findUnique({
       where: { id: userId },
-      select: { role: true, status: true },
-    });
+      select: { role: true, status: true,
+         email: true, phone: true},
+    }); 
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });

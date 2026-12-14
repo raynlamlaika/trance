@@ -82,6 +82,12 @@ export const updateUserSchema = [
         .withMessage('Next Surf must be at most 200 characters long')
 ];
 
+export const roleChangeSchema = [
+    body('role')
+        .isIn(['user', 'admin'])
+        .withMessage('Role must be "user" or "admin"'),
+];
+
 export function validate(validations) {
     return async (req, res, next) => {
         await Promise.all(

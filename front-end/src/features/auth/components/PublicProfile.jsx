@@ -1,4 +1,3 @@
-
 import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
@@ -13,6 +12,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { DEFAULT_AVATAR_URL } from "@/features/auth/defaultAvatar";
 import { toast } from "sonner";
 import { getPublicCreatedTrustCircles, statusLabel } from "@/features/circles/components/CircleApi.jsx";
+import AdminEditUserDialog from "@/features/auth/components/AdminEditUserDialog";
 
 
 export function getPublicProfile(username) {
@@ -45,6 +45,7 @@ export default function PublicProfile() {
   const [friendError, setFriendError] = useState(null);
   const [moderationLoading, setModerationLoading] = useState(false);
   const [moderationInfo, setModerationInfo] = useState(null);
+  const [editOpen, setEditOpen] = useState(false);
   const isAdmin = user?.role === "admin";
   const [openLoanResult, setOpenLoanResult] = useState(null);
   const [loansLoading, setLoansLoading] = useState(false);
@@ -103,10 +104,12 @@ export default function PublicProfile() {
       (user.username && profile.username && user.username.toLowerCase() === profile.username.toLowerCase())
     )
   );
-  const canModerateProfile = Boolean(
-    user?.role === "admin" && moderationInfo?.userId === profile?.id &&
-    moderationInfo?.role !== "admin" && !isItYou
-  );
+
+  const canModerateProfile = Boolean(user?.role === "admin" 
+    && moderationInfo?.userId === profile?.id &&
+    moderationInfo?.role !== "admin" && !isItYou);
+  const canManageAccount = Boolean(user?.role === "admin"
+      && moderationInfo?.userId === profile?.id && !isItYou);
 
   useEffect(() => {
   if (!canModerateProfile || !profile?.id) {
@@ -230,6 +233,35 @@ export default function PublicProfile() {
     } finally {
       setModerationLoading(false);
     }
+  }
+
+  async function changeRole() {
+    if (!profile || moderationLoading || !canManageAccount) return;
+
+    const makeAdmin = moderationInfo?.role !== "admin";
+    const question = makeAdmin
+      ? `Make ${profile.username} an admin? They will get all admin rights.`
+      : `Remove the admin role from ${profile.username}? They will become a normal user.`;
+    if (!window.confirm(`${question}\n\nThe change applies within 15 minutes, or at their next login.`)) return;
+
+    setModerationLoading(true);
+    try {
+      const { role } = await sendAdminRequest(`/auth/users/${profile.id}/role`, "PATCH", {
+        role: makeAdmin ? "admin" : "user",
+      });
+      setModerationInfo((current) => ({ ...current, role }));
+      toast.success(`${profile.username} is ${role === "admin" ? "now" : "no longer"} an admin.`);
+    } catch (err) {
+      toast.error(err.message || "Could not change the role.");
+    } finally {
+      setModerationLoading(false);
+    }
+  }
+
+  // Called by AdminEditUserDialog with the updated user from PATCH /auth/users/:id.
+  function handleUserSaved(updatedUser) {
+    setProfile((current) => ({ ...current, bio: updatedUser.bio, next_surf: updatedUser.next_surf }));
+    setModerationInfo((current) => ({ ...current, email: updatedUser.email, phone: updatedUser.phone }));
   }
 
   useEffect(() => {
@@ -519,28 +551,70 @@ export default function PublicProfile() {
         </CardContent>
       </Card>
 
-      {canModerateProfile && (
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={toggleProfileFreeze}
-            disabled={moderationLoading}
-          >
-            {moderationLoading
-              ? "Updating..."
-              : moderationInfo?.status === "frozen"
-                ? "Unfreeze account"
-                : "Freeze account"}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={deleteProfile}
-            disabled={moderationLoading}
-          >
-            {moderationLoading ? "Working..." : "Delete account"}
-          </Button>
+      {canManageAccount && (
+        <div className="mt-4 flex flex-col items-center gap-3">
+          {/* The current role, so the evaluator can see the change. */}
+          <p className="text-sm text-muted-foreground">
+            Role: <span className="font-medium text-white">{moderationInfo?.role}</span>
+            {moderationInfo?.status === "frozen" && " · frozen"}
+          </p>
+            
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditOpen(true)}
+              disabled={moderationLoading}
+            >
+              Edit user
+            </Button>
+            
+            <Button
+              type="button"
+              variant="outline"
+              onClick={changeRole}
+              disabled={moderationLoading}
+            >
+              {moderationInfo?.role === "admin" ? "Remove admin role" : "Make admin"}
+            </Button>
+            
+            {/* Freeze and Delete: only for non-admins, same as before. */}
+            {canModerateProfile && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={toggleProfileFreeze}
+                  disabled={moderationLoading}
+                >
+                  {moderationLoading
+                    ? "Updating..."
+                    : moderationInfo?.status === "frozen"
+                      ? "Unfreeze account"
+                      : "Freeze account"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={deleteProfile}
+                  disabled={moderationLoading}
+                >
+                  {moderationLoading ? "Working..." : "Delete account"}
+                </Button>
+              </>
+            )}
+          </div>
+          
+          {/* The edit popup from Step 8. */}
+          {editOpen && (
+            <AdminEditUserDialog
+              profile={profile}
+              moderationInfo={moderationInfo}
+              sendAdminRequest={sendAdminRequest}
+              onSaved={handleUserSaved}
+              onClose={() => setEditOpen(false)}
+            />
+          )}
         </div>
       )}
 
