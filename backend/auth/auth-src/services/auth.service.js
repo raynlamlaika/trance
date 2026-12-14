@@ -682,6 +682,11 @@ export async function functionimplemetation(req, res) {
         error: "User not found",
       });
     }
+    return res.status(200).json(user);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
 
 
 // user advanced permessions;
@@ -711,4 +716,3 @@ export async function adminChangeUserRole(actorId, userId, role) {
 
     return prisma.users.update({ where: { id: userId }, data: { role }, select: PROFILE_USER_SELECT });
 }
-
