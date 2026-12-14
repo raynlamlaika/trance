@@ -7,6 +7,17 @@ import { exportWalletTransactions } from "@/features/wallet/wallet";
 
 const PAGE_SIZE = 10;
 
+const EXPORT_TYPE_OPTIONS = [
+  "ALL",
+  "TOPUP",
+  "CONTRIBUTION",
+  "WITHDRAWAL",
+  "DISBURSEMENT",
+  "REPAYMENT",
+  "TRANSFER_OUT",
+  "TRANSFER_IN",
+];
+
 const TYPE_STYLES = {
   TOPUP: "bg-green-500/10 text-green-400 border-green-500/20",
   CONTRIBUTION: "bg-primary/10 text-primary border-primary/20",
@@ -44,7 +55,10 @@ export default function WalletHistory({
             onTypeChange={onTypeChange}
             onSortDir={onSortDir}
           />
-          <ExportCsvButton onExport={exportWalletTransactions} />
+          <ExportCsvButton
+            onExport={exportWalletTransactions}
+            typeOptions={EXPORT_TYPE_OPTIONS}
+          />
         </div>
       </div>
 

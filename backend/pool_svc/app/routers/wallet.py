@@ -11,7 +11,7 @@ from app.schemas.wallet import (
     WalletTransactionOut,
 )
 from app.services.wallet.operations import topup as svc_topup, getWallet, svc_get_wallet_transaction_count
-from app.services.history.queries import get_transactions as svc_get_transactions
+from app.services.history.queries import get_transactions as svc_get_transactions, _normalize_type
 from app.services.history.export import wallet_transactions_csv
 
 
@@ -43,10 +43,12 @@ def get_transactions(skip: int = Query(0, ge=0, lt=100),
 @router.get("/transactions/export")
 def export_transactions(
     range_days: Literal["7", "30", "90"] = Query("7", alias="range"),
+    type: str = Query("ALL"),
     user: User = Depends(get_current_normal_or_contributor_user),
     db: Session = Depends(get_db),
 ):
-    csv_text = wallet_transactions_csv(db, user.user_id, int(range_days))
+    tx_type = _normalize_type(type)
+    csv_text = wallet_transactions_csv(db, user.user_id, int(range_days), tx_type)
     return Response(
         content=csv_text,
         media_type="text/csv",

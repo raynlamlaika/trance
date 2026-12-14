@@ -34,7 +34,9 @@ def _build_csv(header: list, rows: list) -> str:
     return buffer.getvalue()
 
 
-def wallet_transactions_csv(db: Session, user_id: int, days: int) -> str:
+def wallet_transactions_csv(
+    db: Session, user_id: int, days: int, tx_type=None
+) -> str:
     stmt = (
         select(WalletTransaction)
         .where(
@@ -43,6 +45,8 @@ def wallet_transactions_csv(db: Session, user_id: int, days: int) -> str:
         )
         .order_by(WalletTransaction.created_at.desc(), WalletTransaction.id.desc())
     )
+    if tx_type is not None:
+        stmt = stmt.where(WalletTransaction.type == tx_type)
     transactions = db.scalars(stmt).all()
 
     rows = [
@@ -60,12 +64,14 @@ def wallet_transactions_csv(db: Session, user_id: int, days: int) -> str:
     )
 
 
-def pool_transactions_csv(db: Session, days: int) -> str:
+def pool_transactions_csv(db: Session, days: int, tx_type=None) -> str:
     stmt = (
         select(PoolTransaction)
         .where(PoolTransaction.created_at >= range_start(days))
         .order_by(PoolTransaction.created_at.desc(), PoolTransaction.id.desc())
     )
+    if tx_type is not None:
+        stmt = stmt.where(PoolTransaction.type == tx_type)
     transactions = db.scalars(stmt).all()
 
     rows = [
