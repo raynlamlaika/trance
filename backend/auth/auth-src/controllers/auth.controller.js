@@ -392,7 +392,6 @@ export async function getFriendStatus(req, res) {
 
 
 // user advanced permessios;
-
 export async function adminUpdateUser(req, res) {
     const userId = Number(req.params.id);
     if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ message: 'Invalid user ID' });
