@@ -132,14 +132,17 @@ export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
         const accessToken = generateAccessToken(result);
-
         res.cookie('accessToken', accessToken, cookieOptions);
-        
-        res.status(200).json({
-            accessToken
-        });
-    } catch (err) {
-        res.status(400).json({ message: err.message });
+    //     res.status(200).json({
+    //         accessToken
+    //     });
+    // } catch (err) {
+    //     res.status(400).json({ message: err.message });
+    // }
+        return res.status(200).json({ accessToken });
+    } catch {
+        res.clearCookie('refreshToken', cookieOptionsRef);
+        return res.status(204).send();
     }
 }
 
@@ -302,7 +305,7 @@ export async function sendFriendRequest(req, res) {
 
 export async function acceptFriendRequest(req, res) {
     try {
-        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);+
+        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);
         notifyUser(result.requester_id, {
             type: 'FRIEND_REQUEST_ACCEPTED',
             title: 'Friend request accepted',

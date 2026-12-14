@@ -125,7 +125,7 @@ async function finishDisbursement(loan) {
             "LOAN_REJECTED",
             "Loan request rejected",
             `Your request was rejected: ${rejectedLoan.rejectionReason}`,
-            `/loans/${loan.id}`,
+            `/loans`,
         );
 
         return rejectedLoan;
@@ -147,7 +147,7 @@ async function finishDisbursement(loan) {
         "LOAN_APPROVED",
         "Loan approved",
         `Your interest-free loan of ${fmt(loan.amountMinor)} was approved and disbursed.`,
-        `/loans/${loan.id}`,
+        `/loans`,
     );
 
     return disbursedLoan;
@@ -222,7 +222,7 @@ export async function apply(userId, username, input) {
             "LOAN_REJECTED",
             "Loan request rejected",
             `Your request was rejected: ${loan.rejectionReason}`,
-            `/loans/${loan.id}`,
+            `/loans`,
         );
 
         return loan;
