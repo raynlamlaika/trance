@@ -8,6 +8,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node index.js",
     "db:deploy": "prisma migrate deploy --config prisma7.config.js",
+    "db:push": "prisma db push --config prisma7.config.js",
     "run": "node index.js",
     "dev": "node  index.js",
     "prisma:generate": "prisma generate --config prisma7.config.js",
