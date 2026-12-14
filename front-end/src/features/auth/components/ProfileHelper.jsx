@@ -28,10 +28,12 @@ const profileInfoSchema = z.object({
     z.string().trim().email("Invalid email address"),
     z.literal(""),
   ]).optional().default(""),
-  phone: z.union([
-    z.string().trim().max(15, "Phone number must be at most 15 digits long").regex(/^\+?[1-9]\d{0,14}$/, "Invalid phone number"),
-    z.literal(""),
-  ]).optional().default(""),
+  phone: z.string().trim().refine(
+    (phone) => phone === "" || (
+      /^[5-7]\d{8}$/.test(phone) && !/^(\d)\1{8}$/.test(phone)
+    ),
+    "Enter a valid Moroccan number with 9 digits after +212",
+  ).optional().default(""),
   bio: z.string().trim().max(200, "Bio must be at most 200 characters long").optional().default(""),
   next_surf: z.string().trim().max(200, "Next Surf must be at most 200 characters long").optional().default(""),
 });
@@ -47,7 +49,7 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
 
   const payload = {
     ...(result.data.email && { email: result.data.email }),
-    phone: result.data.phone ?? "",
+    phone: result.data.phone ? `+212${result.data.phone}` : "",
     bio: result.data.bio ?? "",
     next_surf: result.data.next_surf ?? "",
   };
@@ -107,7 +109,11 @@ export function ProfileInformationForm({ setOpen }) {
   const { auth, setAccessToken, setAuth } = useAuth();
   const [info, setInfo] = useState({
     email: auth?.user?.email ?? "",
-    phone: auth?.user?.phone ?? "",
+    phone: (auth?.user?.phone ?? "")
+      .replace(/^\+?212/, "")
+      .replace(/^0/, "")
+      .replace(/\D/g, "")
+      .slice(0, 9),
     bio: auth?.user?.bio ?? "",
     next_surf: auth?.user?.next_surf ?? "",
   });
@@ -265,15 +271,20 @@ export function PutInformation({ info, setInfo }) {
             </div>
             <div className="w-full space-y-2">
               <label htmlFor="phone" className="text-slate-300">Phone</label>
-              <Input
-                id="phone"
-                name="phone"
-                value={info.phone}
-                onChange={(e) => setInfo({ ...info, phone: e.target.value })}
-                type="tel"
-                placeholder="+1 (555) 123-4567"
-                className="bg-slate-900 border-slate-800 text-white placeholder:text-slate-500"
-              />
+              <div className="relative">
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-300">+212</span>
+                <Input
+                  id="phone"
+                  name="phone"
+                  value={info.phone}
+                  onChange={(e) => setInfo({ ...info, phone: e.target.value.replace(/\D/g, "").slice(0, 9) })}
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={9}
+                  placeholder="6XXXXXXXX"
+                  className="bg-slate-900 border-slate-800 pl-14 text-white placeholder:text-slate-500"
+                />
+              </div>
           </div>
         </div>
       </div>
