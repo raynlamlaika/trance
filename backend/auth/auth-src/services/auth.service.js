@@ -361,6 +361,78 @@ export async function getMe(user) {
     return me;
 }
 
+// const result = await authService.addcontributorrequest(req.user, req.params.id);
+export async function addcontributorrequest(user, targetUserId) {
+  const userId = Number(targetUserId);
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    throw Object.assign(new Error('Invalid user ID'), { statusCode: 400 });
+  }
+  if (Number(user.id) !== userId) {
+    throw Object.assign(new Error('You can only request contributor access for your own account'), {
+      statusCode: 403,
+    });
+  }
+
+  const poolServiceUrl = process.env.POOL_SVC_URL?.replace(/\/+$/, '');
+  if (!poolServiceUrl) {
+    throw Object.assign(new Error('Pool service is not configured'), { statusCode: 503 });
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  let poolResponse;
+  try {
+    poolResponse = await fetch(`${poolServiceUrl}/internal/v1/contributor/${userId}/request`, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+  } catch {
+    throw Object.assign(new Error('Pool service is unavailable'), { statusCode: 503 });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (!poolResponse.ok) {
+    throw Object.assign(
+      new Error(`Pool service could not verify contributions (HTTP ${poolResponse.status})`),
+      { statusCode: 502 },
+    );
+  }
+
+  const poolResult = await poolResponse.json().catch(() => ({}));
+  if (poolResult.is_contributor !== true) {
+    throw Object.assign(
+      new Error('Pool service did not confirm contributor eligibility'),
+      { statusCode: 403 },
+    );
+  }
+
+  const currentUser = await prisma.users.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  if (!currentUser) {
+    throw Object.assign(new Error('User not found'), { statusCode: 404 });
+  }
+  if (currentUser.role === 'contributor') {
+    return prisma.users.findUnique({
+      where: { id: userId },
+      select: PROFILE_USER_SELECT,
+    });
+  }
+  if (currentUser.role !== 'user') {
+    throw Object.assign(new Error('Only regular users can request contributor access'), {
+      statusCode: 403,
+    });
+  }
+
+  return prisma.users.update({
+    where: { id: userId },
+    data: { role: 'contributor' },
+    select: PROFILE_USER_SELECT,
+  });
+}
+
 export async function updateMe(user, data)
 {
     const currentUser = await prisma.users.findUnique({

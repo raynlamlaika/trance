@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { validationDic, loginValidation, registerValidation, updateUserSchema, validate } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen, chnagePassword} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen, chnagePassword, addcontributorrequest} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
 import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } from '../services/auth.service.public.js';
 import passport, { githubOAuthEnabled } from '../lib/passport.js';
@@ -41,6 +41,8 @@ authRoutes.patch('/users/me', authenticate, validate(updateUserSchema), updateMe
 authRoutes.delete('/users/me', authenticate, deleteMe);
 authRoutes.delete('/users/:id', authenticate, requireAdmin, adminDeleteUser);
 authRoutes.patch('/users/:id/freeze', authenticate, requireAdmin, adminSetUserFrozen);
+
+authRoutes.post('/users/:id/requesttobecontributor', authenticate, addcontributorrequest);
 
 
 authRoutes.get('/users/search', searchUsers);
