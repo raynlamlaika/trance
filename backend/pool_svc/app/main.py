@@ -1,9 +1,11 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.logging_config import setup_logging
 from app.models.base import base
-from app.db.session import session
+from app.db.session import session, transaction
 from app.db.database import engine
 from app.services.pool.operations import check_pool_start
 from app.routers import pool, internal, wallet, health, admin
@@ -15,11 +17,25 @@ import logging
 setup_logging()
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    base.metadata.create_all(bind=engine)
+    db = session()
+    try:
+        with transaction(db):
+            check_pool_start(db)
+    finally:
+        db.close()
+    yield
+
+
 app = FastAPI(
     title         = "Pool Service",
     docs_url      = None,
     redoc_url     = None,
     openapi_url   = None,
+    lifespan      = lifespan,
 )
 
 app.add_middleware(
@@ -35,9 +51,6 @@ app.include_router(pool.router)
 app.include_router(wallet.router)
 app.include_router(internal.router)
 app.include_router(admin.router)
-
-base.metadata.create_all(bind=engine)
-check_pool_start(session())
 
 @app.exception_handler(IntegrityError)
 async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:

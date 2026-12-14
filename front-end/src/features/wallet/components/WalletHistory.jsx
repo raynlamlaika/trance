@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import FilterSort from "./FilterSort";
+import ExportCsvButton from "@/components/ui/ExportCsvButton";
+import { exportWalletTransactions } from "@/features/wallet/wallet";
 
 const PAGE_SIZE = 10;
 
@@ -35,12 +37,15 @@ export default function WalletHistory({
     <div className="bg-surface border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-4 w-full ">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-lg font-semibold text-white">Transaction history</h3>
-        <FilterSort
-          typeFilter={typeFilter}
-          sortDir={sortDir}
-          onTypeChange={onTypeChange}
-          onSortDir={onSortDir}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterSort
+            typeFilter={typeFilter}
+            sortDir={sortDir}
+            onTypeChange={onTypeChange}
+            onSortDir={onSortDir}
+          />
+          <ExportCsvButton onExport={exportWalletTransactions} />
+        </div>
       </div>
 
       {loading && (

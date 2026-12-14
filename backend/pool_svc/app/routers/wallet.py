@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Query, status
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.deps import User, get_current_normal_or_contributor_user
@@ -10,6 +12,7 @@ from app.schemas.wallet import (
 )
 from app.services.wallet.operations import topup as svc_topup, getWallet, svc_get_wallet_transaction_count
 from app.services.history.queries import get_transactions as svc_get_transactions
+from app.services.history.export import wallet_transactions_csv
 
 
 router = APIRouter(prefix="/m2/api/v1/wallet", tags=["wallet"])
@@ -36,6 +39,24 @@ def get_transactions(skip: int = Query(0, ge=0, lt=100),
                     type: str = "ALL",
                     order: str = "DESC") -> list[WalletTransactionOut]:
     return svc_get_transactions(db, user.user_id, skip, limit, type=type, order=order)
+
+@router.get("/transactions/export")
+def export_transactions(
+    range_days: Literal["7", "30", "90"] = Query("7", alias="range"),
+    user: User = Depends(get_current_normal_or_contributor_user),
+    db: Session = Depends(get_db),
+):
+    csv_text = wallet_transactions_csv(db, user.user_id, int(range_days))
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="WalletTransactions.csv"'
+            )
+        },
+    )
+
 
 @router.get("/count_wallet_tx")
 def count_wallettransactions(user: User = Depends(get_current_normal_or_contributor_user),

@@ -14,6 +14,7 @@ import {
   getQueuedWithdrawalsCount,
 } from "@/features/pool/pool";
 import PoolDonut from "./PoolDonut";
+import { usePoolSummaryStream } from "@/features/pool/usePoolSummaryStream";
 
 const PAGE_SIZE = 100;
 
@@ -26,6 +27,8 @@ export default function AdmineDash() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+
+  usePoolSummaryStream(setPoolSummary);
 
   const loadData = async () => {
     setLoading(true);

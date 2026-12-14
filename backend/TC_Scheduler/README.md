@@ -13,11 +13,11 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 ## Features
 
 - Create a trust circle: `POST /internal/v1/circles`
-- List circles: `GET /internal/v1/circles`
-- Get one circle: `GET /internal/v1/circles/{id}`
-- Manually run the next turn: `POST /internal/v1/circles/{id}/run`
-- Run all due circles (cron entrypoint): `POST /internal/v1/circles/run-due`
-- Daily cron (APScheduler) runs at 00:00 UTC calling `run-due`.
+- List the authenticated user's circles: `GET /m6/api/v1/circles/me`
+- Get one of the authenticated user's circles: `GET /m6/api/v1/circles/{id}`
+- Resume a paused circle as its creator: `POST /m6/api/v1/circles/{id}/resume`
+- Daily cron (APScheduler) runs at 00:00 UTC and executes all due turns.
+- Create and resume only change state; they do not execute a turn.
 
 ## Money convention
 
@@ -27,15 +27,17 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
   **minor units** (major × 100) for pool_svc's internal `amount_minor` field.
 - Currency: `MLC`.
 
-## Endpoints (all unauthenticated for MVP, internal-only)
+## Endpoints
 
-| Method | Path                            | Body                                          | Status | Description                            |
-| ------ | ------------------------------- | --------------------------------------------- | ------ | -------------------------------------- |
-| POST   | `/internal/v1/circles`          | `{circle_id, data, cycle_time, amount, idempotency_key?}` | 201    | Create circle + run turn 0 immediately |
-| GET    | `/internal/v1/circles`          | —                                             | 200    | List all circles                       |
-| GET    | `/internal/v1/circles/{id}`     | —                                             | 200    | Get circle detail                      |
-| POST   | `/internal/v1/circles/{id}/run` | —                                             | 200    | Manually run next turn                 |
-| POST   | `/internal/v1/circles/run-due`  | —                                             | 200    | Run all circles whose turn is due      |
+| Method | Path                            | Body                                          | Status | Description                         |
+| ------ | ------------------------------- | --------------------------------------------- | ------ | ----------------------------------- |
+| POST   | `/internal/v1/circles`          | `{circle_id, data, cycle_time, amount, idempotency_key?}` | 201    | Create circle, do not run a turn    |
+| GET    | `/m6/api/v1/circles/me`         | —                                             | 200    | List the caller's circles           |
+| GET    | `/m6/api/v1/circles/{id}`       | —                                             | 200    | Get one of the caller's circles     |
+| POST   | `/m6/api/v1/circles/{id}/resume` | —                                            | 200    | Resume a paused circle as its creator |
+
+The internal list, get, manual run, resume, and run-due routes have been removed.
+The cron calls `run_due_circles()` directly.
 
 ### Request: Create circle
 
@@ -73,12 +75,19 @@ delegated to `pool_svc` via its internal `POST /internal/v1/transfer` endpoint
 
 ## Turn schedule
 
-- Turn 0 runs immediately at circle creation (day 0 / minute 0).
-- Turn `i` is due at `created_at + i * cycle_time_days`.
-- The collector for turn `i` is `member_ids[i]`; every other member pays
-  `amount` to the collector.
-- When every member has collected (`current_turn == len(member_ids)`), status →
-  `completed`.
+- Turn 0 becomes due immediately when the circle is created, but it is not
+  executed by the create call.
+- The daily cron executes due turns at 00:00 UTC. A turn due at any time during
+  the day is executed by the next midnight run.
+- Startup catch-up runs due circles after a restart, so a missed midnight does
+  not wait a full extra day.
+- Later turns are due at `last_turn_at + cycle_time_days`.
+- The collector for a turn is `member_ids[current_turn]`; every other member
+  pays `amount` to the collector.
+- When every member has collected (`current_turn == len(member_ids)`), the next
+  round starts or the status becomes `completed`.
+- Creating a circle and resuming a paused circle only change state. Neither
+  executes a turn.
 
 ## Run locally
 
