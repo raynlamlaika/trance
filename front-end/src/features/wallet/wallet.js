@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api";
+import { apiDownload, apiRequest } from "@/lib/api";
 export const request = apiRequest;
 
 export function getWalletBalance() {
@@ -21,6 +21,13 @@ export function getWalletTransactions(skip = 0, limit = 10, type = "ALL", order 
 
 export function getWalletTxCount() {
     return request("/api/v1/wallet/count_wallet_tx");
+}
+
+export function exportWalletTransactions(days = 7) {
+    return apiDownload(
+        `/api/v1/wallet/transactions/export?range=${days}`,
+        "WalletTransactions.csv"
+    );
 }
 
 

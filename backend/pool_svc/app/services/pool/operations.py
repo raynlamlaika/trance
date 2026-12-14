@@ -49,6 +49,7 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
             key = reject_duplicate_key(db, Contribution, user_id=user_id,
                                        idem_key=idempotency_key)
 
+            pool = lock_pool(db)
             wallet = ensure_wallets(
                 db=db, user_ids=[user_id], usernames=usernames
             )[user_id]
@@ -61,7 +62,6 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
             if wallet.balance_minor < amount:
                 raise HTTPException(409, "Insufficient wallet balance")
 
-            pool = lock_pool(db)
             pool.available_cash_minor += amount
             wallet.balance_minor -= amount
             wallet.contribution_active += amount
@@ -122,22 +122,22 @@ def contribute(db: Session, user_id: int, amount: int, idempotency_key: str, use
 
 def request_withdrawal(db: Session, user_id: int, amount: int, idempotency_key: str, username: str = "") -> WithdrawalOut:
 
-    wallet = db.execute(
-        Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
-    ).scalar_one_or_none()
-
-    if wallet is None:
-        raise HTTPException(404, "Wallet not found")
-
     with transaction(db):
         key = reject_duplicate_key(db, Withdrawal, user_id=user_id,
                                    idem_key=idempotency_key)
 
+        pool = lock_pool(db)
+
+        wallet = db.execute(
+            Select(Wallet).where(Wallet.user_id == user_id).with_for_update()
+        ).scalar_one_or_none()
+
+        if wallet is None:
+            raise HTTPException(404, "Wallet not found")
+
         if username:
             wallet.username = username
         require_active_wallet(wallet)
-
-        pool = lock_pool(db)
 
         if wallet.contribution_active - wallet.total_withdrawal_queued < amount:
             raise HTTPException(409, "Withdrawal exceeds contribution balance")
@@ -391,6 +391,8 @@ def transfer(db: Session, from_user_id: list[int], to_user_id: int, amount_minor
 
 def admin_reject_withdrawal(db: Session, withdrawal_id: str) -> WithdrawalOut:
     with transaction(db):
+        lock_pool(db)
+
         wd = db.execute(
             Select(Withdrawal).where(Withdrawal.id == withdrawal_id).with_for_update()
         ).scalar_one_or_none()

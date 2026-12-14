@@ -36,6 +36,7 @@ def ensure_wallets(db: Session, user_ids, usernames: dict | None = None) -> dict
     rows = db.execute(select(Wallet)
                          .where(Wallet.user_id
                          .in_(sorted_ids))
+                         .order_by(Wallet.user_id.asc())
                          .with_for_update()
                          ).scalars().all()
     wallets = {wallet.user_id: wallet for wallet in rows}

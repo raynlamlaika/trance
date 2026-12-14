@@ -40,7 +40,7 @@ def export_pool_history(
         media_type="text/csv",
         headers={
             "Content-Disposition": (
-                f'attachment; filename="pool-transactions-{range_days}d.csv"'
+                'attachment; filename="PoolTransaction.csv"'
             )
         },
     )

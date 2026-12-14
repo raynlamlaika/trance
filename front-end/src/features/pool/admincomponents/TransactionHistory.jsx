@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/select";
 import { History } from "lucide-react";
 import { renderHistoryRow } from "../adminpool.jsx";
-import { getAdminPoolHistory } from "../pool";
+import { getAdminPoolHistory, exportAdminPoolHistory } from "../pool";
+import ExportCsvButton from "@/components/ui/ExportCsvButton";
 import { Input } from "@/components/ui/input";
 const PAGE_SIZE = 10;
 
@@ -78,7 +79,7 @@ export default function TransactionHistory() {
             Pool History
           </h3>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-[130px]">
               <SelectValue
@@ -116,6 +117,7 @@ export default function TransactionHistory() {
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
+          <ExportCsvButton onExport={exportAdminPoolHistory} />
         </div>
       </div>
 

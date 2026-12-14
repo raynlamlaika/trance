@@ -1,4 +1,4 @@
-import { apiRequest as request } from "@/lib/api";
+import { apiDownload, apiRequest as request } from "@/lib/api";
 
 export function getPoolSummary() {
   return request("/api/v1/pool");
@@ -59,4 +59,11 @@ export function settleQueuedWithdrawals() {
 
 export function getPoolTxCount() {
   return request(`/api/v1/pool/count_pool_tx`);
+}
+
+export function exportAdminPoolHistory(days = 7) {
+  return apiDownload(
+    `/api/v1/admin/pool/history/export?range=${days}`,
+    "PoolTransaction.csv"
+  );
 }

@@ -1,24 +1,20 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PiggyBank, ShieldAlert, List, RefreshCw, ArrowUpRight } from "lucide-react";
-import { useAuth } from "@/features/auth/hooks/useAuth";
 import WeeklyBarChart from "@/components/ui/WeeklyBarChart";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   getPoolSummary,
-  getAdminPoolHistory,
-  getQueuedWithdrawals,
-  settleQueuedWithdrawals,
   getPoolTxCount,
   getQueuedWithdrawalsCount,
 } from "@/features/pool/pool";
 import PoolDonut from "./PoolDonut";
+import { usePoolSummaryStream } from "@/features/pool/usePoolSummaryStream";
 
 const PAGE_SIZE = 100;
 
 export default function AdmineDash() {
-  const { userRole, isLoading } = useAuth();
 
   const [poolSummary, setPoolSummary] = useState(null);
   const [queuedCount, setQueuedCount] = useState(0);
@@ -26,6 +22,8 @@ export default function AdmineDash() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+
+  usePoolSummaryStream(setPoolSummary);
 
   const loadData = async () => {
     setLoading(true);

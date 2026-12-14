@@ -52,7 +52,7 @@ def export_transactions(
         media_type="text/csv",
         headers={
             "Content-Disposition": (
-                f'attachment; filename="wallet-transactions-{range_days}d.csv"'
+                'attachment; filename="WalletTransactions.csv"'
             )
         },
     )
