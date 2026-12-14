@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { validationDic, loginValidation, registerValidation, updateUserSchema, roleChangeSchema, validate } from '../middleware/validate.js';
 import { authenticate} from '../middleware/authenticate.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
-import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen, adminUpdateUser, adminSetUserRole, chnagePassword} from '../controllers/auth.controller.js';
+import { register, login, logout, refresh, logoutAll , getMe, deleteMe, updateMe, verifyEmail, githubCallback, sendVerificationCode, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, getFriendsListRequested, getFriendsList, getFriendStatus, changeUserRole, adminDeleteUser, adminSetUserFrozen, adminUpdateUser, adminSetUserRole, chnagePassword, addcontributorrequest} from '../controllers/auth.controller.js';
 import { functionimplemetation } from '../services/auth.service.js';
 import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } from '../services/auth.service.public.js';
 import passport, { githubOAuthEnabled } from '../lib/passport.js';
@@ -46,6 +46,8 @@ authRoutes.patch('/users/:id/freeze', authenticate, requireAdmin, adminSetUserFr
 authRoutes.patch('/users/:id', authenticate, requireAdmin, validate(updateUserSchema), adminUpdateUser);
 authRoutes.patch('/users/:id/role', authenticate, requireAdmin, validate(roleChangeSchema), adminSetUserRole);
 
+
+authRoutes.post('/users/:id/requesttobecontributor', authenticate, addcontributorrequest);
 
 
 authRoutes.get('/users/search', searchUsers);

@@ -34,4 +34,7 @@ docs/*
 en.subject.pdf
 TODO.md
 scripts/
+/front-end/dist/
+/backend/TC_Scheduler/.env
+/backend/pool_svc/.env
 correction_sheet.pdf

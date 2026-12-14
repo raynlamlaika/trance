@@ -141,7 +141,7 @@ export default function AppSidebar({ isOpen, setIsOpen }) {
           })}
         </nav>
 
-              <div className={`p-4 border-t border-border shrink-0 ${isCollapsed ? "md:px-2" : ""}`}>
+              <div className={`shrink-0 p-4 ${isCollapsed ? "md:px-2" : ""}`}>
                   <div className={`flex items-center justify-between px-2 ${isCollapsed ? "md:flex-col md:gap-3 md:px-0" : ""}`}>
                     <div className="flex items-center gap-3">
                       <button
