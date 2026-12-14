@@ -2,7 +2,6 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, Send } from "lucide-react";
 import { toast } from "sonner";
 import { circleApi, statusLabel } from "./CircleApi.jsx";
-import ChatDoodles from "./ChatDoodles.jsx";
 import CircleInfoMenu from "./CircleInfoMenu.jsx";
 import CircleActions from "./CircleActions.jsx";
 import useCircleChat, { mergeMessages } from "../hooks/useCircleChat.js";
@@ -94,8 +93,7 @@ export default function CircleChat({ circle, userId, token, onBack, onCircleChan
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface" aria-label={`${circle.name} chat`}>
       <div className="relative mx-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-background">
-        <ChatDoodles className="text-primary/20" />
-        <header className="relative z-20 flex shrink-0 items-center gap-3 bg-surface/80 px-4 py-3 backdrop-blur-sm sm:px-6">
+        <header className="relative z-20 flex shrink-0 items-center gap-3 px-4 py-3 sm:px-6">
           <button type="button" onClick={onBack} aria-label="Back to chats" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 md:hidden">
             <ArrowLeft size={19} />
           </button>
