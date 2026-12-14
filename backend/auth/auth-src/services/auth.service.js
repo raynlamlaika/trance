@@ -363,12 +363,23 @@ export async function getMe(user) {
 
 export async function updateMe(user, data)
 {
+    const currentUser = await prisma.users.findUnique({
+        where: { id: user.id },
+        select: { email: true },
+    });
+    if (!currentUser) {
+        throw new Error('User not found');
+    }
+
+    const emailChanged = typeof data.email === 'string' &&
+        data.email.toLowerCase() !== (currentUser.email ?? '').toLowerCase();
     const updatedUser = await prisma.users.update({
         where: {
             id: user.id
         },
         data: {
-            email: data.email,
+            ...(emailChanged && { email: data.email }),
+            ...(emailChanged && { email_verified: false }),
             phone: data.phone,
             bio: data.bio,
             next_surf: data.next_surf

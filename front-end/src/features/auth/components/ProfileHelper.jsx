@@ -39,7 +39,7 @@ const profileInfoSchema = z.object({
 });
 
 
-async function putInformation({ info, accessToken, setAccessToken, setAuth, setOpen })
+async function putInformation({ info, currentEmail, accessToken, setAccessToken, setAuth, setOpen })
 {
   const result = profileInfoSchema.safeParse(info);
   if (!result.success) {
@@ -47,8 +47,10 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
     return;
   }
 
+  const emailChanged = Boolean(result.data.email) &&
+    result.data.email.toLowerCase() !== (currentEmail ?? "").toLowerCase();
   const payload = {
-    ...(result.data.email && { email: result.data.email }),
+    ...(emailChanged && { email: result.data.email }),
     phone: result.data.phone ? `+212${result.data.phone}` : "",
     bio: result.data.bio ?? "",
     next_surf: result.data.next_surf ?? "",
@@ -97,7 +99,9 @@ async function putInformation({ info, accessToken, setAccessToken, setAuth, setO
         ...updatedUser,
       },
     }));
-    toast.success("Information updated successfully!");
+    toast.success(emailChanged
+      ? "Profile updated. Please contact an administrator to verify your profile."
+      : "Information updated successfully!");
     setOpen?.(false);
   } catch (error) {
     console.error("Error updating information:", error);
@@ -124,6 +128,7 @@ export function ProfileInformationForm({ setOpen }) {
       <ConfirmInformation
         info={info}
         setInfo={setInfo}
+        currentEmail={auth?.user?.email}
         accessToken={auth?.accessToken}
         setAccessToken={setAccessToken}
         setAuth={setAuth}
@@ -295,7 +300,7 @@ export function PutInformation({ info, setInfo }) {
 }
 
 
-export function ConfirmInformation({ info, setInfo, accessToken, setAccessToken, setAuth, setOpen }) {
+export function ConfirmInformation({ info, setInfo, currentEmail, accessToken, setAccessToken, setAuth, setOpen }) {
   const { auth } = useAuth();
 
   const discardChanges = () => {
@@ -342,7 +347,7 @@ export function ConfirmInformation({ info, setInfo, accessToken, setAccessToken,
         </div>
         <div>
           <Button
-            onClick={() => putInformation({ info, accessToken, setAccessToken, setAuth, setOpen })}
+            onClick={() => putInformation({ info, currentEmail, accessToken, setAccessToken, setAuth, setOpen })}
             className="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg"
           >
             Save Changes
