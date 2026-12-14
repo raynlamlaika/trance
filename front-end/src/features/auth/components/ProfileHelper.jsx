@@ -296,6 +296,23 @@ export function PutInformation({ info, setInfo }) {
 
 
 export function ConfirmInformation({ info, setInfo, accessToken, setAccessToken, setAuth, setOpen }) {
+  const { auth } = useAuth();
+
+  const discardChanges = () => {
+    const user = auth?.user ?? {};
+    setInfo({
+      email: user.email ?? "",
+      phone: (user.phone ?? "")
+        .replace(/^\+?212/, "")
+        .replace(/^0/, "")
+        .replace(/\D/g, "")
+        .slice(0, 9),
+      bio: user.bio ?? "",
+      next_surf: user.next_surf ?? "",
+    });
+    setOpen?.(false);
+  };
+
   return (
     <Card className="w-full  border-none text-lg">
       <CardContent className="flex flex-col gap-4 p-6 bg-muted-foreground/5 rounded-lg">
@@ -331,10 +348,11 @@ export function ConfirmInformation({ info, setInfo, accessToken, setAccessToken,
             Save Changes
           </Button>
           <Button
-            onClick={() => putInformation({ info, accessToken, setAccessToken, setAuth, setOpen })}
+            type="button"
+            onClick={discardChanges}
             className="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 m-4 rounded-lg"
           >
-            discard Changes
+            Discard Changes
           </Button>
         </div>  
       </CardContent>
