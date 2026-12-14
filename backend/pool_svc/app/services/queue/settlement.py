@@ -1,6 +1,7 @@
 import logging
 import threading
 import time
+from datetime import datetime
 
 from fastapi import BackgroundTasks
 from sqlalchemy import select
@@ -12,6 +13,7 @@ from app.models import (
     WalletTransactionType,
     Withdrawal,
     WithdrawalStatus,
+    Wallet,
     WalletTransaction,
     PoolTransaction,
     WalletStatus,
@@ -43,15 +45,30 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
     with transaction(db):
         pool = lock_pool(db)
 
+        eligible_user_ids = select(Wallet.user_id).where(
+            Wallet.status == WalletStatus.ACTIVE
+        )
+
         for _ in range(MAX_PAGES):
             queueds = db.execute(select(Withdrawal)
-                             .where(Withdrawal.status == WithdrawalStatus.QUEUED)
+                             .where(
+                                 Withdrawal.status == WithdrawalStatus.QUEUED,
+                                 Withdrawal.user_id.in_(eligible_user_ids),
+                             )
                              .order_by(Withdrawal.created_at.asc(), Withdrawal.user_id)
                              .limit(batch_size)
                              .with_for_update()
                              ).scalars().all()
             if not queueds:
-                status = SettlementStatus.DRAINED
+                has_queued = db.execute(
+                    select(Withdrawal.id)
+                    .where(Withdrawal.status == WithdrawalStatus.QUEUED)
+                    .limit(1)
+                ).first()
+                status = (
+                    SettlementStatus.NO_ELIGIBLE_WALLETS
+                    if has_queued else SettlementStatus.DRAINED
+                )
                 break
 
             user_ids = {wd.user_id for wd in queueds}
@@ -81,6 +98,7 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
                 wallets[wd_q.user_id].contribution_active -= amount
                 wallets[wd_q.user_id].total_withdrawal_queued -= amount
                 wd_q.status = WithdrawalStatus.SETTLED
+                wd_q.settled_at = datetime.utcnow()
                 settled_count += 1
 
                 username = wallets[wd_q.user_id].username
@@ -109,7 +127,15 @@ def _process_queued_withdrawals(db: Session, batch_size: int = 100) -> Settlemen
             batches += 1
 
             if len(queueds) < batch_size:
-                status = SettlementStatus.DRAINED
+                has_queued = db.execute(
+                    select(Withdrawal.id)
+                    .where(Withdrawal.status == WithdrawalStatus.QUEUED)
+                    .limit(1)
+                ).first()
+                status = (
+                    SettlementStatus.NO_ELIGIBLE_WALLETS
+                    if has_queued else SettlementStatus.DRAINED
+                )
                 break
         else:
             status = SettlementStatus.MAX_PAGES_REACHED

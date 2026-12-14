@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
 from app.schemas.transactions import PoolTransactionOut
@@ -143,6 +143,15 @@ def _normalize_pool_type(value: str) -> str | None:
     return value
 
 
+def _escape_like(value: str) -> str:
+    """Escape LIKE wildcards so user input is matched literally."""
+    return (
+        value.replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    )
+
+
 def get_pool_transactions(
     db: Session,
     skip: int = 0,
@@ -158,12 +167,9 @@ def get_pool_transactions(
         stmt = stmt.where(PoolTransaction.type == tx_type)
     search = search.strip()
     if search:
-        search_pattern = f"%{search}%"
+        search_pattern = f"%{_escape_like(search)}%"
         stmt = stmt.where(
-            or_(
-                PoolTransaction.username.ilike(search_pattern),
-                PoolTransaction.type.ilike(search_pattern),
-            )
+            PoolTransaction.username.ilike(search_pattern, escape="\\")
         )
     if tx_order == "ASC":
         stmt = stmt.order_by(PoolTransaction.created_at.asc(), PoolTransaction.id.asc())

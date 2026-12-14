@@ -44,3 +44,30 @@ export async function apiRequest(path, { method = "GET", body, retry = true } = 
 
   return res.json();
 }
+
+export async function apiDownload(path, filename = "export.csv", retry = true) {
+  const res = await fetch(`${API_URL}${path}`, {
+    credentials: "include",
+  });
+
+  if (res.status === 401 && retry) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) return apiDownload(path, filename, false);
+  }
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail ?? `Download failed with status ${res.status}`);
+  }
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

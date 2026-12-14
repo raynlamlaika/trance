@@ -138,7 +138,10 @@ services:
     container_name: pool-svc
     env_file:
       - ./backend/pool_svc/.env
-    working_dir: /srv/pool_svc
+    # working_dir: /srv/pool_svc
+    volumes:
+      - ./backend/pool_svc:/pool_svc
+      - /pool_svc/.venv
     expose:
       - "8000"
     networks:
@@ -220,6 +223,8 @@ services:
     env_file:
       - ./backend/TC_Scheduler/.env
     working_dir: /srv/trust_circle_svc
+    # volumes:
+    #   - ./backend/TC_Scheduler:/TC_Scheduler
     expose:
       - "8001"
     networks:
@@ -239,6 +244,9 @@ services:
       context: ./front-end
       dockerfile: Dockerfile
     container_name: frontend
+    volumes:
+      - ./front-end/dist:/usr/share/nginx/html
+      - ./front-end/nginx.conf:/etc/nginx/conf.d/default.conf
     ports:
       - "8080:80"
       - "443:443"

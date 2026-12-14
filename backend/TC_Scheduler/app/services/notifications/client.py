@@ -56,56 +56,62 @@ def _send() -> List[int]:
                 db.rollback()
                 break
 
-            # Success -> remove from queue
+            notif_id = notif.id
+            notif_user_id = notif.user_id
             db.delete(notif)
             db.commit()
 
             logger.info(
                 "Notification sent to %s (id=%s, %s -> %d)",
-                notif.user_id, notif.id, NOTIFY_ENDPOINT, resp.status_code,
+                notif_user_id, notif_id, NOTIFY_ENDPOINT, resp.status_code,
             )
-            sent_ids.append(notif.id)
+            sent_ids.append(notif_id)
 
         return sent_ids
     finally:
         db.close()
 
 
-def _persist(payloads: List[Dict[str, Any]]) -> List[int]:
-    """Insert notifications into the DB and return their IDs (in input order)."""
+def enqueue_notifications(db: Session, payloads: List[Dict[str, Any]]) -> List[int]:
+    """Queue notifications in the caller's transaction."""
+    if not payloads:
+        return []
+
+    rows = [
+        Notification(
+            user_id=p.get("user_id") or p.get("targetedUserId"),
+            payload=p,
+        )
+        for p in payloads
+    ]
+    db.add_all(rows)
+    db.flush()
+    return [row.id for row in rows]
+
+
+def flush_notifications() -> List[int]:
+    """Send queued notifications. Failures leave rows queued for retry."""
+    try:
+        return _send()
+    except Exception:
+        logger.exception("Failed to flush notification queue")
+        return []
+
+
+def notify_users(payloads: List[Dict[str, Any]]) -> List[int]:
+    """Persist and immediately flush notifications in a separate session."""
     if not payloads:
         return []
 
     db: Session = session()
     try:
-        rows = [
-            Notification(
-                user_id=p.get("user_id") or p.get("targetedUserId"),
-                payload=p,
-            )
-            for p in payloads
-        ]
-        db.add_all(rows)
+        enqueue_notifications(db, payloads)
         db.commit()
-    except Exception as exc:
+    except Exception:
         db.rollback()
-        logger.error("Failed to persist notifications: %s", exc)
+        logger.exception("Failed to persist notifications")
         raise
     finally:
         db.close()
 
-
-def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
-    """
-    Persist all notifications, then attempt to flush the queue.
-    Returns a per-payload bool indicating whether that notification
-    was successfully delivered in this call.
-    """
-    if not payloads:
-        return []
-
-    try:
-        _persist(payloads)
-        _send()
-    except Exception as exc:
-        logger.warning("Flush after bulk persist failed: %s", exc)
+    return flush_notifications()

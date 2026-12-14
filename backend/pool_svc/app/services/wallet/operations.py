@@ -18,23 +18,13 @@ logger = logging.getLogger(__name__)
 
 
 def getWallet(db: Session, user: User) -> WalletBalance:
-    wallet = db.get(Wallet, user.user_id)
+    with transaction(db):
+        wallet = ensure_wallets(
+            db, [user.user_id], {user.user_id: user.username}
+        )[user.user_id]
+        result = WalletBalance.model_validate(wallet)
 
-    if not wallet:
-
-        wallet = Wallet(
-            user_id=user.user_id,
-            username=user.username,
-            balance_minor=0,
-        )
-        db.add(wallet)
-        db.commit()
-        logger.info("Created wallet for user=%s", user.user_id)
-    elif user.username and wallet.username != user.username:
-        wallet.username = user.username
-        db.commit()
-
-    return WalletBalance.model_validate(wallet)
+    return result
 
 
 def topup(db: Session, amount: int, user: User, idempotency_key=None) -> TopUpResponse:
@@ -111,5 +101,4 @@ def svc_get_wallet_transaction_count(db: Session, user_id: int):
     return result
 
 def get_member_balance(db: Session, user_id: int):
-    wallet = ensure_wallets(db, [user_id])[user_id]
-    return wallet
+    return db.get(Wallet, user_id)

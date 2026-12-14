@@ -82,9 +82,3 @@ class CircleRunResult(BaseModel):
     def serialize_amount(self, value):
         return float(value)
 
-
-class RunDueResult(BaseModel):
-    processed: int
-    circles: list[CircleRunResult]
-    currency: str = "MLC"
-

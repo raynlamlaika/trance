@@ -27,7 +27,6 @@ export default function ContributeForm({ onSuccess, frozen = false, setShowContr
       setAmount("");
       onSuccess?.(data);
       await initializeAuth();
-      window.location.reload();
     } catch (err) {
       toast.error("Contribution failed", { description: err.message });
     } finally {
@@ -78,6 +77,7 @@ export default function ContributeForm({ onSuccess, frozen = false, setShowContr
       <Input
         type="number"
         min="1"
+        max="1000000"
         step="1"
         placeholder="Amount in MLC"
         value={amount}

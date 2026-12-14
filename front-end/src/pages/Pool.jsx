@@ -5,12 +5,15 @@ import ContributionHistory from "@/features/pool/components/ContributionHistory"
 import WithdrawalsHistory from "@/features/pool/components/WithdrawalsHistory";
 import { getPoolSummary } from "../features/pool/pool";
 import { getWalletBalance } from "../features/wallet/wallet";
+import { usePoolSummaryStream } from "@/features/pool/usePoolSummaryStream";
 
 export default function Pool() {
   const [summary, setSummary] = useState(null);
   const [walletStatus, setWalletStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  usePoolSummaryStream(setSummary);
 
   const loadPool = async () => {
     setLoading(true);
