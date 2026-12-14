@@ -1,17 +1,9 @@
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 from typing import Optional
 from uuid import UUID
 
-
-def to_minor(v):
-    if v is None:
-        return v
-    try:
-        return int(Decimal(str(v)) * 100)
-    except (InvalidOperation, ValueError, TypeError, OverflowError):
-        raise ValueError("must be a number!!")
+from app.schemas.money import to_minor
 
 
 def to_major(v):
@@ -22,6 +14,7 @@ def to_major(v):
 
 class DisburseRequest(BaseModel):
     user_id: int = Field(..., ge=0)
+    username: Optional[str] = None
     amount_minor: int = Field(..., ge=100)
     loan_id: Optional[UUID] = None
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
@@ -51,6 +44,7 @@ class DisbursementOut(BaseModel):
 
 class RepaymentRequest(BaseModel):
     user_id: int = Field(..., ge=0)
+    username: Optional[str] = None
     amount_minor: int = Field(..., ge=100)
     principal_minor: Optional[int] = Field(default=None, ge=100)
     loan_id: Optional[UUID] = None

@@ -2,7 +2,9 @@ import { LoanStatus } from "@prisma/client";
 import { config } from "../config.js";
 import { fmt } from "../lib/money.js";
 import { prisma } from "../lib/prisma.js";
+import { getActiveAdminIds } from "./auth.client.js";
 import { notify } from "./notify.client.js";
+import { logger } from "../lib/logger.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -39,7 +41,7 @@ export async function runLoanChecks(now = new Date()) {
             "LOAN_OVERDUE",
             "Installment overdue",
             "An installment is overdue. Repay it before requesting another loan.",
-            `/loans/${loan.id}`,
+            `/loans`,
         );
     }
 
@@ -53,6 +55,8 @@ export async function runLoanChecks(now = new Date()) {
             overdueSince: { lte: defaultCutoff },
         },
     });
+
+    const defaultedLoans = [];
 
     for (const loan of overdueLoans) {
         const changed = await prisma.loan.updateMany({
@@ -69,14 +73,44 @@ export async function runLoanChecks(now = new Date()) {
         if (changed.count !== 1) continue;
 
         defaulted += 1;
+        defaultedLoans.push(loan);
 
         await notify(
             loan.userId,
             "LOAN_DEFAULTED",
             "Loan defaulted",
             `Your loan is defaulted because an installment has been overdue for ${config.DEFAULT_AFTER_DAYS} days. Outstanding: ${fmt(loan.amountMinor - loan.totalPaidMinor)}.`,
-            `/loans/${loan.id}`,
+            `/loans`,
         );
+    }
+
+    let adminIds = [];
+
+    if (defaultedLoans.length > 0) {
+        try {
+            adminIds = await getActiveAdminIds();
+        } catch (error) {
+            logger.warn(
+                { err: error },
+                "Could not get admins for default notifications",
+            );
+        }
+    }
+
+    if (defaultedLoans.length > 0 && adminIds.length === 0) {
+        logger.warn("No active admins found for default notifications");
+    }
+
+    for (const loan of defaultedLoans) {
+        for (const adminId of adminIds) {
+            await notify(
+                adminId,
+                "LOAN_DEFAULTED_ADMIN",
+                "Loan default needs review",
+                `Loan ${loan.id} defaulted. Borrower: ${loan.username || `user ${loan.userId}`}. Outstanding: ${fmt(loan.amountMinor - loan.totalPaidMinor)}.`,
+                "/admin/users",
+            );
+        }
     }
 
     return { overdue, defaulted };

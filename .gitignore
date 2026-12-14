@@ -18,6 +18,10 @@ Thumbs.db
 # Logs
 *.log
 
+# Local mkcert CA and TLS certificates
+/certs/
+/front-end/certs/
+
 .env
 node_modules/
 __pycache__/
@@ -27,3 +31,7 @@ dist/*
 dist
 docs/
 docs/*
+en.subject.pdf
+TODO.md
+scripts/
+correction_sheet.pdf

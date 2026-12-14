@@ -1,8 +1,20 @@
 import { timingSafeEqual } from "node:crypto";
 import { processNotification } from "../services/notification.service.js";
+import { deleteUserData } from "../services/user-deletion.service.js";
 import { activeSockets } from "../sockets/socket.manager.js";
 
 export default async function internalRoutes(fastify, option) {
+  fastify.post('/users/:userId/delete', async (request, reply) => {
+    const userId = Number(request.params.userId);
+    if (!Number.isInteger(userId) || userId < 1 || userId > 2147483647) {
+      return reply.code(400).send({ error: 'Invalid user id' });
+    }
+
+    const result = await deleteUserData(userId);
+    if (result.updated === 0) return reply.code(404).send({ error: 'User not found' });
+    return { user_id: userId, ...result };
+  });
+
   fastify.post('/presence', async (request, reply) => {
     const secret = process.env.NOTIFICATION_PRESENCE_KEY;
     if (!secret) return reply.code(503).send({ error: 'Presence service is not configured' });
@@ -31,7 +43,6 @@ export default async function internalRoutes(fastify, option) {
   });
   
   fastify.post('/notify', async (request, reply) => {
-    console.log("RECEIVED BODY:", request.body);
     const { targetedUserId, type, title, body, link, senderId } = request.body;
     if (!targetedUserId || !type || !title || !body || !link) {
       if (!targetedUserId)

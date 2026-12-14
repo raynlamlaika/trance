@@ -2,10 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, or_
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
-from app.schemas.pool import WithdrawalOut
 from app.schemas.transactions import PoolTransactionOut
-from collections import defaultdict
-
 
 
 def get_withdrawal(
@@ -146,16 +143,6 @@ def _normalize_pool_type(value: str) -> str | None:
     return value
 
 
-def _normalize_order(order: str) -> str:
-    if order is None:
-        return None
-    Order = {"", "ASC", "DESC"}
-    order = order.strip().upper()
-    if order not in Order:
-        raise HTTPException(400, "Invalid order")
-    return order
-
-
 def get_pool_transactions(
     db: Session,
     skip: int = 0,
@@ -167,19 +154,17 @@ def get_pool_transactions(
     tx_type = _normalize_pool_type(type)
     tx_order = _normalize_order(order)
     stmt = select(PoolTransaction).offset(skip).limit(limit)
-    search_term = search.strip().lower()
-
-    if search_term:
-        pattern = f"%{search_term}%"
-        stmt = stmt.where(
-            or_(
-                func.lower(func.coalesce(PoolTransaction.username, "")).like(pattern),
-                func.lower(PoolTransaction.type).like(pattern),
-            )
-        )
-
     if tx_type is not None:
         stmt = stmt.where(PoolTransaction.type == tx_type)
+    search = search.strip()
+    if search:
+        search_pattern = f"%{search}%"
+        stmt = stmt.where(
+            or_(
+                PoolTransaction.username.ilike(search_pattern),
+                PoolTransaction.type.ilike(search_pattern),
+            )
+        )
     if tx_order == "ASC":
         stmt = stmt.order_by(PoolTransaction.created_at.asc(), PoolTransaction.id.asc())
     else:

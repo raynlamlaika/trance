@@ -20,7 +20,7 @@ def _payer_payload(user_id: int, circle_id: int, amount_major: int,
         "title": "Circle Payment",
         "round": round_number,
         "rounds": rounds,
-        "body": f"{username} paid ${amount_major} to circle {circle_id} "
+        "body": f"{username} paid {amount_major} MLC to circle {circle_id} "
                 f"(round {round_number}/{rounds}, turn {turn}) to collector {collector_id}.",
         "link": "/circles",
     }
@@ -37,7 +37,7 @@ def _collector_payload(user_id: int, circle_id: int, amount_major: int,
         "title": "Circle Collection",
         "round": round_number,
         "rounds": rounds,
-        "body": f"{username} collected ${amount_major} from circle {circle_id} "
+        "body": f"{username} collected {amount_major} MLC from circle {circle_id} "
                 f"(round {round_number}/{rounds}, turn {turn}) from {payer_count} payers.",
         "link": "/circles",
     }
@@ -52,5 +52,18 @@ def _pause_payload(user_id: int, circle_id: int, reason: str,
         "type": "CIRCLE_PAUSED",
         "title": "Circle Paused",
         "body": f"{username}: Circle {circle_id} is paused: {reason}.",
+        "link": "/circles",
+    }
+
+
+def _suspend_payload(user_id: int, circle_id: int, reason: str,
+                     id_to_username: dict[int, str] | None = None) -> dict:
+    username = _get_username(user_id, id_to_username)
+    return {
+        "targetedUserId": str(user_id),
+        "username": username,
+        "type": "CIRCLE_SUSPENDED",
+        "title": "Circle Suspended",
+        "body": f"{username}: Circle {circle_id} is suspended: {reason}.",
         "link": "/circles",
     }

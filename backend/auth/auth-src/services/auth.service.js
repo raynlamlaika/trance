@@ -6,6 +6,10 @@ import { generateAccessToken, generateRefreshToken } from '../controllers/auth.c
 import nodemailer from 'nodemailer';
 import * as crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import { httpError } from '../lib/httpError.js';
+
+const INVALID_LOGIN_MESSAGE = 'Invalid email or password';
+const DUMMY_PASSWORD_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
 const PROFILE_USER_SELECT = {
   id: true,
@@ -19,6 +23,7 @@ const PROFILE_USER_SELECT = {
   email_verified: true,
   created_at: true,
 };
+
 
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
@@ -64,8 +69,18 @@ export async function register(data) {
     }
   });
 
+
   if (existingUser) {
     throw new Error('User already exists');
+  }
+  const existingUsername = await prisma.users.findUnique({
+    where: {
+      username: data.username
+    }
+  });
+
+  if (existingUsername) {
+    throw new Error('Username already exists');
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);
@@ -162,6 +177,37 @@ export async function changeUserRole(userId, newRole) {
       throw Object.assign(new Error('frozen must be a boolean'), { status: 400 });
     }
 
+    const poolServiceUrl = process.env.POOL_SVC_URL?.replace(/\/+$/, "");
+    if (!poolServiceUrl) {
+      throw Object.assign(new Error("POOL_SVC_URL is not configured"), { status: 503 });
+    }
+
+    const action = frozen ? "freeze" : "unfreeze";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    let response;
+
+    try {
+      response = await fetch(
+        `${poolServiceUrl}/internal/v1/wallets/${userId}/${action}`,
+        {
+          method: "POST",
+          signal: controller.signal,
+        }
+      );
+    } catch {
+      throw Object.assign(new Error("Pool service is unavailable"), { status: 503 });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      throw Object.assign(
+        new Error(`Pool service failed to ${action} wallet (HTTP ${response.status})`),
+        { status: response.status >= 500 ? 502 : response.status }
+      );
+    }
+
     return prisma.$transaction(async (tx) => {
       if (frozen) {
         await tx.user_sessions.deleteMany({
@@ -183,21 +229,13 @@ export async function login(data) {
         }
     });
 
-    if (!user) {
-        throw new Error('User not found');
-    }
-
-    if (user.status !== 'active') {
-      throw new Error('Account is not active');
-    }
-
     const isPasswordValid = await bcrypt.compare(
         data.password,
-        user.password_hash
+        user?.password_hash || DUMMY_PASSWORD_HASH
     );
 
-    if (!isPasswordValid) {
-        throw new Error('Invalid password');
+    if (!user || user.status !== 'active' || !isPasswordValid) {
+        throw httpError(401, INVALID_LOGIN_MESSAGE);
     }
 
     const tokenUser = {
@@ -226,15 +264,21 @@ export async function login(data) {
     return { user: updatedUser, accessToken, refreshToken };
 }
 
+// export async function logout(refreshToken) {
+//     if (!refreshToken) {
+//         throw new Error('Refresh token not found');
+//     }
+//     await prisma.user_sessions.delete({
+//         where: {
+//             session_token: refreshToken
+//         }
+//     });
+// }
+
 export async function logout(refreshToken) {
-    if (!refreshToken) {
-        throw new Error('Refresh token not found');
+    if (refreshToken) {
+        await prisma.user_sessions.deleteMany({ where: { session_token: refreshToken } });
     }
-    await prisma.user_sessions.delete({
-        where: {
-            session_token: refreshToken
-        }
-    });
 }
 
 export async function createSession(userId, refreshToken) {
@@ -324,7 +368,6 @@ export async function updateMe(user, data)
             id: user.id
         },
         data: {
-            username: data.username,
             email: data.email,
             phone: data.phone,
             bio: data.bio,
@@ -416,7 +459,22 @@ export async function verifyEmail(email, code) {
   const enteredHash = hashCode(code);
 
   if (verification.code_hash !== enteredHash) {
-    throw new Error('Invalid verification code');
+    const attempts = verification.attempts + 1;
+    await prisma.email_verification_codes.update({
+      where: { id: verification.id },
+      data: {
+        attempts,
+        ...(attempts >= 5 ? { used: true } : {}),
+      },
+    });
+
+    const error = new Error(
+      attempts >= 5
+        ? 'Too many incorrect attempts. You are being redirected to the dashboard.'
+        : `Invalid verification code. ${5 - attempts} attempt${5 - attempts === 1 ? '' : 's'} remaining.`
+    );
+    error.attemptsRemaining = Math.max(0, 5 - attempts);
+    throw error;
   }
 
   await prisma.users.update({
@@ -439,6 +497,9 @@ export async function changePassword(userId, oldPassword, newPassword, confirmNe
         typeof confirmNewPassword !== 'string' || !confirmNewPassword) {
       throw new Error('Current password, new password, and confirmation are required');
     }
+    if (newPassword.length < 8) {
+      throw new Error('New password must be at least 8 characters long');
+    }
     if (newPassword !== confirmNewPassword) {
       throw new Error('New passwords do not match');
     }
@@ -450,6 +511,7 @@ export async function changePassword(userId, oldPassword, newPassword, confirmNe
     if (!user.password_hash) {
       throw new Error('This account does not have a password set');
     }
+   
 
     const isMatch = await bcrypt.compare(oldPassword, user.password_hash);
     if (!isMatch) {
@@ -457,6 +519,15 @@ export async function changePassword(userId, oldPassword, newPassword, confirmNe
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
+    await prisma.users.update({
+      where: { id: user.id },
+      data: { password_hash: passwordHash },
+      select: PROFILE_USER_SELECT,
+    });
+
+    await prisma.user_sessions.deleteMany({
+      where: { user_id: user.id },
+    });
     return await prisma.users.update({
       where: { id: user.id },
       data: { password_hash: passwordHash },
@@ -503,48 +574,3 @@ export async function functionimplemetation(req, res) {
     }
 }
 
-
-async function Setupverification(email) {
-  const reqToken = crypto.randomBytes(32).toString('hex');
-  const hashedToken = crypto.createHash('sha256').update(reqToken).digest('hex');
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
-  try{
-      const user = await prisma.users.findUnique({
-        where: { email }
-      });
-
-      if (!user) {
-        throw new Error('User not found');
-      }
-
-      await prisma.email_verification_codes.create({
-        data: {
-          user_id: user.id,
-          code_hash: hashedToken,
-          expires_at: expiresAt
-        }
-      });
-      sendVerificationEmail(email, reqToken);
-
-  }
-  catch(err){
-    console.error('Error sending verification code:', err);
-    return res.status(400).json({ error: 'Failed to send verification code' });
-  }
-}
-export async function forgotPassword(data) {
-  try {
-    const email = String(data?.email ?? '').trim().toLowerCase();
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new Error('Invalid email address');
-    }
-
-    await Setupverification(email);
-
-    return { message: 'Verification code sent' };
-  } catch (error) {
-    console.error('Error in forgotPassword:', error);
-    throw error;
-  }
-}

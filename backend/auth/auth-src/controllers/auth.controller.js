@@ -8,30 +8,6 @@ import { randomUUID } from 'node:crypto';
 
 dotenv.config();
 
-// const cookieOptions = {
-//     httpOnly: true,
-//     secure: process.env.NODE_ENV === 'production',
-//     sameSite: 'strict',
-//     maxAge: 7 * 24 * 60 * 60 * 1000
-// };
-
-// const cookieOptions = {
-    // httpOnly: true,
-    // secure: process.env.NODE_ENV === 'production',
-    // sameSite: 'strict',
-    // maxAge: 7 * 24 * 60 * 60 * 1000,
-    // path: '/auth/refresh'
-// };
-
-// const cookieOptionsA = {
-//     httpOnly: true,
-//     secure: process.env.NODE_ENV === 'production',
-//     sameSite: 'strict',
-//     maxAge: 7 * 24 * 60 * 60 * 1000,
-//     path: '/'
-// };
-
-
 const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -52,7 +28,6 @@ export async function register(req, res, next) {
     try {
         const result = await authService.register(req.body);
 
-        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
         res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
         res.cookie('accessToken', result.accessToken, cookieOptions);
 
@@ -61,7 +36,16 @@ export async function register(req, res, next) {
             accessToken: result.accessToken
         });
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        if (err.code === 'P2002' && err.meta?.target?.includes('email')) {
+            return res.status(400).json({ message: 'Email already exists' });
+        }
+        if (err.code === 'P2002' && err.meta?.target?.includes('username')) {
+            return res.status(400).json({ message: 'Username already exists' });
+        }
+        res.status(err.attemptsRemaining === 0 ? 429 : 400).json({
+            message: err.message,
+            ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),
+        });
     }
 }
 
@@ -69,7 +53,6 @@ export async function login(req, res, next) {
     try {
         const result = await authService.login(req.body);
 
-        // res.cookie('refreshToken', result.refreshToken, cookieOptions);
         res.cookie('refreshToken', result.refreshToken, cookieOptionsRef);
         res.cookie('accessToken', result.accessToken, cookieOptions);
 
@@ -78,7 +61,10 @@ export async function login(req, res, next) {
             accessToken: result.accessToken
         });
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        if (err.statusCode === 401) {
+            return res.status(401).json({ message: err.message });
+        }
+        return next(err);
     }
 }
 
@@ -86,7 +72,6 @@ export async function login(req, res, next) {
 export async function changeUserRole(req, res, next) {
     try {
         const { userId, newRole } = req.body;
-        console.log("thiis tehi sthe TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT", userId, newRole);
         const result = await authService.changeUserRole(userId, newRole);
         res.status(200).json(result);
     } catch (err) {
@@ -120,7 +105,10 @@ export async function adminSetUserFrozen(req, res) {
     }
 
     try {
-        const user = await authService.setUserFrozen(userId, req.body?.frozen);
+        const user = await authService.setUserFrozen(
+            userId,
+            req.body?.frozen
+        );
         return res.status(200).json({ id: user.id, status: user.status });
     } catch (error) {
         return res.status(error.status || 400).json({ message: error.message });
@@ -144,14 +132,17 @@ export async function refresh(req, res, next) {
     try {
         const result = await authService.refresh(req);
         const accessToken = generateAccessToken(result);
-
         res.cookie('accessToken', accessToken, cookieOptions);
-        
-        res.status(200).json({
-            accessToken
-        });
-    } catch (err) {
-        res.status(400).json({ message: err.message });
+    //     res.status(200).json({
+    //         accessToken
+    //     });
+    // } catch (err) {
+    //     res.status(400).json({ message: err.message });
+    // }
+        return res.status(200).json({ accessToken });
+    } catch {
+        res.clearCookie('refreshToken', cookieOptionsRef);
+        return res.status(204).send();
     }
 }
 
@@ -178,6 +169,9 @@ export async function updateMe(req, res, next) {
         const result = await authService.updateMe(req.user, req.body);
         res.status(200).json(result);
     } catch (err) {
+        if (err.code === 'P2002' && err.meta?.target?.includes('email')) {
+            return res.status(409).json({ message: 'E-mail already in use' });
+        }
         res.status(400).json({ message: err.message });
     }
 }
@@ -198,7 +192,10 @@ export async function verifyEmail(req, res, next) {
 
         res.status(200).json(result);
     } catch (err) {
-        res.status(400).json({ message: err.message });
+        res.status(err.attemptsRemaining === 0 ? 429 : 400).json({
+            message: err.message,
+            ...(err.attemptsRemaining !== undefined ? { attemptsRemaining: err.attemptsRemaining } : {}),
+        });
     }
 }
 
@@ -246,7 +243,7 @@ export function generateRefreshToken(user) {
     );
 }
 
-export async function googleCallback(req, res, next) {
+export async function githubCallback(req, res, next) {
     try {
         const user = req.user;
         const accessToken = generateAccessToken(user);
@@ -266,17 +263,6 @@ export async function googleCallback(req, res, next) {
         res.redirect(new URL('/dashboard', frontendUrl).toString());
     } catch (err) {
         next(err);
-    }
-}
-
-export const githubCallback = googleCallback;
-
-export async function forgotPassword(req, res) {
-    try {
-        const result = await authService.forgotPassword(req.body);
-        return res.status(200).json(result);
-    } catch (err) {
-        return res.status(400).json({ message: err.message });
     }
 }
 
@@ -319,7 +305,7 @@ export async function sendFriendRequest(req, res) {
 
 export async function acceptFriendRequest(req, res) {
     try {
-        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);+
+        const result = await FriendService.acceptFriendRequest(req.user.id, req.body.requestId);
         notifyUser(result.requester_id, {
             type: 'FRIEND_REQUEST_ACCEPTED',
             title: 'Friend request accepted',

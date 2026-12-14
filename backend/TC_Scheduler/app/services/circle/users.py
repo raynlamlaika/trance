@@ -5,16 +5,23 @@ received, so the user-facing API never has to scan ``circles.member_ids``.
 """
 
 import logging
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from app.models.circle import Circle
+from app.models.circle import Circle, CircleStatus
 from app.models.user import CircleMember, User, UserStatus
-from app.services.circle.payloads import _NOTIFY_USERNAME
+from app.services.circle.payloads import _NOTIFY_USERNAME, _suspend_payload
+from app.services.notifications.client import notify_users
 
 logger = logging.getLogger(__name__)
 
-DELETED_USERNAME = "<deleted account>"
+DELETED_USERNAME_PREFIX = "MicroLendUser_"
+SUSPENDED_REASON = "A member of this circle was deleted."
+
+
+def deleted_username(user_id: int) -> str:
+    return f"{DELETED_USERNAME_PREFIX}{user_id}"
 
 
 def _index_circle_members(db: Session, circle_id: int, member_ids: list[int],
@@ -45,10 +52,12 @@ def _index_circle_members(db: Session, circle_id: int, member_ids: list[int],
 
 
 def mark_user_deleted(db: Session, user_id: int) -> User | None:
-    """Mark a user as deleted and anonymise their name across circles.
+    """Mark a user as deleted, anonymise their name, and suspend active circles.
 
     Membership rows are kept so the running circle roster stays valid; access is
     blocked by the ``DELETED`` status in ``list_user_circles``/``get_user_circle``.
+    Circles that are not completed are suspended so the scheduler stops running
+    turns for a roster containing a deleted (and therefore frozen) wallet.
     """
     user = db.get(User, user_id)
     if user is None:
@@ -57,12 +66,14 @@ def mark_user_deleted(db: Session, user_id: int) -> User | None:
         return user
 
     user.status = UserStatus.DELETED
-    user.user_name = DELETED_USERNAME
+    user.user_name = deleted_username(user_id)
 
     circle_ids = [
         row.circle_id
         for row in db.query(CircleMember).filter(CircleMember.user_id == user_id).all()
     ]
+    payloads: list[dict] = []
+    now = datetime.utcnow()
     if circle_ids:
         for circle in db.query(Circle).filter(Circle.id.in_(circle_ids)).all():
             ids = list(circle.member_ids or [])
@@ -72,11 +83,32 @@ def mark_user_deleted(db: Session, user_id: int) -> User | None:
             names = list(circle.member_usernames or [])
             while len(names) < len(ids):
                 names.append(_NOTIFY_USERNAME(ids[len(names)]))
-            names[index] = DELETED_USERNAME
+            names[index] = deleted_username(user_id)
             circle.member_usernames = names
+
+            if circle.status == CircleStatus.COMPLETED:
+                continue
+
+            circle.status = CircleStatus.SUSPENDED
+            circle.suspended_at = now
+            circle.suspended_reason = SUSPENDED_REASON
+            circle.paused_at = None
+            circle.pause_reason = None
+
+            id_to_username = dict(zip(ids, names))
+            payloads.extend(
+                _suspend_payload(
+                    member_id, circle.id, SUSPENDED_REASON,
+                    id_to_username=id_to_username,
+                )
+                for member_id in ids
+                if member_id != user_id
+            )
 
     db.commit()
     db.refresh(user)
+    if payloads:
+        notify_users(payloads)
     logger.info("User marked deleted: user_id=%s circles=%d", user_id, len(circle_ids))
     return user
 

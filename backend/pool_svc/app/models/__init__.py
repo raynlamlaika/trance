@@ -25,6 +25,7 @@ class WithdrawalStatus(str, Enum):
 class WalletStatus(str, Enum):
     ACTIVE = "ACTIVE"
     FROZEN = "FROZEN"
+    DELETED = "DELETED"
 
 
 class ContributionStatus(str, Enum):
@@ -41,12 +42,6 @@ class WalletTransactionType(str, Enum):
     REPAYMENT = "REPAYMENT"
     TRANSFER_OUT = "TRANSFER_OUT"
     TRANSFER_IN = "TRANSFER_IN"
-
-    Types = {TOPUP, CONTRIBUTION, WITHDRAWAL, DISBURSEMENT, REPAYMENT, TRANSFER_OUT, TRANSFER_IN}
-
-    @classmethod
-    def match(cls, value: str = "ALL"):
-        return value if value in cls.Types else None
 
 
 __all__ = [

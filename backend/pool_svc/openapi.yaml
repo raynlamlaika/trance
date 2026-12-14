@@ -323,6 +323,8 @@ paths:
       - internal
       summary: Disburse
       operationId: disburse_internal_v1_disburse_post
+      security:
+      - HTTPBearer: []
       requestBody:
         content:
           application/json:
@@ -348,6 +350,8 @@ paths:
       - internal
       summary: Repayment
       operationId: repayment_internal_v1_repayment_post
+      security:
+      - HTTPBearer: []
       requestBody:
         content:
           application/json:

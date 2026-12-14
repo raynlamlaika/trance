@@ -16,27 +16,20 @@ _client = httpx.Client(base_url=settings.NOTIFY_BASE_URL, timeout=5.0)
 
 
 def _send() -> List[int]:
-    """
-    Drain the pending notifications from the DB.
 
-    - Sends notifications in insertion order.
-    - On success: deletes the row and keeps going.
-    - On first error (HTTP >= 400, network error, or unexpected exception):
-      stops and leaves the remaining rows in the table.
-
-    Returns the list of notification IDs that were successfully sent
-    (and therefore deleted) in this call.
-    """
     db: Session = session()
     sent_ids: List[int] = []
     try:
-        pending = (
-            db.query(Notification)
-            .order_by(Notification.id.asc())
-            .all()
-        )
+        while True:
+            notif = (
+                db.query(Notification)
+                .order_by(Notification.id.asc())
+                .with_for_update(skip_locked=True)
+                .first()
+            )
+            if notif is None:
+                break
 
-        for notif in pending:
             try:
                 resp = _client.post(NOTIFY_ENDPOINT, json=notif.payload)
             except httpx.RequestError as exc:
@@ -44,12 +37,14 @@ def _send() -> List[int]:
                     "Notification request failed for %s (id=%s): %s",
                     notif.user_id, notif.id, exc,
                 )
+                db.rollback()
                 break
             except Exception as exc:
                 logger.warning(
                     "Unexpected error sending notification for %s (id=%s): %s",
                     notif.user_id, notif.id, exc,
                 )
+                db.rollback()
                 break
 
             if resp.status_code >= 400:
@@ -58,6 +53,7 @@ def _send() -> List[int]:
                     NOTIFY_ENDPOINT, notif.user_id, notif.id,
                     resp.status_code, resp.text,
                 )
+                db.rollback()
                 break
 
             # Success -> remove from queue
@@ -83,44 +79,20 @@ def _persist(payloads: List[Dict[str, Any]]) -> List[int]:
     db: Session = session()
     try:
         rows = [
-            Notification(user_id=p.get("user_id"), payload=p)
+            Notification(
+                user_id=p.get("user_id") or p.get("targetedUserId"),
+                payload=p,
+            )
             for p in payloads
         ]
         db.add_all(rows)
         db.commit()
-
-        # ids: List[int] = []
-        # for r in rows:
-        #     db.refresh(r)
-        #     ids.append(r.id)
-        # return ids
     except Exception as exc:
         db.rollback()
         logger.error("Failed to persist notifications: %s", exc)
         raise
     finally:
         db.close()
-
-
-def notify_user(payload: Dict[str, Any]) -> bool:
-    """
-    Persist the notification, then try to flush the queue.
-    Returns True iff this specific notification was actually delivered
-    (i.e. it was sent and deleted from the DB in this call).
-    """
-    # try:
-    #     notif_id = _persist([payload])[0]
-    # except Exception:
-    #     return False
-
-    try:
-        _persist([payload])
-        _send()
-    except Exception as exc:
-        logger.warning("Flush after persist failed: %s", exc)
-        # return False
-
-    # return notif_id in sent_ids
 
 
 def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
@@ -137,18 +109,3 @@ def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
         _send()
     except Exception as exc:
         logger.warning("Flush after bulk persist failed: %s", exc)
-        
-
-
-
-# def flush_pending() -> int:
-#     """
-#     Public hook for a background task / cron / startup hook.
-#     Attempts to drain the notification table.
-#     Returns the number of notifications successfully sent.
-#     """
-#     try:
-#         return len(_send())
-#     except Exception as exc:
-#         logger.warning("flush_pending failed: %s", exc)
-#         return 0

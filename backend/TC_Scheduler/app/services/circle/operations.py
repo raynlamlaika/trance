@@ -144,8 +144,6 @@ def run_turn(db: Session, circle: Circle, id_to_username: dict[int, str] | None 
     turn_number = circle.current_turn
     collector_id = members[turn_number]
     payers = [m for m in members if m != collector_id]
-    # amount_major = circle.amount_minor
-    # amount_minor = amount_major * 100
     now = datetime.utcnow()
 
     logger.info(
@@ -258,6 +256,8 @@ def resume_circle(db: Session, circle_id: int) -> Circle | None:
     circle.status = CircleStatus.ACTIVE
     circle.pause_reason = None
     circle.paused_at = None
+    circle.suspended_reason = None
+    circle.suspended_at = None
     circle.resumed_at = now
 
     id_to_username = dict(zip(circle.member_ids, circle.member_usernames or []))
@@ -334,11 +334,7 @@ def run_due_circles(db: Session):
     for circle in circles:
         # Day calc based on last_turn_at if set, otherwise created_at
         base = circle.last_turn_at or circle.created_at
-        is_test = settings.IS_TEST.lower() == "true"
-        if is_test:
-            due_at = base + timedelta(seconds=circle.cycle_time_days)
-        else:
-            due_at = base + timedelta(days=circle.cycle_time_days)
+        due_at = base + timedelta(days=circle.cycle_time_days)
         if now >= due_at:
             id_to_username = dict(zip(circle.member_ids, circle.member_usernames or []))
             try:

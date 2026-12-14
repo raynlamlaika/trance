@@ -42,6 +42,25 @@ async function openLoanReason(userId, now) {
     return ACTIVE_LOAN;
 }
 
+export async function getUserOpenLoan(userId) {
+    const loan = await prisma.loan.findFirst({
+        where: {
+            userId,
+            status: { in: OPEN_STATUSES },
+        },
+        select: {
+            status: true,
+        },
+    });
+
+    return {
+        has_open_loan: Boolean(loan),
+        loan: loan
+            ? { status: loan.status }
+            : null,
+    };
+}
+
 export async function evaluate(userId, now = new Date()) {
     const [loanReason, member, poolBalanceMinor] = await Promise.all([
         openLoanReason(userId, now),
@@ -85,7 +104,7 @@ const DUPLICATE_KEY = "Duplicate idempotency key: this request was already proce
 
 async function finishDisbursement(loan) {
     try {
-        await pool.disburse(loan.userId, loan.amountMinor, loan.id);
+        await pool.disburse(loan.userId, loan.amountMinor, loan.id, loan.username);
     } catch (error) {
         if (!(error instanceof PoolRefused)) {
             throw error;
@@ -106,7 +125,7 @@ async function finishDisbursement(loan) {
             "LOAN_REJECTED",
             "Loan request rejected",
             `Your request was rejected: ${rejectedLoan.rejectionReason}`,
-            `/loans/${loan.id}`,
+            `/loans`,
         );
 
         return rejectedLoan;
@@ -128,7 +147,7 @@ async function finishDisbursement(loan) {
         "LOAN_APPROVED",
         "Loan approved",
         `Your interest-free loan of ${fmt(loan.amountMinor)} was approved and disbursed.`,
-        `/loans/${loan.id}`,
+        `/loans`,
     );
 
     return disbursedLoan;
@@ -203,7 +222,7 @@ export async function apply(userId, username, input) {
             "LOAN_REJECTED",
             "Loan request rejected",
             `Your request was rejected: ${loan.rejectionReason}`,
-            `/loans/${loan.id}`,
+            `/loans`,
         );
 
         return loan;
@@ -253,7 +272,7 @@ export async function repay(loanId, userId, idempotencyKey) {
 
     const amountMinor = installmentAmount(loan, installmentNo);
 
-    await pool.repay(loan.userId, amountMinor, loan.id, installmentNo);
+    await pool.repay(loan.userId, amountMinor, loan.id, installmentNo, loan.username);
 
     const updatedLoan = await prisma.$transaction(async (tx) => {
         const currentLoan = await tx.loan.findUnique({

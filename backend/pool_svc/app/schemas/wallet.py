@@ -1,17 +1,9 @@
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 from typing import Optional
 from uuid import UUID
 
-
-def to_minor(v):
-    if v is None:
-        return v
-    try:
-        return int(Decimal(str(v)) * 100)
-    except (InvalidOperation, ValueError, TypeError, OverflowError):
-        raise ValueError("must be a number!!")
+from app.schemas.money import to_minor, to_whole_minor
 
 
 def to_major(v):
@@ -40,7 +32,7 @@ class TopUpRequest(BaseModel):
     @field_validator("amount", mode="before")
     @classmethod
     def multiply_amount(cls, v):
-        return to_minor(v)
+        return to_whole_minor(v)
 
 
 class TopUpResponse(BaseModel):
@@ -75,29 +67,6 @@ class TransferOut(BaseModel):
     currency: str = "MLC"
 
     @field_serializer("amount_minor")
-    def divide_amount(self, v):
-        return to_major(v)
-
-
-class WalletTransferRequest(BaseModel):
-    to_user_id: int = Field(..., ge=0)
-    amount: int = Field(..., ge=100, le=1000_000_00)
-    idempotency_key: str = Field(..., min_length=1, max_length=128)
-
-    @field_validator("amount", mode="before")
-    @classmethod
-    def multiply_amount(cls, v):
-        return to_minor(v)
-
-
-class WalletTransferResponse(BaseModel):
-    from_user_id: int
-    to_user_id: int
-    amount_minor: int
-    balance_minor: int
-    currency: str = "MLC"
-
-    @field_serializer("amount_minor", "balance_minor")
     def divide_amount(self, v):
         return to_major(v)
 

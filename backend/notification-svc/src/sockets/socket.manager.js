@@ -24,8 +24,6 @@ export default async function socketRoutes(fastify, options) {
       }
       activeSockets.get(userId).add(connection);
       
-      fastify.log.info(`User ${userId} connected a tab. Total unique online users: ${activeSockets.size}`);
-      
       const dbSession = prisma.websocketSession.create({ data: { userId } })
         .catch((error) => {
           req.log.warn({ err: error, userId }, 'Could not record WebSocket session');
@@ -64,7 +62,6 @@ export default async function socketRoutes(fastify, options) {
           
           if (userSockets.size === 0) {
             activeSockets.delete(userId);
-            fastify.log.info(`User ${userId} fully disconnected. Online: ${activeSockets.size}`);
           }
         }
         try {

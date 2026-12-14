@@ -1,6 +1,4 @@
 import { body ,validationResult} from 'express-validator';
-import { prisma } from '../lib/prisma.js';
-import express from 'express';
 
 export const loginValidation = [
     body('email')
@@ -33,8 +31,11 @@ export const registerValidation = [
         .isString()
         .withMessage('Username must be a string')
         .isLength({ min: 3, max: 20 })
-        .withMessage('Username must be between 3 and 20 characters long'),
+        .withMessage('Username must be between 3 and 20 characters long')
+        .matches(/^[A-Za-z0-9_-]{3,20}$/)
+        .withMessage('Username must be 3–20 characters and use only letters, numbers, underscores, or hyphens'),
     body('role')
+        .optional()
         .isIn(['user'])
         .withMessage('Invalid role')
 ];
@@ -47,13 +48,6 @@ export const updateUserSchema = [
         .withMessage('Email must be a string')
         .isEmail()
         .withMessage('Invalid email address'),
-
-    body('username')
-        .optional()
-        .isString()
-        .withMessage('Username must be a string')
-        .isLength({ min: 3, max: 20 })
-        .withMessage('Username must be between 3 and 20 characters long'),
 
     body('password')
         .optional()
@@ -120,29 +114,4 @@ export function validationDic(req, res, next) {
     }
 
     return next();
-}
-
-
-export async function middelewareFP(req, res, next) {
-    try {
-        const email = String(req.body?.email ?? '').trim().toLowerCase();
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            return res.status(400).json({ error: "Invalid email address" });
-        }
-
-        const user = await prisma.users.findUnique({
-            where: { email }
-        });
-
-        if (!user) {
-            return res.status(404).json({ error: "User Email not found" });
-        }
-
-        req.body.email = email;
-        return next();
-    } catch (error) {
-        console.error("middelewareFP error:", error);
-        return res.status(500).json({ error: "Forgot password middleware error" });
-    }
 }

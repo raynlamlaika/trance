@@ -23,7 +23,7 @@ model TrustCircle {
   name          String
   joinCode      String       @unique
   creatorId     Int          // user id from the Auth service
-  monthlyAmount Decimal      @db.Decimal(12, 2)
+  monthlyAmount Int
 
   NumberOfRounds Int          // number of rounds, set when the circle starts
   
