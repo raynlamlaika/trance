@@ -10,10 +10,8 @@ from app.models import Notification
 logger = logging.getLogger(__name__)
 
 NOTIFY_ENDPOINT = "/api/internal/notify"
-AUTH_ENDPOINT = "/auth/internal/auth/role"
 
 notify_client = httpx.Client(base_url=settings.NOTIFY_BASE_URL, timeout=5.0)
-auth_client = httpx.Client(base_url=settings.AUTH_BASE_URL, timeout=5.0)
 
 
 def _send() -> List[int]:
@@ -110,35 +108,3 @@ def notify_users(payloads: List[Dict[str, Any]]) -> List[bool]:
         _send()
     except Exception as exc:
         logger.warning("Flush after bulk persist failed: %s", exc)
-
-
-def send_add_contribution_role(user_id: int) -> bool:
-    """
-    Grant the contributor role to a user via the auth service.
-
-    Raises on any failure (HTTP error, network error, or unexpected error)
-    so the caller can roll back its transaction.
-    """
-    payload = {"userId": user_id, "newRole": "contributor"}
-
-    try:
-        response = auth_client.post(AUTH_ENDPOINT, json=payload)
-        response.raise_for_status()
-        logger.info(
-            "Contribution role added for user=%s (%s -> %s)",
-            user_id, AUTH_ENDPOINT, response.status_code,
-        )
-        return True
-    except httpx.HTTPStatusError as exc:
-        logger.warning(
-            "Role update rejected by %s for user=%s: %s %s",
-            AUTH_ENDPOINT, user_id,
-            exc.response.status_code, exc.response.text,
-        )
-        raise
-    except httpx.RequestError as exc:
-        logger.warning("Role update request failed for user=%s: %s", user_id, exc)
-        raise
-    except Exception as exc:
-        logger.warning("Unexpected error updating role for user=%s: %s", user_id, exc)
-        raise

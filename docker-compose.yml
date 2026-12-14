@@ -24,6 +24,7 @@ services:
       context: ./backend/auth/auth-src
       target: buildstage
     working_dir: /usr/src/app
+    container_name: auth-svc
     command: sh -c "npm install && sh ./start.sh"
     env_file:
       - ./backend/auth/.env

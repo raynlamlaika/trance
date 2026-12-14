@@ -16,7 +16,7 @@ from app.services.pool.operations import (
 from app.services.wallet import get_member_balance as svc_get_member_balance
 from app.services.wallet.user_deletion import anonymize_user
 from app.services.queue.settlement import  schedule_settlement
-from app.models import Pool, WalletStatus
+from app.models import Pool, Wallet, WalletStatus
 
 router = APIRouter(prefix="/internal/v1", tags=["internal"])
 
@@ -78,6 +78,9 @@ def get_pool_balance(db: Session =  Depends(get_db)):
 def get_member_balance(user_id: int, db: Session = Depends(get_db)):
     member = svc_get_member_balance(db, user_id)
 
+    if member is None:
+        return {"total_contributions": 0, "member_since": None}
+
     member_since = member.member_since
     if member_since is not None:
         member_since = member_since.replace(tzinfo=timezone.utc)
@@ -85,6 +88,17 @@ def get_member_balance(user_id: int, db: Session = Depends(get_db)):
     return {
         "total_contributions": member.contribution_active / 100,
         "member_since": member_since,
+    }
+
+
+@router.get("/contributor/{user_id}", status_code=200)
+def get_member_contributor(user_id: int, db: Session = Depends(get_db)):
+    print(f"Fetching contributor status for user_id: {user_id}")
+    wallet = db.get(Wallet, user_id)
+    print(f"Wallet for user_id {user_id}: {wallet}")
+    return {
+        "user_id": user_id,
+        "is_contributor": bool(wallet and wallet.member_since is not None),
     }
 
 @router.post("/wallets/{user_id}/freeze", response_model=WalletBalance)
