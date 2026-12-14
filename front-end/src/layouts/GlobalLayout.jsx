@@ -11,6 +11,8 @@ import SiteFooter from "@/components/SiteFooter";
 export default function GlobalLayout() {
   const { isAuthenticated, userRole } = useAuth();
   const isCirclesPage = useMatch("/circles/*") !== null;
+  const isSocialPage = useMatch("/social/*") !== null;
+  const fillContentHeight = isCirclesPage || isSocialPage;
   const showNotifications = isAuthenticated && userRole !== "visitor";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -41,8 +43,8 @@ export default function GlobalLayout() {
         </header>
         {/* Scrollable Page Content */}
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className={`flex flex-col ${isCirclesPage ? "h-full" : "min-h-full"}`}>
-            <div className={`min-w-0 flex-1 ${isCirclesPage ? "flex min-h-0 flex-col overflow-hidden" : "overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}>
+          <div className={`flex flex-col ${fillContentHeight ? "h-full" : "min-h-full"}`}>
+            <div className={`min-w-0 flex-1 ${fillContentHeight ? "flex min-h-0 flex-col overflow-hidden" : "overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}>
               <Outlet />
             </div>
             <SiteFooter />

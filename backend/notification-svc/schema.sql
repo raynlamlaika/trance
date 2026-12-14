@@ -6,9 +6,13 @@ CREATE TABLE notifications (
   body TEXT NOT NULL,
   link TEXT,
   sender_id INTEGER,
+  event_key TEXT,
   read_at TIMESTAMP,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX notifications_user_id_event_key_key
+  ON notifications (user_id, event_key);
 
 CREATE TABLE websocket_sessions (
   id SERIAL PRIMARY KEY,

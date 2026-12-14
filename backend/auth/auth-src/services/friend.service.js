@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { closeFriendConversation } from './friend-chat-socket.service.js';
 
 function friendRequestConflict(message) {
   const error = new Error(message);
@@ -121,10 +122,12 @@ export async function removeFriend(userId, friendId) {
     throw error;
   }
 
-  return prisma.friendships.update({
+  const updated = await prisma.friendships.update({
     where: { id: relationship.id },
     data: { status: 'REJECTED' }
   });
+  closeFriendConversation(updated.id);
+  return updated;
 }
 
 export function getFriendRequests(userId) {

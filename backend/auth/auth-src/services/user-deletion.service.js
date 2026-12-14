@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { httpError } from '../lib/httpError.js';
 import { add_and_prodcast } from './prodcast.service.js';
+import { closeUserFriendChats } from './friend-chat-socket.service.js';
 
 const DELETED_USERNAME_PREFIX = 'MicroLendUser_';
 
@@ -78,6 +79,7 @@ export async function deleteUserById(targetUserId, {
         });
     });
 
+    closeUserFriendChats(targetUserId);
     const propagation = await add_and_prodcast(targetUserId);
 
     return {

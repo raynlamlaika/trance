@@ -13,7 +13,7 @@ import MicroLendBrand from "./MicroLendBrand";
 const memberNavItems = [
   { name: "Data", path: "/data", icon: BarChart },
   { name: "Wallet", path: "/wallet", icon: Wallet },
-  { name: "Friends", path: "/friends", icon: Users },
+  { name: "Social", path: "/social", icon: Users, matchChildren: true },
   { name: "Pool", path: "/pool", icon: PiggyBank },
   { name: "Loans", path: "/loans", icon: CreditCard },
   { name: "Notifications", path: "/notifications", icon: Bell },

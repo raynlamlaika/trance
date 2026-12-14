@@ -71,12 +71,14 @@ export function AuthProvider({ children }) {
         accessToken,
       });
       setUserRole(user.role || "user");
+      return accessToken;
     } catch (error) {
       setAuth({
         user: null,
         accessToken: null,
       });
       setUserRole("visitor");
+      return null;
     } finally {
       setIsLoading(false);
     }

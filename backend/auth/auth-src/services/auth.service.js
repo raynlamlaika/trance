@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { closeUserFriendChats } from './friend-chat-socket.service.js';
 import { deleteUserById } from './user-deletion.service.js';
 import bcrypt from 'bcrypt';
 import { createHash, randomInt } from 'node:crypto';
@@ -208,7 +209,7 @@ export async function changeUserRole(userId, newRole) {
       );
     }
 
-    return prisma.$transaction(async (tx) => {
+    const updatedUser = await prisma.$transaction(async (tx) => {
       if (frozen) {
         await tx.user_sessions.deleteMany({
           where: { user_id: userId },
@@ -220,6 +221,8 @@ export async function changeUserRole(userId, newRole) {
         data: { status: frozen ? 'frozen' : 'active' },
       });
     });
+    if (frozen) closeUserFriendChats(userId);
+    return updatedUser;
   }
 
 export async function login(data) {

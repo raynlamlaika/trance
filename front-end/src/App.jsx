@@ -24,6 +24,8 @@ import PublicProfilePage from "./pages/PublicProfilePage";
 import AdminPool from "./pages/AdminPool";
 import Loans from "./features/loan-svc/Loans";
 import Friends from "./pages/Friends";
+import Social from "./pages/Social";
+import FriendChat from "@/features/social/components/FriendChat";
 import ManageUsers from "./pages/ManageUsers";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -62,7 +64,12 @@ export default function App() {
                   <Route path="about" element={<About />} />
                 </Route>
                 <Route path="/wallet" element={<Wallet />} />
-                <Route path="/friends" element={<Friends />} />
+                <Route path="/social" element={<Social />}>
+                  <Route index element={<Navigate to="friends" replace />} />
+                  <Route path="friends" element={<Friends />} />
+                  <Route path="chat" element={<FriendChat />} />
+                </Route>
+                <Route path="/friends" element={<Navigate to="/social/friends" replace />} />
                 <Route path="/pool" element={<Pool />} />
                 <Route path="/loans" element={<Loans />} />
 

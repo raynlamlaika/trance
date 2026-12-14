@@ -47,6 +47,7 @@ model users {
   email_verification_codes email_verification_codes[]
   sent_friend_requests     friendships[] @relation("FriendRequester")
   received_friend_requests friendships[] @relation("FriendAddressee")
+  sent_friend_messages     friend_messages[]
 }
 
 model Prodcast {
@@ -78,7 +79,26 @@ model friendships {
 
   requester users @relation("FriendRequester", fields: [requester_id], references: [id], onDelete: Cascade)
   addressee users @relation("FriendAddressee", fields: [addressee_id], references: [id], onDelete: Cascade)
+  messages  friend_messages[]
 
   @@unique([requester_id, addressee_id])
   @@index([addressee_id, status])
+}
+
+model friend_messages {
+  id                        Int       @id @default(autoincrement())
+  friendshipId              Int       @map("friendship_id")
+  senderId                  Int       @map("sender_id")
+  clientMessageId           String    @map("client_message_id") @db.Uuid
+  text                      String    @db.VarChar(2000)
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  notificationNextAttemptAt DateTime? @map("notification_next_attempt_at")
+
+  friendship friendships @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
+  sender     users       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@unique([friendshipId, senderId, clientMessageId])
+  @@index([friendshipId, id])
+  @@index([senderId])
+  @@index([notificationNextAttemptAt, id])
 }

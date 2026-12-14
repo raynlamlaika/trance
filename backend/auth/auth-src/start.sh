@@ -1,4 +1,3 @@
-
 #!/bin/sh
 
 set -eu
@@ -6,9 +5,9 @@ set -eu
 baseline_migration="20260912080333_increase_session_token_length"
 migration_log="/tmp/prisma-migrate.log"
 
-npx prisma generate
+npx prisma generate --config prisma7.config.js
 
-if npx prisma migrate deploy >"$migration_log" 2>&1; then
+if npx prisma migrate deploy --config prisma7.config.js >"$migration_log" 2>&1; then
     cat "$migration_log"
 else
     cat "$migration_log"
@@ -16,8 +15,8 @@ else
     if grep -q "Error: P3005" "$migration_log"; then
         echo "Existing database detected. Applying baseline..."
 
-        npx prisma migrate resolve --applied "$baseline_migration"
-        npx prisma migrate deploy
+        npx prisma migrate resolve --config prisma7.config.js --applied "$baseline_migration"
+        npx prisma migrate deploy --config prisma7.config.js
 
     elif grep -q "Error: P3009" "$migration_log"; then
         echo "A failed migration was detected."
@@ -30,4 +29,7 @@ else
     fi
 fi
 
-exec npm run dev
+if [ "$#" -eq 0 ]; then
+    set -- npm run dev
+fi
+exec "$@"

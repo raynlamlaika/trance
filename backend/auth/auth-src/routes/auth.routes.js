@@ -8,6 +8,7 @@ import { getFrozenUsers, getPublicProfile, getUserModerationInfo, searchUsers } 
 import passport, { githubOAuthEnabled } from '../lib/passport.js';
 import { uploadAvatar } from '../middleware/avatarUpload.js';
 import { removeAvatar, setAvatar } from '../controllers/avatar.controller.js';
+import { getFriendMessages, postFriendMessage } from '../controllers/friend-chat.controller.js';
 import { rateLimit } from 'express-rate-limit';
 const authRoutes = Router();
 
@@ -99,6 +100,8 @@ authRoutes.post('/friends/request', authenticate, sendFriendRequest);
 authRoutes.post('/friends/accept', authenticate, acceptFriendRequest);
 authRoutes.post('/friends/reject', authenticate, rejectFriendRequest);
 authRoutes.get('/friends/list', authenticate, getFriendsList);
+authRoutes.get('/friends/:friendId/messages', authenticate, getFriendMessages);
+authRoutes.post('/friends/:friendId/messages', authenticate, postFriendMessage);
 authRoutes.delete('/friends/:friendId', authenticate, removeFriend);
 
 

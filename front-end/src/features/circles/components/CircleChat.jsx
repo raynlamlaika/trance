@@ -1,16 +1,11 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, Send } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import { ChatComposer, ChatMessages } from "@/components/chat/ChatContent";
 import { circleApi, statusLabel } from "./CircleApi.jsx";
 import CircleInfoMenu from "./CircleInfoMenu.jsx";
 import CircleActions from "./CircleActions.jsx";
 import useCircleChat, { mergeMessages } from "../hooks/useCircleChat.js";
-
-const chatDateFormat = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 export default function CircleChat({ circle, userId, token, onBack, onCircleChanged, onFirstMessage }) {
   const [text, setText] = useState("");
@@ -22,11 +17,6 @@ export default function CircleChat({ circle, userId, token, onBack, onCircleChan
   const { messages, setMessages, status, page, loadMore } = useCircleChat(circle.id, token, viewport, onCircleChanged);
   const hasMessages = messages.length > 0;
   const listedInChats = circle._count?.messages > 0;
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const todayKey = today.toDateString();
-  const yesterdayKey = yesterday.toDateString();
 
   useEffect(() => {
     if (hasMessages && !listedInChats) onFirstMessage(circle.id);
@@ -118,31 +108,7 @@ export default function CircleChat({ circle, userId, token, onBack, onCircleChan
           >
             <div className="flex min-h-full flex-col justify-end">
               <div ref={historyStart} aria-hidden="true" className="h-px shrink-0 [overflow-anchor:none]" />
-              {messages.map((message, index) => {
-                const mine = String(message.senderId) === String(userId);
-                const sentAt = new Date(message.createdAt);
-                const day = sentAt.toDateString();
-                const previous = messages[index - 1];
-                const startsDay = !previous || day !== new Date(previous.createdAt).toDateString();
-                return (
-                  <Fragment key={message.id}>
-                    {startsDay && (
-                      <h3 className="mt-4 self-center rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground [overflow-anchor:none]">
-                        {day === todayKey ? "Today" : day === yesterdayKey ? "Yesterday" : chatDateFormat.format(sentAt)}
-                      </h3>
-                    )}
-                    <div className={`mt-3 flex ${mine ? "justify-end" : "justify-start"}`}>
-                      <article className={`min-w-0 max-w-[90%] rounded-2xl px-4 py-2.5 text-sm sm:max-w-[78%] ${mine ? "rounded-br-sm bg-primary/20 text-foreground" : "rounded-bl-sm bg-surface text-slate-100"}`}>
-                        <h4 className="mb-1 break-words text-xs font-semibold text-blue-300">{message.senderName}</h4>
-                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.text}</p>
-                        <time className="mt-1 block text-right text-[11px] text-muted-foreground" title={sentAt.toLocaleString()} dateTime={message.createdAt}>
-                          {sentAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </time>
-                      </article>
-                    </div>
-                  </Fragment>
-                );
-              })}
+              <ChatMessages messages={messages} userId={userId} />
               {!circle.deletedAt && !messages.length && !page.loading && !page.error && (
                 <p className="py-12 text-center text-sm text-muted-foreground">No messages yet. Send the first one.</p>
               )}
@@ -179,20 +145,9 @@ export default function CircleChat({ circle, userId, token, onBack, onCircleChan
         </div>
         {circle.deletedAt ? (
           <p role="status" className="relative shrink-0 p-3 text-center text-sm text-muted-foreground">This circle no longer exists.</p>
-        ) : <form onSubmit={send} className="relative flex shrink-0 gap-2 p-3 sm:px-6">
-          <input
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            maxLength={2000}
-            readOnly={sending}
-            aria-label="Message"
-            placeholder={`Message ${circle.name}`}
-            className="min-w-0 flex-1 rounded-xl bg-surface px-4 py-2 text-sm text-white placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-          />
-          <button type="submit" disabled={!text.trim() || sending} aria-label="Send message" className="rounded-xl bg-primary px-3 text-white hover:bg-blue-600 disabled:opacity-40">
-            <Send size={18} />
-          </button>
-        </form>}
+        ) : (
+          <ChatComposer recipient={circle.name} text={text} onChange={setText} onSubmit={send} sending={sending} />
+        )}
       </div>
     </section>
   );
