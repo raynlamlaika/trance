@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LogOut, Play, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import CircleEditDialog from "./CircleEditDialog.jsx";
 import { circleApi } from "./CircleApi.jsx";
 
 const actions = {
@@ -83,6 +84,7 @@ export default function CircleActions({ circle, userId, token, onChanged, onLeft
   const details = action ? actions[action] : null;
   return (
     <>
+      {owner && open && <CircleEditDialog circle={circle} token={token} onChanged={onChanged} />}
       {owner && (
         <button
           type="button"

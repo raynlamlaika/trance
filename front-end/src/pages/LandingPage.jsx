@@ -1,5 +1,5 @@
 import { CircleDollarSign, Handshake, PiggyBank, Wallet } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const dashboardDetails = [
@@ -35,7 +35,12 @@ const features = [
 ];
 
 export default function LandingPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <div role="status" className="p-6 text-muted-foreground">Loading your account…</div>;
+  }
+  if (isAuthenticated) return <Navigate to="/data" replace />;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 text-foreground sm:px-8 sm:py-10">

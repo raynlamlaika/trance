@@ -74,6 +74,7 @@ const trustCircleService = {
           const trustCircle = await prisma.trustCircle.create({
             data: {
               name: name.trim(),
+              description: payload.description.trim(),
               monthlyAmount,
               maxMembers,
               startDate,
@@ -106,6 +107,24 @@ const trustCircleService = {
       }
     }
     throw httpError(500, 'Could not generate a unique join code');
+  },
+
+  async updateTrustCircle(user, circleId, name) {
+    const updated = await prisma.$transaction(async (tx) => {
+      await lockCircle(tx, circleId);
+      const circle = await tx.trustCircle.findUnique({ where: { id: circleId } });
+      if (!circle) throw httpError(404, 'Circle not found');
+      if (circle.creatorId !== user.id) throw httpError(403, 'Only the circle creator can rename it');
+      if (circle.status !== 'OPEN' || circle.deletedAt) {
+        throw httpError(409, 'Only open circles can be renamed');
+      }
+      return tx.trustCircle.update({ where: { id: circleId }, data: { name: name.trim() } });
+    }).catch((error) => {
+      if (error.code === 'P2002') throw httpError(409, 'You already have a circle with that name');
+      throw error;
+    });
+    broadcastCircleChange(circleId);
+    return updated;
   },
 
   async joinRequest(user, payload) {
@@ -236,6 +255,21 @@ const trustCircleService = {
     const memberName = user.username || `Member #${user.id}`;
     await notifyCircleOwner(circle, 'CIRCLE_MEMBER_LEFT', 'A member left your circle', `${memberName} left "${circle.name}".`);
     return { success: true, message: 'Left trust circle' };
+  },
+
+  async updateMemberNote(user, circleId, note) {
+    await prisma.$transaction(async (tx) => {
+      await lockCircle(tx, circleId);
+      const circle = await tx.trustCircle.findUnique({ where: { id: circleId }, select: { deletedAt: true } });
+      if (!circle || circle.deletedAt) throw httpError(409, 'This circle is no longer available');
+      const result = await tx.circleMember.updateMany({
+        where: { circleId, userId: user.id },
+        data: { note },
+      });
+      if (!result.count) throw httpError(404, 'Circle membership not found');
+    });
+    broadcastCircleChange(circleId);
+    return { note };
   },
 
   async removeTrustCircleMember(user, trustCircleId, memberUserId) {

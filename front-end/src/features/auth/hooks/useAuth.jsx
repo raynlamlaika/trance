@@ -4,6 +4,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import { AUTH_API_BASE_URL } from "@/lib/api";
 
@@ -17,6 +18,7 @@ export function AuthProvider({ children }) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [userRole, setUserRole] = useState("visitor");
+  const refreshInProgress = useRef(false);
 
   const setAccessToken = useCallback((token) => {
     setAuth((prev) => ({
@@ -84,9 +86,47 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Refresh before the 15-minute access token expires and keep React's token
+  // in sync with the token returned by the server.
+  const refreshAccessToken = useCallback(async () => {
+    if (refreshInProgress.current) return null;
+
+    refreshInProgress.current = true;
+    try {
+      const response = await fetch(`${AUTH_API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Session refresh failed");
+
+      const { accessToken } = await response.json();
+      if (!accessToken) throw new Error("Refresh response did not include a token");
+
+      setAccessToken(accessToken);
+      return accessToken;
+    } catch {
+      // The refresh session is no longer valid, so stop using the old token.
+      setAuth({ user: null, accessToken: null });
+      setUserRole("visitor");
+      return null;
+    } finally {
+      refreshInProgress.current = false;
+    }
+  }, [setAccessToken]);
+
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
+
+  useEffect(() => {
+    if (!auth.accessToken) return;
+
+    const timer = window.setInterval(() => {
+      void refreshAccessToken();
+    }, 12 * 60 * 1000);
+
+    return () => window.clearInterval(timer);
+  }, [auth.accessToken, refreshAccessToken]);
 
   const logoutLocal = useCallback(() => {
     setAuth({
@@ -105,6 +145,7 @@ export function AuthProvider({ children }) {
         setAuth,
         setAccessToken,
         initializeAuth,
+        refreshAccessToken,
         logoutLocal,
         userRole,
         setUserRole,

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { authenticateChat, listMessages, createMessage } from '../services/circleChat.js';
 import {
   createTrustCircle,
+  updateTrustCircle,
+  updateMemberNote,
   leaveTrustCircle,
   removeTrustCircleMember,
   closeTrustCircle,
@@ -17,6 +19,7 @@ import {
   authenticateToken,
   isContributor,
   validateTrustCircle,
+  validateCircleUpdate,
   isCircleCreator,
   isCircleMember,
   validateJoin,
@@ -46,11 +49,13 @@ trustCircleRoutes.post('/:id/messages', authenticateChat, isCircleMember, create
 trustCircleRoutes.get('/requests/:id',   ...auth, listRequests); // NEW (only while OPEN)
 
 // --- Lifecycle ---
+trustCircleRoutes.patch('/:id', ...creator, validateCircleUpdate, updateTrustCircle);
 trustCircleRoutes.delete('/:id', ...creator, closeTrustCircle);
 trustCircleRoutes.post('/:id/start', ...creator, validateStarting, startTrustCircle); // changed: replaces PATCH /:id/confirm
 trustCircleRoutes.post('/:id/leave', ...member,  leaveTrustCircle);                 // changed: member check (only while OPEN)
 
 // --- Members ---
+trustCircleRoutes.patch('/:id/members/me/note', ...member, updateMemberNote);
 trustCircleRoutes.delete('/:id/members/:userId',  authenticateToken, removeTrustCircleMember);
 
 

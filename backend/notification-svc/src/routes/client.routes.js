@@ -3,6 +3,7 @@ import prisma from '../db/client.js';
 import { activeSockets } from '../sockets/socket.manager.js';
 
 const HISTORY_PAGE_SIZE = 50;
+const MESSAGE_NOTIFICATION_TYPES = ['FRIEND_MESSAGE', 'CIRCLE_MESSAGE'];
 
 function parseNotificationId(value) {
     if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
@@ -82,9 +83,28 @@ export default async function clientRoutes(fastify, options) {
     });
 
     fastify.get('/unread-count', async (request, reply) => {
-        const unreadCount = await prisma.notification.count({
-            where: { userId: request.user.id, readAt: null }
-        });
+        const [messageGroups, otherUnreadCount] = await Promise.all([
+            prisma.notification.groupBy({
+                by: ['type', 'link', 'senderId'],
+                where: {
+                    userId: request.user.id,
+                    readAt: null,
+                    type: { in: MESSAGE_NOTIFICATION_TYPES },
+                    link: { not: null }
+                }
+            }),
+            prisma.notification.count({
+                where: {
+                    userId: request.user.id,
+                    readAt: null,
+                    OR: [
+                        { type: { notIn: MESSAGE_NOTIFICATION_TYPES } },
+                        { link: null }
+                    ]
+                }
+            })
+        ]);
+        const unreadCount = messageGroups.length + otherUnreadCount;
         return reply.status(200).send({ unreadCount });
     });
 
