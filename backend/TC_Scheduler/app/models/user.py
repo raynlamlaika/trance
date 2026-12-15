@@ -9,11 +9,6 @@ class UserStatus:
 
 
 class User(base):
-    """Scheduler-side user record.
-
-    Holds the account-level status so the API can hide deleted accounts without
-    touching the circle roster (which must stay intact for the running turns).
-    """
 
     __tablename__ = "users"
 
@@ -23,10 +18,6 @@ class User(base):
 
 
 class CircleMember(base):
-    """Membership index: which user belongs to which circle.
-
-    This replaces scanning ``circles.member_ids`` for the user-facing listing.
-    """
 
     __tablename__ = "circle_members"
 
