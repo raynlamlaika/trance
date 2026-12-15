@@ -41,7 +41,6 @@ class CircleOut(BaseModel):
 
 
 class MyCircleOut(BaseModel):
-    """Circle representation returned to an authenticated member."""
 
     id: int
     name: Optional[str] = None
