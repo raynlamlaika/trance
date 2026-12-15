@@ -36,9 +36,6 @@ async function callServiceDelete(service, userId) {
     try {
         const response = await fetch(serviceUrl(service, userId), {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             signal: controller.signal,
         });
 

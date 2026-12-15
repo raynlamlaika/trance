@@ -67,11 +67,11 @@ passport.deserializeUser(async (id, done) => {
 });
 
 
-export const githubOAuthEnabled = Boolean(
-    process.env.GITHUB_CLIENT_ID &&
-    process.env.GITHUB_CLIENT_SECRET &&
-    process.env.GITHUB_CALLBACK_URL
-);
+export const githubOAuthEnabled = [
+    process.env.GITHUB_CLIENT_ID,
+    process.env.GITHUB_CLIENT_SECRET,
+    process.env.GITHUB_CALLBACK_URL,
+].every(value => value?.trim() && !value.trim().startsWith("replace_with_"));
 
 if (githubOAuthEnabled) {
     passport.use('github', new GitHubStrategy(

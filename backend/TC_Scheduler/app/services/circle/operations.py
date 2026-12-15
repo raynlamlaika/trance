@@ -107,9 +107,6 @@ def _is_due(circle: Circle, now: datetime) -> bool:
 def create_circle(db: Session, circle_id: int, name: str, data: list[dict], amount_minor: Decimal,
                   cycle_time_days: int, creator_id: int, creator_name: str, rounds: int) -> CircleOut:
 
-    if db.get(Circle, circle_id) is not None:
-        raise HTTPException(409, "Circle has already been scheduled")
-
     name = name.strip()
     if not name or len(name) > 255:
         raise HTTPException(422, "Circle name must be between 1 and 255 characters")
@@ -121,8 +118,21 @@ def create_circle(db: Session, circle_id: int, name: str, data: list[dict], amou
         raise HTTPException(422, "Rounds must be at least 1")
 
     member_ids, member_usernames = _parse_roster(data)
-    start = datetime.utcnow()
 
+    def confirm_existing(existing: Circle) -> CircleOut:
+        # A retry after a lost response must never reset a running rotation.
+        # Usernames can change, but the ordered member IDs define the payout order.
+        if (existing.creator_id != creator_id or existing.circle_name != name
+                or existing.member_ids != member_ids or existing.amount_minor != amount_minor
+                or existing.cycle_time_days != cycle_time_days or existing.rounds != rounds):
+            raise HTTPException(409, "Circle already has a different schedule")
+        return to_circle_out(existing)
+
+    existing = db.get(Circle, circle_id)
+    if existing is not None:
+        return confirm_existing(existing)
+
+    start = datetime.utcnow()
     circle = Circle(
         id=circle_id,
         circle_name=name,
@@ -144,7 +154,11 @@ def create_circle(db: Session, circle_id: int, name: str, data: list[dict], amou
         db.flush()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "Circle has already been scheduled") from None
+        # A concurrent start may have committed since the initial lookup.
+        existing = db.get(Circle, circle_id)
+        if existing is None:
+            raise
+        return confirm_existing(existing)
     db.refresh(circle)
 
     _index_circle_members(db, circle.id, member_ids, member_usernames)

@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from app.models import WalletTransaction, WalletTransactionType, Contribution, Withdrawal, WithdrawalStatus, ContributionStatus, PoolTransaction
 from fastapi import HTTPException
 from app.schemas.transactions import PoolTransactionOut
@@ -169,7 +169,10 @@ def get_pool_transactions(
     if search:
         search_pattern = f"%{_escape_like(search)}%"
         stmt = stmt.where(
-            PoolTransaction.username.ilike(search_pattern, escape="\\")
+            or_(
+                PoolTransaction.username.ilike(search_pattern, escape="\\"),
+                PoolTransaction.type.ilike(search_pattern, escape="\\"),
+            )
         )
     if tx_order == "ASC":
         stmt = stmt.order_by(PoolTransaction.created_at.asc(), PoolTransaction.id.asc())

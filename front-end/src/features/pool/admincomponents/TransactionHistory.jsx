@@ -36,25 +36,6 @@ export default function TransactionHistory() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const load = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await getAdminPoolHistory(
-        page * PAGE_SIZE,
-        PAGE_SIZE,
-        sortDir,
-        typeFilter,
-        debouncedSearch
-      );
-      setItems(data || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
     const timerId = setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
@@ -68,7 +49,21 @@ export default function TransactionHistory() {
   }, [sortDir, typeFilter, debouncedSearch]);
 
   useEffect(() => {
-    load();
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    // Look ahead one row without changing the page offset.
+    getAdminPoolHistory(page * PAGE_SIZE, PAGE_SIZE + 1, sortDir, typeFilter, debouncedSearch)
+      .then((rows) => {
+        if (!cancelled) setItems(rows ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [page, sortDir, typeFilter, debouncedSearch]);
 
   return (
@@ -152,10 +147,10 @@ export default function TransactionHistory() {
         </p>
       )}
 
-      {!isLoading && !error && items.length > 0 && (
+      {!isLoading && !error && (items.length > 0 || page > 0) && (
         <>
           <ul className="flex flex-col gap-1">
-            {items.map((t) => renderHistoryRow({ t }))}
+            {items.slice(0, PAGE_SIZE).map((t) => renderHistoryRow({ t }))}
           </ul>
 
           <div className="flex items-center justify-between pt-2 border-t border-border">
@@ -173,7 +168,7 @@ export default function TransactionHistory() {
             <Button
               variant="outline"
               size="sm"
-              disabled={PAGE_SIZE !== items.length || isLoading}
+              disabled={items.length <= PAGE_SIZE || isLoading}
               onClick={() => setPage((p) => p + 1)}
             >
               Next
