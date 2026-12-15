@@ -1,23 +1,25 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Bell, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom"; 
 import { useWebSocketContext } from "@/features/notifications/hooks/useWebSocket";
+import { groupNotifications } from "../groupNotifications";
 import NotificationReadButton from "./NotificationReadButton";
 
 export default function NotificationDetails() {
   const { notificationHistory, loadMoreNotifications, hasMoreNotifications, isLoadingNotifications, notificationHistoryError } = useWebSocketContext();
+  const groupedHistory = useMemo(() => groupNotifications(notificationHistory), [notificationHistory]);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10; 
 
   // Pagination Calculations
-  const totalItems = notificationHistory.length;
+  const totalItems = groupedHistory.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
   const visiblePage = Math.min(currentPage, totalPages);
   const startIndex = (visiblePage - 1) * ITEMS_PER_PAGE;
   
-  const currentNotifications = notificationHistory.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const currentNotifications = groupedHistory.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const loadOlder = async () => {
     if (await loadMoreNotifications() && visiblePage === totalPages) {
@@ -63,7 +65,7 @@ export default function NotificationDetails() {
                     <div>
                       <h3 className="text-white font-medium">{notif.title}</h3>
                       <p className="text-gray-400 text-sm mt-1">
-                        {notif.body}
+                        {notif.messageCount > 1 ? `${notif.messageCount} messages. ${notif.body}` : notif.body}
                       </p>
                       <span className="text-xs text-gray-500 mt-2 block">
                         {notif.createdAt ? new Date(notif.createdAt).toLocaleString() : 'Just now'}
