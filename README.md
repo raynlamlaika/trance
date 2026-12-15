@@ -193,10 +193,10 @@ docker exec auth-db psql -U postgres -d auth \
 
 | 42 login | Role(s) | Responsibilities |
 | --- | --- | --- |
-| `rel-kass` | Product Owner, Developer | Defines the product vision with the other PO, prioritizes features, keeps the backlog, and validates finished work. Builds the loan service and loan pages, the admin edit-user form and role management, and the Privacy Policy and Terms of Service pages. |
-| `rlamlaik` | Project Manager, Developer | Organizes meetings and planning, tracks progress and blockers, prioritizes features, keeps the backlog, and validates finished work. Builds authentication, profiles, friends, and admin tools. |
+| `rel-kass` | Product Owner, Developer | Defines the product vision with `oben-jha`, prioritizes features, keeps the backlog, and validates finished work. Builds the loan service and loan pages, the admin edit-user form and role management, and the Privacy Policy and Terms of Service pages. |
+| `rlamlaik` | Project Manager, Developer | Organizes meetings and planning sessions, tracks progress and deadlines, keeps the team communicating, and handles risks and blockers. Builds authentication, profiles, friends, and admin tools. |
 | `mbenchah` | Technical Lead, Developer | Defines the service architecture and technology choices, and reviews critical changes. Builds the pool, wallet, and Trust Circle scheduling. |
-| `oben-jha` | Developer | Builds the notification service and notification pages, and takes part in code reviews and testing. |
+| `oben-jha` | Product Owner, Developer | Defines the product vision with `rel-kass`, prioritizes features, keeps the backlog, and validates finished work. Builds the notification service and notification pages, and takes part in code reviews and testing. |
 
 All four members are developers: each one writes, tests, documents, and
 reviews code for their own areas.
