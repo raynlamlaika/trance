@@ -32,7 +32,7 @@ const EMPTY_PASSWORDS = {
   confirmNewPassword: "",
 };
 
-function ChangePasswordForm() {
+function ChangePasswordForm({ loginId }) {
   const { auth, setAccessToken } = useAuth();
   const [passwords, setPasswords] = useState(EMPTY_PASSWORDS);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,6 +112,14 @@ function ChangePasswordForm() {
           </p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={loginId}
+            readOnly
+            hidden
+          />
           <div className="space-y-2">
             <label htmlFor="current-password">Current password</label>
             <Input
@@ -338,7 +346,7 @@ export default function Profile() {
           </dl>
         </CardContent>
       </Card>
-      <ChangePasswordForm />
+      <ChangePasswordForm loginId={user?.email || user?.username || ""} />
     </>
   );
 }

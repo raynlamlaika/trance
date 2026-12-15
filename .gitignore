@@ -37,7 +37,7 @@ scripts/
 /front-end/dist/
 /backend/TC_Scheduler/.env
 /backend/pool_svc/.env
-correction_sheet.pdf
+correction-sheet.pdf
 
 # Local database exports (keep schema and migration SQL tracked)
 *-backup.sql*
