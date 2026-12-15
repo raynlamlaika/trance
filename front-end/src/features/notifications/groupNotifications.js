@@ -1,15 +1,16 @@
+const MESSAGE_NOTIFICATION_TYPES = new Set(["CIRCLE_MESSAGE", "FRIEND_MESSAGE"]);
+
 export function groupNotifications(notifications) {
   const rows = [];
   const messageGroups = new Map();
 
   for (const notification of notifications) {
-    if (notification.type !== "CIRCLE_MESSAGE" || !notification.link) {
+    if (!MESSAGE_NOTIFICATION_TYPES.has(notification.type) || !notification.link) {
       rows.push(notification);
       continue;
     }
 
-    // Older notifications only identify the circle.
-    const key = JSON.stringify([notification.link, notification.senderId ?? null]);
+    const key = JSON.stringify([notification.type, notification.link, notification.senderId ?? null]);
     const group = messageGroups.get(key);
     if (group) {
       group.messageCount += 1;
