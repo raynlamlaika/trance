@@ -84,7 +84,6 @@ export default function FriendConversation({ friend, userId, request, onBack }) 
     }
 
     function refreshHistory() {
-      // A reconnect fetches anything missed while the socket was closed.
       historyRequest = historyRequest.then(loadLatest);
       return historyRequest;
     }
@@ -145,8 +144,6 @@ export default function FriendConversation({ friend, userId, request, onBack }) 
         socket = null;
         liveSocket.current = null;
         setConnectionStatus(navigator.onLine ? "Reconnecting…" : "Offline");
-        // History can still load when the live connection fails. A policy close
-        // also checks the current friendship and can refresh an expired login.
         if (code === 1008 || lastFetchedId.current === null) await refreshHistory();
         if (!signal.aborted && navigator.onLine && !socket) {
           reconnect = setTimeout(connect, RECONNECT_DELAY);

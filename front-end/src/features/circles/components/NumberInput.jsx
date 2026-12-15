@@ -1,7 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
-// Number input with our own − / + buttons instead of the browser spinner.
 export default function NumberInput({ id, value, onValueChange, onBlur, min, max, step = 1, invalid }) {
   const bump = (delta) => {
     const current = value === "" ? 0 : Number(value);

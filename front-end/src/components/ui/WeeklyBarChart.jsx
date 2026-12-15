@@ -12,10 +12,10 @@ import {
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function WeeklyBarChart({
-  dailyCounts = [], // [{ day: "Mon", count: 3 }, { day: "Tue", count: 0 }, ...]
-  barColor = "#3b82f6", // can be del
-  height = 200, // this may be del
-  width = 500, // this may be del
+  dailyCounts = [],
+  barColor = "#3b82f6", 
+  height = 200, 
+  width = 500, 
 }) {
   const now = new Date();
   const dayNow = now.toLocaleDateString('en-US', { weekday: 'short' });

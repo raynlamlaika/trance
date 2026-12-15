@@ -5,11 +5,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "#0b0f19", // DashDarkX main bg
-        foreground: "#f8fafc", // Defines text-foreground
-        surface: "#111827",    // Sidebar/Card bg
+        background: "#0b0f19", 
+        foreground: "#f8fafc", 
+        surface: "#111827",    
         primary: {
-          DEFAULT: "#3b82f6",  // DashDarkX blue accent
+          DEFAULT: "#3b82f6",  
           foreground: "#ffffff",
         },
         muted: {
@@ -17,7 +17,7 @@ export default {
           foreground: "#9ca3af",
         },
         border: "#1f2937",
-        ring: "#3b82f6",       // Defines outline-ring
+        ring: "#3b82f6",
       },
     },
   },

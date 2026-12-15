@@ -133,10 +133,6 @@ export default function TransactionHistory() {
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
-          {/* <ExportCsvButton
-            onExport={exportAdminPoolHistory}
-            typeOptions={TYPE_OPTIONS}
-          /> */}
         </div>
       </div>
 
