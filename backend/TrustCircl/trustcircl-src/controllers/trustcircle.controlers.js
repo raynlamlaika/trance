@@ -9,6 +9,31 @@ export async function createTrustCircle(req, res, next) {
     }
 }
 
+export async function updateTrustCircle(req, res) {
+    try {
+        const data = await trustCircleService.updateTrustCircle(req.user, Number(req.params.id), req.body.name);
+        return res.json({ data });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        throw error;
+    }
+}
+
+export async function updateMemberNote(req, res) {
+    const text = req.body?.note;
+    const note = typeof text === 'string' ? text.trim() : null;
+    if (note === null || note.length > 280 || note.includes(String.fromCharCode(0))) {
+        return res.status(400).json({ message: 'Enter a note of at most 280 characters' });
+    }
+    try {
+        const data = await trustCircleService.updateMemberNote(req.user, Number(req.params.id), note || null);
+        return res.json({ data });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        throw error;
+    }
+}
+
 export async function leaveTrustCircle(req, res, next) {
     try {
         const result = await trustCircleService.leaveTrustCircle(req.user, req.params.id);
