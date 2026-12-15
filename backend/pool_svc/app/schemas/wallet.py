@@ -50,7 +50,7 @@ class TopUpResponse(BaseModel):
 class TransferRequest(BaseModel):
     from_user_id: list[int] = Field(..., min_length=1)
     to_user_id: int = Field(..., ge=0)
-    amount_minor: int = Field(..., ge=100)
+    amount_minor: int = Field(..., ge=100, le=10_000_000_00)
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
     @field_validator("amount_minor", mode="before")

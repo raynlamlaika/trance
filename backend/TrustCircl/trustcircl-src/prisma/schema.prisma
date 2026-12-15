@@ -21,6 +21,7 @@ enum PaymentStatus {
 model TrustCircle {
   id            Int          @id @default(autoincrement())
   name          String
+  description   String?
   joinCode      String       @unique
   creatorId     Int          // user id from the Auth service
   monthlyAmount Int
@@ -65,6 +66,7 @@ model CircleMember {
   circleId       Int
   userId         Int      // user id from the Auth service
   username       String?
+  note           String?
   payoutPosition Int?     // turn number, set when the circle starts
   joinedAt       DateTime @default(now())
 
@@ -97,6 +99,7 @@ model CircleMessage {
   senderName String
   text       String
   createdAt  DateTime    @default(now())
+  editedAt   DateTime?   // Retained for databases that previously supported chat edits
   circle     TrustCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
 
   @@index([circleId, id])

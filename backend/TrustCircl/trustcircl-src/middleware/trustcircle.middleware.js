@@ -63,6 +63,16 @@ function validateCircleFields(body, { creating = false } = {}) {
     return null;
 }
 
+export function validateCircleUpdate(req, res, next) {
+    const body = req.body;
+    if (!isObjectBody(body) || Object.keys(body).length !== 1 || typeof body.name !== 'string') {
+        return res.status(400).json({ message: 'Provide only the new circle name' });
+    }
+    const error = validateCircleFields(body);
+    if (error) return res.status(400).json({ message: error });
+    return next();
+}
+
 export function authenticateToken(req, res, next) {
     const authHeader = req.headers.authorization;
     const tokenMatch = typeof authHeader === 'string'

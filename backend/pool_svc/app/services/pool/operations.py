@@ -222,10 +222,9 @@ def disburse(db: Session, user_id: int, username: str,
     usernames = {user_id: username}
 
     with transaction(db):
+        pool = lock_pool(db)
         key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
                                    idem_key=idempotency_key)
-
-        pool = lock_pool(db)
         wallet = ensure_wallets(db, [user_id], usernames)[user_id]
         require_active_wallet(wallet)
 
@@ -283,10 +282,9 @@ def repayment(db: Session, user_id: int, username: str,
     usernames = {user_id: username}
 
     with transaction(db):
+        pool = lock_pool(db)
         key = reject_duplicate_key(db, WalletTransaction, user_id=user_id,
                                    idem_key=idempotency_key)
-
-        pool = lock_pool(db)
         wallet = ensure_wallets(db, [user_id], usernames)[user_id]
         require_active_wallet(wallet)
 
