@@ -13,7 +13,6 @@ import { TRUSTCIRCLE_API_BASE_URL } from "@/lib/config";
 
 const CODE_LENGTH = 8;
 
-// same alphabet as the backend generator: no 0, O, 1, I, L
 const INVALID_CHARS = /[^A-HJ-KM-NP-Z2-9]/g;
 
 export default function JoinCircle() {
@@ -21,7 +20,7 @@ export default function JoinCircle() {
   const tokenA = accessToken || "";
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState(null); // { type: "success" | "error", message }
+  const [status, setStatus] = useState(null);
 
   if (!tokenA) {
     return (

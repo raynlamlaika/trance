@@ -151,7 +151,6 @@ export function WebSocketProvider({ children }) {
         if (signal.aborted) return;
         setIsConnected(true);
         reconnectDelay = 1000;
-        // Refresh once connected to recover events missed while the socket was down.
         void loadHistory();
         void refreshUnreadCount();
         ping = setInterval(() => {

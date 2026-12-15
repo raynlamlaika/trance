@@ -37,9 +37,6 @@ export function AuthProvider({ children }) {
         }
       );
 
-      // if (!refreshResponse.ok) {
-      //   throw new Error("No valid session");
-      // }
       if (refreshResponse.status !== 200) {
         throw new Error("No valid session");
       }
@@ -51,7 +48,6 @@ export function AuthProvider({ children }) {
         throw new Error("No access token returned");
       }
 
-      // 2. Retrieve the current user from the backend.
       const userResponse = await fetch(
         `${AUTH_API_BASE_URL}/auth/users/me`,
         {
@@ -86,8 +82,6 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // Refresh before the 15-minute access token expires and keep React's token
-  // in sync with the token returned by the server.
   const refreshAccessToken = useCallback(async () => {
     if (refreshInProgress.current) return null;
 
@@ -105,7 +99,6 @@ export function AuthProvider({ children }) {
       setAccessToken(accessToken);
       return accessToken;
     } catch {
-      // The refresh session is no longer valid, so stop using the old token.
       setAuth({ user: null, accessToken: null });
       setUserRole("visitor");
       return null;

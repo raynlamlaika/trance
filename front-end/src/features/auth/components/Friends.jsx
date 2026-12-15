@@ -220,7 +220,6 @@ export function Friends() {
                 requests.filter((request) => request.id !== requestId)
             );
 
-            // Refresh friends list after accepting a request
             if (action === "accept") {
                 const friendsResponse = await fetch(
                     `${AUTH_API_BASE_URL}/auth/friends/list`,

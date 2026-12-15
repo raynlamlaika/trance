@@ -27,7 +27,6 @@ export default function Circles() {
         {tabs.map((tab, i) => {
           const isActive = i === activeIndex;
           const isLast = i === tabs.length - 1;
-          // no separator next to the active tab (Chrome behavior)
           const hideSep = isActive || i + 1 === activeIndex;
 
           return (

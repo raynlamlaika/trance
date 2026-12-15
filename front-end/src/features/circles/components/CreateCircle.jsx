@@ -11,7 +11,6 @@ import Dropdown from "./Dropdown";
 import NumberInput from "./NumberInput";
 import TermsView from "./TermsView";
 import { TRUSTCIRCLE_API_BASE_URL } from "@/lib/config";
-// import { start } from "node:repl";
 
 
 const PERIODS = [
@@ -110,10 +109,9 @@ export default function CreateCircle() {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [status, setStatus] = useState(null); // null | { type: "success", id } | { type: "error", message }
+  const [status, setStatus] = useState(null);
   const [copied, setCopied] = useState(false);
 
-  // change one field; if it's already showing an error, re-check it live
   const update = (key, value) => {
     const next = { ...values, [key]: value };
     setValues(next);
@@ -121,7 +119,6 @@ export default function CreateCircle() {
     if (key === "period") setErrors((prev) => ({ ...prev, customDays: undefined }));
   };
 
-  // check one field when the user leaves it
   const validateField = (key) =>
     setErrors((prev) => ({ ...prev, [key]: getErrors(values)[key] }));
 
@@ -152,7 +149,6 @@ export default function CreateCircle() {
     setSubmitting(true);
     setStatus(null);
 
-// add    NumberOfRounds Int         
     try {
       const payload = {
         name: result.data.name || `Circle-${Math.random().toString(36).slice(2, 8)}`,

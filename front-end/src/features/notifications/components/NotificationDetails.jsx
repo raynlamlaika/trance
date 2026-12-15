@@ -9,11 +9,9 @@ export default function NotificationDetails() {
   const { notificationHistory, loadMoreNotifications, hasMoreNotifications, isLoadingNotifications, notificationHistoryError } = useWebSocketContext();
   const groupedHistory = useMemo(() => groupNotifications(notificationHistory), [notificationHistory]);
 
-  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10; 
 
-  // Pagination Calculations
   const totalItems = groupedHistory.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
   const visiblePage = Math.min(currentPage, totalPages);

@@ -32,7 +32,6 @@ export default function CircleInfoMenu({ circle, userId, token, onChanged }) {
   const isCreator = userId != null && String(circle.creatorId) === String(userId);
   const canRemoveMembers = isCreator && circle.status === "OPEN" && !circle.deletedAt;
 
-  // close on outside click / Escape
   useEffect(() => {
     if (!open || memberToRemove) return;
     const onDown = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);

@@ -8,7 +8,6 @@ export default function NotificationReadButton({ notification, className = "", c
   const isRead = Boolean(notification?.readAt);
   const label = notification ? (isRead ? "Mark as unread" : "Mark as read") : "Mark all as read";
 
-  // Broadcasts shown live do not have a database record to update.
   if (notification && (!Number.isInteger(notification.id) || notification.id < 1 || notification.id > 2147483647)) {
     return null;
   }

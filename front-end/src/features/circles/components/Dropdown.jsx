@@ -3,11 +3,10 @@ import { Check, ChevronDown } from "lucide-react";
 
 export default function Dropdown({ id, value, options, onValueChange, invalid }) {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0); // highlighted option while the menu is open
+  const [active, setActive] = useState(0);
   const rootRef = useRef(null);
   const selected = options.find((o) => o.value === value);
 
-  // close when clicking outside
   useEffect(() => {
     if (!open) return;
     const handle = (e) => {
