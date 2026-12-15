@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Check, CircleAlert, CircleCheck, Copy } from "lucide-react";
@@ -9,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import Dropdown from "./Dropdown";
 import NumberInput from "./NumberInput";
-import TermsView from "./TermsView";
 import { TRUSTCIRCLE_API_BASE_URL } from "@/lib/config";
 
 
@@ -45,7 +43,6 @@ const baseSchema = z.object({
     .int("Whole number only")
     .min(2, "At least 2 people")
     .max(20, "At most 20 people"),
-  agreed: z.literal(true, { errorMap: () => ({ message: "You must accept the policy and terms" }) }),
 });
 
 // customDays only matters when period is "custom", so it's checked here, across fields
@@ -86,7 +83,6 @@ const initial = {
   customDays: "",
   rounds: "",
   maxParticipants: "",
-  agreed: false,
   startDate: "", // today in YYYY-MM-DD
 };
 
@@ -296,31 +292,6 @@ export default function CreateCircle() {
             <b className="text-white">{amountFormat.format(payout)} MLC</b>. Over {rounds}{" "}
             rounds, each member pays <b className="text-white">{amountFormat.format(payout * rounds)} MLC</b> in total.
           </div>
-        )}
-      </div>
-
-      <TermsView />
-
-      <div className="space-y-1.5">
-        <div className="flex items-start gap-2">
-          <input
-            id="agreed"
-            type="checkbox"
-            checked={values.agreed}
-            onChange={(e) => update("agreed", e.target.checked)}
-            aria-invalid={!!errors.agreed}
-            aria-describedby={errors.agreed ? "circle-agreement-error" : undefined}
-            className="mt-0.5 size-4 accent-primary"
-          />
-          <Label htmlFor="agreed" className="font-normal leading-snug">
-            I agree to the{" "}
-            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Terms of Service</Link>
-            {" "}and have read the{" "}
-            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Privacy Policy</Link>
-          </Label>
-        </div>
-        {errors.agreed && (
-          <p id="circle-agreement-error" role="alert" className="text-xs text-red-400">{errors.agreed}</p>
         )}
       </div>
 

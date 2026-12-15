@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { applyForLoan } from "../loan";
 import { createIdem } from "@/lib/idem";
@@ -18,7 +16,6 @@ export default function ApplyForm({ eligibility, onSuccess }) {
   const [purpose, setPurpose] = useState("");
   const [loading, setLoading] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => createIdem());
-  const [agreed, setAgreed] = useState(false);
 
   const options = eligibility?.installment_options ?? DEFAULT_INSTALLMENTS;
   const eligible = eligibility?.eligible === true;
@@ -26,7 +23,7 @@ export default function ApplyForm({ eligibility, onSuccess }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (disabled || !agreed) return;
+    if (disabled) return;
 
     setLoading(true);
 
@@ -50,7 +47,6 @@ export default function ApplyForm({ eligibility, onSuccess }) {
 
       setAmount("");
       setPurpose("");
-      setAgreed(false);
       setIdempotencyKey(createIdem());
       onSuccess?.();
     } catch (error) {
@@ -60,7 +56,6 @@ export default function ApplyForm({ eligibility, onSuccess }) {
         });
         setAmount("");
         setPurpose("");
-        setAgreed(false);
         setIdempotencyKey(createIdem());
         onSuccess?.();
         return;
@@ -133,24 +128,7 @@ export default function ApplyForm({ eligibility, onSuccess }) {
         </p>
       )}
 
-      <div className="flex items-start gap-2">
-        <input
-          id="loan-agreed"
-          type="checkbox"
-          checked={agreed}
-          onChange={(event) => setAgreed(event.target.checked)}
-          disabled={disabled}
-          className="mt-0.5 size-4 accent-primary"
-        />
-        <Label htmlFor="loan-agreed" className="font-normal leading-snug">
-          I agree to the{" "}
-          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Terms of Service</Link>
-          {" "}and have read the{" "}
-          <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Privacy Policy</Link>
-        </Label>
-      </div>
-
-      <Button type="submit" disabled={disabled || amount === "" || !agreed}>
+      <Button type="submit" disabled={disabled || amount === ""}>
         {loading ? "Processing…" : "Apply"}
       </Button>
     </form>

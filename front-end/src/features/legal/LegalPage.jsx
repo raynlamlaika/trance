@@ -20,9 +20,10 @@ export default function LegalPage({ title, updated, intro, sections, otherLink }
         </ol>
       </nav>
 
-      {sections.map(({ id, title, paragraphs = [], items = [] }) => (
+      {sections.map(({ id, title, lead, paragraphs = [], items = [] }) => (
         <section key={id} id={id} aria-labelledby={`${id}-h`} className="mt-8 scroll-mt-6">
           <h2 id={`${id}-h`} className="text-xl font-semibold text-white">{title}</h2>
+          {lead && <p className="mt-3 leading-relaxed text-slate-400">{lead}</p>}
           {items.length > 0 && (
             <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-slate-400">
               {items.map((item) => <li key={item}>{item}</li>)}
