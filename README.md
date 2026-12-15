@@ -72,7 +72,8 @@ database, behind an HTTPS gateway.
 | Docker Engine or Docker Desktop | with Docker Compose v2 (`docker compose`) | Runs every part of the project. |
 | Git | any recent version | To clone the repository. |
 | GNU Make | optional | Shortcuts for the Compose commands. |
-| Google Chrome | latest stable | The supported browser. |
+| Google Chrome | latest stable | Primary browser for evaluation. |
+| Firefox or Safari | latest stable | Additional supported browsers. |
 
 Ports **443** (HTTPS) and **8080** (redirects to HTTPS) must be free on the
 host. Node.js and Python are not needed unless you run a service outside
@@ -613,7 +614,8 @@ current code does not use.
 | Circle chat | Real-time group chat for the members of a circle, with message history. | `oben-jha` |
 | Circle payout schedule | Each cycle, every member pays the circle amount and one member receives the pot, over several rounds; a failed payment pauses the circle until it is resumed. | `mbenchah` |
 | Notifications | Stored notifications with real-time delivery, unread counter, mark as read or unread, mark all as read, older notifications on demand. | `oben-jha` |
-| Dashboards | A personal dashboard (wallet, contributions, weekly activity) and an admin dashboard (pool cash and activity) with charts. | `oben-jha`, `mbenchah` |
+| Dashboards and CSV exports | Members and admins can inspect weekly activity, follow live pool balances and export filtered transactions from wallet or pool history. | `oben-jha`, `mbenchah` |
+| Browser support | The same responsive interface and workflows are available in Chrome, Firefox and Safari. | All members |
 | Privacy Policy and Terms of Service | Two pages (`/privacy`, `/terms`) that explain what data is collected, how it is used and deleted, and the rules for using the wallet, pool, loans, and circles; linked from the footer of every page. | `rel-kass` |
 | HTTPS gateway | Nginx serves the app over HTTPS, routes requests to the services, and checks every API call's session against the auth service. | `mbenchah` |
 
@@ -622,8 +624,9 @@ current code does not use.
 ## Modules
 
 The subject requires at least 14 points (Major = 2 points, Minor = 1 point).
-We claim **19 points**: seven Major modules (14 points) and five Minor modules
-(5 points), one of them a custom module.
+We claim **22 points** across 14 modules. Eight Major modules contribute
+16 points and six Minor modules contribute 6 points, including one custom module.
+Only validated modules count. Bonus credit is capped at 5 points.
 
 | # | Module | Type | Points | Why we chose it | How it is implemented | Team member(s) |
 | --- | --- | --- | ---: | --- | --- | --- |
@@ -639,7 +642,23 @@ We claim **19 points**: seven Major modules (14 points) and five Minor modules
 | 10 | Custom module: Trust Circle payout scheduler | Minor | 1 | See the justification below. | A separate service (`tc-scheduler-svc`) with its own database that runs the circle turns on a timer. | `mbenchah` |
 | 11 | Remote authentication with OAuth 2.0 | Minor | 1 | Members can join with an account they already have, without a new password. | GitHub sign-in and sign-up with Passport (`passport-github2`) in `auth-svc`; a GitHub account is linked to the user through `github_id`. | `rlamlaik` |
 | 12 | Advanced search with filters, sorting, and pagination | Minor | 1 | Money history grows fast: members and admins must find one movement quickly. | Wallet history with type filter, sorting, and pagination; admin pool ledger with search and filters (`pool-svc` endpoints and the matching frontend pages). | `mbenchah` |
-| | **Total** | | **19** | | | |
+| 13 | Advanced analytics dashboard with data visualization | Major | 2 | Members can spot changes in transaction activity, and admins can see how much of the pool is available or on loan. | Weekly bar charts show transaction counts on hover. A donut chart compares available cash with active loan principal. Server-sent events update the pool summary in real time. Wallet and admin pool history support CSV exports filtered by transaction type and the last 7, 30 or 90 days. | `oben-jha`, `mbenchah` |
+| 14 | Support for additional browsers | Minor | 1 | Members can use MicroLend without switching to Chrome. | Firefox and Safari use the same responsive layouts, navigation and feature set as Chrome. See [Browser compatibility](#browser-compatibility) for the checks and setup requirements. | All members |
+| | **Total** | | **22** | | | |
+
+### Browser compatibility
+
+Use the latest stable Chrome as the reference and repeat each workflow in
+Firefox and Safari with the same accounts, data and screen sizes.
+
+- Register, sign in with a password or GitHub, edit a profile, upload an avatar and sign out.
+- Add a friend, exchange messages, check presence and notifications, then reconnect.
+- Top up a wallet, contribute, withdraw, apply for a loan and make a repayment.
+- Create, rename, join and start a Trust Circle. Check chat and payout status.
+- Check admin permissions, user management, chart tooltips, live pool totals,
+  transaction filters, pagination and CSV downloads.
+- Compare desktop and mobile layouts, keyboard navigation, form errors and
+  the public profile, Privacy Policy and Terms pages. Check the browser console.
 
 ### Custom module: Trust Circle payout scheduler (Minor)
 
@@ -817,8 +836,9 @@ can explain the code they submitted.
 
 ## Known Limitations
 
-- **Supported browser.** The application is developed and tested on the latest
-  Google Chrome.
+- **Browser setup.** If Firefox shows a certificate warning after the system
+  trusts the local CA, check its certificate authorities. On macOS, Safari
+  uses the trust settings in Keychain Access. See [Browser compatibility](#browser-compatibility).
 - **Demo money.** Wallet top-ups are free: MLC is an in-app currency for
   demonstration, not real money.
 - **Certificates.** The HTTPS certificate comes from a local development CA
