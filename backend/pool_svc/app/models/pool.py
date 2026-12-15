@@ -31,6 +31,6 @@ class PoolTransaction(base):
     user_id = Column(Integer, nullable=True)
     username = Column(String, nullable=True)
     type = Column(String, nullable=False)
-    amount_minor = Column(Integer, nullable=False)
+    amount_minor = Column(BigInteger, nullable=False)
     reference_id = Column(PG_UUID(as_uuid=False), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

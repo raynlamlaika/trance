@@ -79,8 +79,8 @@ The cron calls `run_due_circles()` directly.
   executed by the create call.
 - The daily cron executes due turns at 00:00 UTC. A turn due at any time during
   the day is executed by the next midnight run.
-- Startup catch-up runs due circles after a restart, so a missed midnight does
-  not wait a full extra day.
+- There is no startup catch-up: if the service is down at 00:00 UTC, due turns
+  run at the next midnight run.
 - Later turns are due at `last_turn_at + cycle_time_days`.
 - The collector for a turn is `member_ids[current_turn]`; every other member
   pays `amount` to the collector.

@@ -63,7 +63,6 @@ async def lifespan(app: FastAPI):
 
     logger.info("Trust Circle scheduler started (cadence=daily at 00:00 UTC)")
     scheduler.start()
-    _run_due_job()
 
     try:
         yield

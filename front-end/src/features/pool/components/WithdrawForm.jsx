@@ -54,6 +54,7 @@ export default function WithdrawForm({
             Request withdrawal
           </h3>
           <button
+            type="button"
             onClick={() => setShowWithdrawDialog(false)}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-700 hover:text-white"
             aria-label="Close">
