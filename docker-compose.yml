@@ -10,7 +10,7 @@ services:
     networks:
       - MicroLend-network
     volumes:
-      - pgdata:/var/lib/postgresql
+      - auth_db_data:/var/lib/postgresql/data
     restart: on-failure
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d auth"]
@@ -266,7 +266,7 @@ services:
 
 volumes:
   auth_avatar_uploads:
-  pgdata:
+  auth_db_data:
   notif_db_data:
   trustcircle_pgdata:
   pool_db_data:
