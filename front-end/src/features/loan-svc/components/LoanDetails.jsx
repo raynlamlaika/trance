@@ -54,7 +54,6 @@ export default function LoanDetails({ loanId, accessToken, onRepaid }) {
   async function handleRepay() {
     setRepaying(true);
 
-    // The key stays the same when retrying this installment.
     const idempotencyKey =
       `loan:${loanId}:installment:${loan.installments_paid}`;
 
@@ -87,6 +86,14 @@ export default function LoanDetails({ loanId, accessToken, onRepaid }) {
 
   if (!loan) return null;
 
+  const previous = (loan.schedule ?? []).find(
+    (item) => item.installment_no === loan.installments_paid - 1,
+  );
+  const canPayNow =
+    loan.installments_paid === 0 ||
+    !previous ||
+    Date.now() >= new Date(previous.due_at).getTime() + 1000;
+
   return (
     <div className="mt-4 border-t border-border pt-4">
       <div className="grid gap-2 text-sm text-gray-400 sm:grid-cols-2">
@@ -100,7 +107,7 @@ export default function LoanDetails({ loanId, accessToken, onRepaid }) {
         )}
       </div>
 
-      {loan.next_installment !== null && (
+      {loan.next_installment !== null && canPayNow && (
         <Button
           type="button"
           className="mt-4"
@@ -111,6 +118,11 @@ export default function LoanDetails({ loanId, accessToken, onRepaid }) {
             ? "Processing…"
             : `Pay next installment (${formatAmount(loan.next_installment)})`}
         </Button>
+      )}
+      {loan.next_installment !== null && !canPayNow && (
+        <p className="mt-4 text-sm text-gray-400">
+          Next installment can be paid after {formatUtcDateTime(previous.due_at)}.
+        </p>
       )}
 
       <h4 className="mt-4 font-medium text-white">Installment schedule</h4>

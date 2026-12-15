@@ -337,7 +337,7 @@ export async function repay(loanId, userId, idempotencyKey) {
             "LOAN_COMPLETED",
             "Loan fully repaid",
             `You repaid your loan of ${fmt(updatedLoan.amountMinor)} in full.`,
-            `/loans/${updatedLoan.id}`,
+            `/loans`,
         );
     } else {
         await notify(
@@ -345,7 +345,7 @@ export async function repay(loanId, userId, idempotencyKey) {
             "LOAN_REPAYMENT",
             "Installment paid",
             `Installment ${installmentNo + 1}/${updatedLoan.installmentsCount} of ${fmt(amountMinor)} was received.`,
-            `/loans/${updatedLoan.id}`,
+            `/loans`,
         );
     }
 
