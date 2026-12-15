@@ -123,7 +123,7 @@ export default function CircleInfoMenu({ circle, userId, token, onChanged }) {
                 My note
                 <textarea className="mt-1 w-full rounded-md border border-border bg-background p-2"
                   value={noteDraft} onChange={(event) => setNoteDraft(event.target.value)}
-                  maxLength={280} rows={3} disabled={savingNote || !isOnline} />
+                  maxLength={30} rows={3} disabled={savingNote || !isOnline} />
               </label>
               <div className="flex justify-end gap-2">
                 <Button type="button" size="xs" variant="outline" disabled={savingNote} onClick={() => setNoteDraft(null)}>Cancel</Button>

@@ -22,8 +22,8 @@ export async function updateTrustCircle(req, res) {
 export async function updateMemberNote(req, res) {
     const text = req.body?.note;
     const note = typeof text === 'string' ? text.trim() : null;
-    if (note === null || note.length > 280 || note.includes(String.fromCharCode(0))) {
-        return res.status(400).json({ message: 'Enter a note of at most 280 characters' });
+    if (note === null || note.length > 30 || note.includes(String.fromCharCode(0))) {
+        return res.status(400).json({ message: 'Enter a note of at most 30 characters' });
     }
     try {
         const data = await trustCircleService.updateMemberNote(req.user, Number(req.params.id), note || null);

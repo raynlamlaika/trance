@@ -61,7 +61,7 @@ export default function MyCircles({ directory = false }) {
 
   return (
     <div className="flex min-h-0 w-full flex-1 overflow-hidden rounded-2xl bg-surface">
-      <aside className={`w-full shrink-0 flex-col md:flex md:w-64 lg:w-72 ${selected ? "hidden" : "flex"}`}>
+      <aside className={`w-full shrink-0 flex-col lg:flex lg:w-64 xl:w-72 ${selected ? "hidden" : "flex"}`}>
         <h1 className="flex items-center gap-2 px-5 py-5 text-sm font-semibold text-white">
           <MessagesSquare size={17} className="text-primary" />
           Chats
@@ -110,7 +110,7 @@ export default function MyCircles({ directory = false }) {
           onFirstMessage={markChatStarted}
         />
       ) : (
-        <div className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-background p-6 md:my-2 md:mr-2 text-center text-sm text-muted-foreground md:flex">
+        <div className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-background p-6 lg:my-2 lg:mr-2 text-center text-sm text-muted-foreground lg:flex">
           <MessagesSquare size={28} className="text-primary" aria-hidden="true" />
           <p>Choose a chat, or open a circle from the Circles tab.</p>
         </div>
