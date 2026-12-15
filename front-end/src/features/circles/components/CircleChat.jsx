@@ -83,16 +83,16 @@ export default function CircleChat({ circle, userId, token, onBack, onCircleChan
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface" aria-label={`${circle.name} chat`}>
       <div className="relative mx-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-background">
-        <header className="relative z-20 flex shrink-0 items-center gap-3 px-4 py-3 sm:px-6">
-          <button type="button" onClick={onBack} aria-label="Back to chats" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 md:hidden">
+        <header className="relative z-20 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 px-3 py-3 lg:flex-nowrap lg:gap-3 lg:px-4 xl:px-6">
+          <button type="button" onClick={onBack} aria-label="Back to chats" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 lg:hidden">
             <ArrowLeft size={19} />
           </button>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-32">
             <h2 className="truncate text-base font-semibold text-white">{circle.name}</h2>
-            <p className="text-xs text-muted-foreground">{circle.deletedAt ? "Deleted" : statusLabel(circle.status)}</p>
+            <p className="truncate text-xs text-muted-foreground">{circle.deletedAt ? "Deleted" : statusLabel(circle.status)}</p>
           </div>
-          <span role="status" className={`hidden text-xs sm:inline ${status === "Live" ? "text-emerald-300" : "text-muted-foreground"}`}>{status}</span>
-          <div className="flex shrink-0 items-center gap-1">
+          <span role="status" className={`hidden whitespace-nowrap text-xs xl:inline ${status === "Live" ? "text-emerald-300" : "text-muted-foreground"}`}>{status}</span>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {!circle.deletedAt && <CircleActions circle={circle} userId={userId} token={token} onChanged={onCircleChanged} onLeft={onBack} />}
             <CircleInfoMenu circle={circle} userId={userId} token={token} onChanged={onCircleChanged} />
           </div>
