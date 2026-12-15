@@ -42,6 +42,7 @@ def get_current_user(
             token,
             settings.JWT_SECRET,
             algorithms=[settings.JWT_ALGO],
+            options={"require": ["exp"]},
         )
     except jwt.PyJWTError:
         raise _unauthorized("Invalid or expired token") from None
