@@ -125,7 +125,6 @@ export async function register(data) {
     });
 
     await sendVerificationEmail(user.email, verificationCode);
-    console.log("Verification email sent successfully");
   } catch (error) {
     console.error("Error sending verification email:", error);
   }
