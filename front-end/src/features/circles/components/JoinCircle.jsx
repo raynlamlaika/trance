@@ -16,16 +16,20 @@ const CODE_LENGTH = 8;
 // same alphabet as the backend generator: no 0, O, 1, I, L
 const INVALID_CHARS = /[^A-HJ-KM-NP-Z2-9]/g;
 
-export default function JoinCircle({ token }) {
+export default function JoinCircle() {
   const { accessToken } = useAuth();
   const tokenA = accessToken || "";
-  if (!tokenA) {
-    toast.error("You are not logged in.");
-    return;
-  }
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null); // { type: "success" | "error", message }
+
+  if (!tokenA) {
+    return (
+      <p role="alert" className="mx-auto mt-16 w-full max-w-md text-center text-sm text-muted-foreground">
+        Please sign in first to request to join a circle.
+      </p>
+    );
+  }
 
   const handleChange = (e) => {
     const cleaned = e.target.value

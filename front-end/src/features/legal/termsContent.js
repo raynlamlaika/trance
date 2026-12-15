@@ -24,5 +24,5 @@ export const TERMS_SECTIONS = [
   { id: "availability", title: "8. Availability and liability", items: toParagraphs(ACCOUNT_TERMS.slice(5)),
     paragraphs: ["The service is provided “as is”, without warranties. MicroLend is not liable for losses caused by other members’ failure to contribute or repay."] },
   { id: "changes", title: "9. Changes and contact",
-    paragraphs: ["We may update these Terms, and the date at the top of this page shows the latest version. For questions, contact <your-team-email>."] },
+    paragraphs: ["We may update these Terms, and the date at the top of this page shows the latest version. For questions, contact microlendteam@gmail.com ."] },
 ];
