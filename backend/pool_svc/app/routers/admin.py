@@ -8,7 +8,7 @@ from app.schemas.transactions import PoolTransactionOut, SettlementResult
 from app.schemas.pool import WithdrawalOut
 from app.services.pool.operations import admin_reject_withdrawal
 from app.services.queue.settlement import _mark_settlement_ran, _process_queued_withdrawals
-from app.services.history.queries import get_all_queued_withdrawals_count, get_pool_transactions, get_all_queued_withdrawals
+from app.services.history.queries import get_all_queued_withdrawals_count, get_pool_transactions, get_all_queued_withdrawals, _normalize_pool_type
 from app.services.history.export import pool_transactions_csv
 
 router = APIRouter(prefix="/m2/api/v1/admin", tags=["admin"])
@@ -31,10 +31,12 @@ def pool_history(
 @router.get("/pool/history/export")
 def export_pool_history(
     range_days: Literal["7", "30", "90"] = Query("7", alias="range"),
+    type: str = Query("ALL"),
     db: Session = Depends(get_db),
     _admin: User = Depends(get_current_admin_user),
 ):
-    csv_text = pool_transactions_csv(db, int(range_days))
+    tx_type = _normalize_pool_type(type)
+    csv_text = pool_transactions_csv(db, int(range_days), tx_type)
     return Response(
         content=csv_text,
         media_type="text/csv",

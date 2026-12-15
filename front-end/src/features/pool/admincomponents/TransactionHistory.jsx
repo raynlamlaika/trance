@@ -13,6 +13,7 @@ import { History } from "lucide-react";
 import { renderHistoryRow } from "../adminpool.jsx";
 import { getAdminPoolHistory, exportAdminPoolHistory } from "../pool";
 import ExportCsvButton from "@/components/ui/ExportCsvButton";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 const PAGE_SIZE = 10;
 
@@ -71,6 +72,21 @@ export default function TransactionHistory() {
   }, [page, sortDir, typeFilter, debouncedSearch]);
 
   return (
+    <>
+    <div className="mt-4 sm:mt-6 mb-4 sm:mb-6">
+        <Card className="flex flex-col gap-4 border-border bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <h4 className="text-sm font-semibold text-white">Export transactions</h4>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Choose a date range and transaction type.
+            </p>
+          </div>
+          <ExportCsvButton
+            onExport={exportAdminPoolHistory}
+            typeOptions={TYPE_OPTIONS}
+          />
+        </Card>
+      </div>
     <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -117,7 +133,10 @@ export default function TransactionHistory() {
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
-          <ExportCsvButton onExport={exportAdminPoolHistory} />
+          {/* <ExportCsvButton
+            onExport={exportAdminPoolHistory}
+            typeOptions={TYPE_OPTIONS}
+          /> */}
         </div>
       </div>
 
@@ -167,5 +186,6 @@ export default function TransactionHistory() {
         </>
       )}
     </div>
+    </>
   );
 }
