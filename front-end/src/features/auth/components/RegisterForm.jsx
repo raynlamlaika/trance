@@ -193,7 +193,6 @@ export default function RegisterPage() {
       toast.success("Email verified successfully");
       navigate("/data");
     } catch (error) {
-      console.error("Verification failed:", error);
       toast.error(error.message || "Verification failed. Please try again.");
     }
   };
