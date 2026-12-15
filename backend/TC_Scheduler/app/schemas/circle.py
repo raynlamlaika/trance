@@ -12,7 +12,7 @@ class CircleCreateRequest(BaseModel):
     data: list[dict]
     cycle_time: int = Field(..., ge=1, description="Days between turns")
     rounds: int = Field(..., ge=1, description="Full rotations before completion")
-    amount: Decimal = Field(..., ge=1, max_digits=12, decimal_places=2)
+    amount: Decimal = Field(..., ge=1, le=10_000_000, max_digits=12, decimal_places=2)
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
 

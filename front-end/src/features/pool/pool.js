@@ -61,9 +61,9 @@ export function getPoolTxCount() {
   return request(`/api/v1/pool/count_pool_tx`);
 }
 
-export function exportAdminPoolHistory(days = 7) {
+export function exportAdminPoolHistory({ days = 7, type = "ALL" } = {}) {
   return apiDownload(
-    `/api/v1/admin/pool/history/export?range=${days}`,
+    `/api/v1/admin/pool/history/export?range=${days}&type=${encodeURIComponent(type)}`,
     "PoolTransaction.csv"
   );
 }

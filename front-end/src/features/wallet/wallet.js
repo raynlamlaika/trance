@@ -23,9 +23,9 @@ export function getWalletTxCount() {
     return request("/api/v1/wallet/count_wallet_tx");
 }
 
-export function exportWalletTransactions(days = 7) {
+export function exportWalletTransactions({ days = 7, type = "ALL" } = {}) {
     return apiDownload(
-        `/api/v1/wallet/transactions/export?range=${days}`,
+        `/api/v1/wallet/transactions/export?range=${days}&type=${encodeURIComponent(type)}`,
         "WalletTransactions.csv"
     );
 }

@@ -24,8 +24,8 @@ class PoolSummary(BaseModel):
 
 
 class ContributionRequest(BaseModel):
-    amount: int = Field(..., ge=100)
-    idempotency_key: str
+    amount: int = Field(..., ge=100, le=10_000_000_00)
+    idempotency_key: str = Field(..., min_length=1, max_length=128)
 
     @field_validator("amount", mode="before")
     @classmethod
@@ -48,8 +48,8 @@ class ContributionOut(BaseModel):
 
 
 class WithdrawalRequest(BaseModel):
-    amount: int = Field(..., ge=100)
-    idempotency_key: str
+    amount: int = Field(..., ge=100, le=10_000_000_00)
+    idempotency_key: str = Field(..., min_length=1, max_length=128)
 
     @field_validator("amount", mode="before")
     @classmethod

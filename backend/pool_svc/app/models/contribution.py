@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, DateTime, Index, UniqueConstraint
+from sqlalchemy import BigInteger, Column, Integer, String, DateTime, Index, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 import uuid
 
@@ -21,7 +21,7 @@ class Contribution(base):
     id = Column(PG_UUID(as_uuid=False), primary_key=True, default=new_uuid)
     user_id = Column(Integer, nullable=False)
     username = Column(String, nullable=True)
-    amount_minor = Column(Integer, nullable=False)
+    amount_minor = Column(BigInteger, nullable=False)
     status = Column(String, nullable=False, default="ACTIVE")
     idem_key = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
