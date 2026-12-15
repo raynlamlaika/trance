@@ -104,7 +104,6 @@ async function putInformation({ info, currentEmail, accessToken, setAccessToken,
       : "Information updated successfully!");
     setOpen?.(false);
   } catch (error) {
-    console.error("Error updating information:", error);
     toast.error(error.message || "Failed to update information. Please try again.");
   }
 }

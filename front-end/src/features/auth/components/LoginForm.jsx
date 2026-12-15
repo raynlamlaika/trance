@@ -133,7 +133,6 @@ export default function LoginPage() {
       toast.success("Login successful!");
       navigate("/data");
     } catch (error) {
-      console.error("Login failed:", error);
       toast.error(error.message || "Login failed. Please try again.");
     }
   }
