@@ -58,6 +58,7 @@ export default function TopupForm({ onSuccess, frozen = false }) {
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white">Top up wallet</h3>
                 <button
+                   type="button"
                    onClick={() => setShowDialog(false)}
                    className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-700 hover:text-white"
                    aria-label="Close"

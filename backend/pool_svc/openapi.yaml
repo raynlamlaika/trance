@@ -571,10 +571,13 @@ components:
       properties:
         amount:
           type: integer
+          maximum: 1000000000.0
           minimum: 100.0
           title: Amount
         idempotency_key:
           type: string
+          maxLength: 128
+          minLength: 1
           title: Idempotency Key
       type: object
       required:
@@ -589,6 +592,7 @@ components:
           title: User Id
         amount_minor:
           type: integer
+          maximum: 1000000000.0
           minimum: 100.0
           title: Amount Minor
         loan_id:
@@ -741,11 +745,13 @@ components:
           title: User Id
         amount_minor:
           type: integer
+          maximum: 1000000000.0
           minimum: 100.0
           title: Amount Minor
         principal_minor:
           anyOf:
           - type: integer
+            maximum: 1000000000.0
             minimum: 100.0
           - type: 'null'
           title: Principal Minor
@@ -944,10 +950,13 @@ components:
       properties:
         amount:
           type: integer
+          maximum: 1000000000.0
           minimum: 100.0
           title: Amount
         idempotency_key:
           type: string
+          maxLength: 128
+          minLength: 1
           title: Idempotency Key
       type: object
       required:
