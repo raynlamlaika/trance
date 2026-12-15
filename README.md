@@ -580,19 +580,16 @@ erDiagram
         string body
         string link
         int sender_id
+        string event_key
         datetime read_at "null = unread"
         datetime created_at
     }
-    websocket_sessions {
-        int id PK
-        string user_id
-        datetime connected_at
-        datetime disconnected_at
-    }
 ```
 
-The schema also defines `analytics_snapshots` and `exports` tables, which the
-current code does not use.
+The combination of `user_id` and `event_key` is unique when an event key is
+present, so a retried event creates only one notification per recipient.
+The notification service tracks active WebSocket connections in memory for
+live delivery and online presence.
 
 ---
 

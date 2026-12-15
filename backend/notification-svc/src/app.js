@@ -30,6 +30,7 @@ const start = async () => {
     await prisma.$executeRaw`ALTER TABLE "notifications" ADD COLUMN IF NOT EXISTS "event_key" TEXT`;
     await prisma.$executeRaw`CREATE UNIQUE INDEX IF NOT EXISTS "notifications_user_id_event_key_key"
       ON "notifications" ("user_id", "event_key")`;
+    await prisma.$executeRaw`DROP TABLE IF EXISTS "analytics_snapshots", "exports", "websocket_sessions"`;
     await fastify.listen({ port: 3001, host: '0.0.0.0' });
     fastify.log.info(`Notification service running on port 3001`);
   } catch (err) {

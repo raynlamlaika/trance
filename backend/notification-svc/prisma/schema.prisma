@@ -6,9 +6,6 @@ datasource db {
   provider = "postgresql"
 }
 
-
-
-
 model Notification {
   id        Int       @id @default(autoincrement())
   userId    String    @map("user_id")
@@ -23,34 +20,4 @@ model Notification {
 
   @@unique([userId, eventKey], map: "notifications_user_id_event_key_key")
   @@map("notifications")
-}
-
-model WebsocketSession {
-  id             Int       @id @default(autoincrement())
-  userId         String    @map("user_id")
-  connectedAt    DateTime  @default(now()) @map("connected_at")
-  disconnectedAt DateTime? @map("disconnected_at")
-
-  @@map("websocket_sessions")
-}
-
-model AnalyticsSnapshot {
-  id             Int      @id @default(autoincrement())
-  dateBucket     DateTime @map("date_bucket")
-  metricName     String   @map("metric_name")
-  metricValue    Float    @map("metric_value") // Using Float in case metrics involve decimals
-  dimensionsJson Json     @map("dimensions_json")
-
-  @@map("analytics_snapshots")
-}
-
-model Export {
-  id        Int      @id @default(autoincrement())
-  userId    String   @map("user_id")
-  type      String
-  status    String
-  filePath  String   @map("file_path")
-  expiresAt DateTime @map("expires_at")
-
-  @@map("exports")
 }

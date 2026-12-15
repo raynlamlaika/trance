@@ -1,5 +1,4 @@
 import jwt from 'jsonwebtoken';
-import prisma from '../db/client.js';
 
 // Now stores a Set of connections per user
 export const activeSockets = new Map(); 
@@ -24,12 +23,6 @@ export default async function socketRoutes(fastify, options) {
       }
       activeSockets.get(userId).add(connection);
       
-      const dbSession = prisma.websocketSession.create({ data: { userId } })
-        .catch((error) => {
-          req.log.warn({ err: error, userId }, 'Could not record WebSocket session');
-          return null;
-        });
-
       let awaitingPong = false;
       connection.on('pong', () => { awaitingPong = false; });
       const heartbeat = setInterval(() => {
@@ -53,7 +46,7 @@ export default async function socketRoutes(fastify, options) {
         }
       });
       
-      connection.on('close', async () => {
+      connection.on('close', () => {
         clearInterval(heartbeat);
         // --- FIX 2: Only remove this specific tab. ---
         const userSockets = activeSockets.get(userId);
@@ -63,17 +56,6 @@ export default async function socketRoutes(fastify, options) {
           if (userSockets.size === 0) {
             activeSockets.delete(userId);
           }
-        }
-        try {
-          const session = await dbSession;
-          if (session) {
-            await prisma.websocketSession.update({
-              where: { id: session.id },
-              data: { disconnectedAt: new Date() }
-            });
-          }
-        } catch (error) {
-          req.log.warn({ err: error, userId }, 'Could not close WebSocket session record');
         }
       });
       
