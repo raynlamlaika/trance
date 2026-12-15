@@ -30,6 +30,7 @@ const baseSchema = z.object({
   name: z.string().trim().min(3, "Name must be at least 3 characters").max(40, "Name is too long"),
   amount: z.coerce
     .number({ invalid_type_error: "Enter a number" })
+    .int("Enter a whole number of MLC")
     .min(MIN_CONTRIBUTION, `Amount must be at least ${amountFormat.format(MIN_CONTRIBUTION)} MLC`)
     .max(MAX_CONTRIBUTION, `Amount must be at most ${amountFormat.format(MAX_CONTRIBUTION)} MLC`),
   period: z.enum(PERIODS.map((p) => p.value)),
@@ -202,7 +203,10 @@ export default function CreateCircle() {
   const amount = Number(values.amount);
   const members = Number(values.maxParticipants);
   const rounds = Number(values.rounds);
-  const showSummary = amount >= MIN_CONTRIBUTION && amount <= MAX_CONTRIBUTION && members > 1 && rounds > 0;
+  const payout = amount * (members - 1);
+  const showSummary = [amount, members, rounds].every(Number.isInteger)
+    && amount >= MIN_CONTRIBUTION && amount <= MAX_CONTRIBUTION
+    && members >= 2 && members <= 20 && rounds >= 2 && rounds <= 24;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
@@ -220,7 +224,7 @@ export default function CreateCircle() {
         <FormField
           id="amount"
           label="Amount (MLC)"
-          hint={`Each member’s payment per round (${contributionRange})`}
+          hint={`Whole MLC per paying member per turn (${contributionRange})`}
           error={errors.amount}
         >
           <NumberInput
@@ -288,8 +292,9 @@ export default function CreateCircle() {
 
         {showSummary && (
           <div className="self-end rounded-lg border border-border bg-background p-3 text-sm text-gray-400">
-            Each round the pot is <b className="text-white">{amountFormat.format(amount * members)} MLC</b>. Over {rounds}{" "}
-            rounds, each member pays <b className="text-white">{amountFormat.format(amount * rounds)} MLC</b> in total.
+            Each turn, {members - 1} other {members === 2 ? "member pays" : "members pay"} the recipient a total of{" "}
+            <b className="text-white">{amountFormat.format(payout)} MLC</b>. Over {rounds}{" "}
+            rounds, each member pays <b className="text-white">{amountFormat.format(payout * rounds)} MLC</b> in total.
           </div>
         )}
       </div>

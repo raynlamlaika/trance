@@ -7,8 +7,8 @@ function friendRequestConflict(message) {
   return error;
 }
 
-function findRelationship(userId1, userId2) {
-  return prisma.friendships.findFirst({
+function findRelationship(userId1, userId2, db = prisma) {
+  return db.friendships.findFirst({
     where: {
       OR: [
         { requester_id: userId1, addressee_id: userId2 },
@@ -18,7 +18,7 @@ function findRelationship(userId1, userId2) {
   });
 }
 
-async function reuseRelationship(relationship, senderId, receiverId) {
+async function reuseRelationship(db, relationship, senderId, receiverId) {
   if (relationship.status === 'ACCEPTED') {
     throw friendRequestConflict('You are already friends');
   }
@@ -31,7 +31,7 @@ async function reuseRelationship(relationship, senderId, receiverId) {
     throw friendRequestConflict('This user has already sent you a friend request');
   }
 
-  return prisma.friendships.update({
+  return db.friendships.update({
     where: { id: relationship.id },
     data: {
       requester_id: senderId,
@@ -57,31 +57,25 @@ export async function sendFriendRequest(senderId, receiverId) {
     throw new Error('You cannot send a friend request to yourself');
   }
 
-  const existing = await findRelationship(senderId, receiverId);
-  if (existing) {
-    return reuseRelationship(existing, senderId, receiverId);
-  }
+  return prisma.$transaction(async (tx) => {
+    // Both directions must acquire the same lock before reading the pair.
+    const low = Math.min(senderId, receiverId);
+    const high = Math.max(senderId, receiverId);
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(${low}::int, ${high}::int)`;
 
-  try {
-    return await prisma.friendships.create({
+    const existing = await findRelationship(senderId, receiverId, tx);
+    if (existing) {
+      return reuseRelationship(tx, existing, senderId, receiverId);
+    }
+
+    return tx.friendships.create({
       data: {
         requester_id: senderId,
         addressee_id: receiverId,
         status: 'PENDING'
       }
     });
-  } catch (error) {
-    if (error.code !== 'P2002') {
-      throw error;
-    }
-
-    const relationship = await findRelationship(senderId, receiverId);
-    if (!relationship) {
-      throw error;
-    }
-
-    return reuseRelationship(relationship, senderId, receiverId);
-  }
+  });
 }
 
 export async function acceptFriendRequest(userId, requestId) {
